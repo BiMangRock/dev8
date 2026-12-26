@@ -148,7 +148,13 @@
   ※ 코드 필요.
 
 3-7. 가이드북 표지, 발전과제 아이콘, 모드 로고
-  [~] 2D 디자인
+  [x] 가이드북 아이콘 1개, 발전과제 아이콘 9개 (16x16, textures/item)
+      guide_book, adv_root, adv_first_turret 등. 이름은 dev6 발전과제
+      파일 이름 앞에 adv_를 붙였다.
+  [x] 모드 로고 3개: 모드 목록용 src/main/resources/logo.png,
+      큰 로고와 정사각 로고는 docs/images
+  ※ 코드 필요. 발전과제 아이콘은 아이템으로 등록해야 보이고,
+    로고는 mods.toml의 logoFile에 적어야 보인다.
 
 3-8. 전용 파티클
   [~] 치유, 번개, 플라즈마, 불꽃 그림
