@@ -3,14 +3,14 @@
 const RAD = Math.PI / 180, DAY = { value: 1 };
 const VERT = 'varying vec2 u;varying vec3 n;void main(){u=uv;n=mat3(modelMatrix)*normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
 // 마크의 몹 조명: 위쪽 두 방향에서 빛이 오고, 빛나는 픽셀은 밤에도 제 색을 낸다
-const FRAG = `uniform sampler2D map,glow;uniform float hasGlow,day,hurt;varying vec2 u;varying vec3 n;void main(){vec4 c=texture2D(map,u);if(c.a<.1)discard;vec3 m=normalize(n);
+const FRAG = `uniform sampler2D map,glow;uniform float hasGlow,day,hurt,alpha;varying vec2 u;varying vec3 n;void main(){vec4 c=texture2D(map,u);if(c.a<.1)discard;vec3 m=normalize(n);
 float l=min(1.,.4+.6*(max(0.,dot(m,vec3(.162,.809,-.566)))+max(0.,dot(m,vec3(-.162,.809,.566)))));vec3 k=mix(vec3(.17,.2,.36),vec3(1.),day)*l;
-if(hasGlow>.5&&texture2D(glow,u).a>.1)k=vec3(1.);gl_FragColor=vec4(mix(c.rgb*k,vec3(1.,.15,.1),hurt),1.);}`;
+if(hasGlow>.5&&texture2D(glow,u).a>.1)k=vec3(1.);gl_FragColor=vec4(mix(c.rgb*k,vec3(1.,.15,.1),hurt),alpha);}`;
 function pixelTexture(image) {
   const t = new THREE.Texture(image); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.flipY = false; t.needsUpdate = true; return t;
 }
 function blockMaterial(tex, glow) {
-  return new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, uniforms: { map: { value: tex }, glow: { value: glow || tex }, hasGlow: { value: glow ? 1 : 0 }, day: DAY, hurt: { value: 0 } } });
+  return new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, uniforms: { map: { value: tex }, glow: { value: glow || tex }, hasGlow: { value: glow ? 1 : 0 }, day: DAY, hurt: { value: 0 }, alpha: { value: 1 } } });
 }
 const loadImage = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
 const turnTo = (o, r) => { o.rotation.order = 'ZYX'; o.rotation.set(-r[0] * RAD, -r[1] * RAD, r[2] * RAD); };
@@ -48,16 +48,21 @@ async function buildModel(M) {
       mesh.position.set(...q.map(v => -v)); hinge.add(mesh); o.add(hinge);
     }
   }
-  const tracks = [];
-  for (const n in M.anim.bones) for (const ch in M.anim.bones[n]) tracks.push([bones[n], ch, Object.entries(M.anim.bones[n][ch]).map(([t, k]) => [+t, k.vector]).sort((a, b) => a[0] - b[0])]);
+  const takes = {};
+  for (const name in M.anims) {
+    const tracks = [], A = M.anims[name].bones;
+    for (const n in A) for (const ch in A[n]) tracks.push([bones[n], ch, Object.entries(A[n][ch]).map(([t, k]) => [+t, k.vector]).sort((a, b) => a[0] - b[0])]);
+    takes[name] = { tracks, length: M.anims[name].animation_length, loop: M.anims[name].loop };
+  }
   const at = (keys, t) => {
     if (t <= keys[0][0]) return keys[0][1];
     for (let i = 1; i < keys.length; i++) if (t <= keys[i][0]) { const [a, p] = keys[i - 1], [b, q] = keys[i], f = (t - a) / (b - a); return p.map((v, j) => v + (q[j] - v) * f); }
     return keys[keys.length - 1][1];
   };
-  root.length = M.anim.animation_length;
-  root.pose = t => {
-    t %= root.length;
+  // name을 주지 않으면 첫 동작을 튼다. 반복하지 않는 동작은 마지막 자세에서 멈춘다.
+  root.pose = (t, name = Object.keys(takes)[0]) => {
+    const { tracks, length, loop } = takes[name]; t = loop ? t % length : Math.min(t, length);
+    for (const n in bones) { const o = bones[n]; turnTo(o, o.rest); o.position.set(...o.home); o.scale.set(1, 1, 1); }
     for (const [o, ch, keys] of tracks) {
       const v = at(keys, t);
       if (ch === 'rotation') turnTo(o, v.map((x, i) => x + o.rest[i]));
@@ -65,5 +70,6 @@ async function buildModel(M) {
       else o.scale.set(...v);
     }
   };
+  root.fade = a => { mat.uniforms.alpha.value = a; mat.transparent = a < 1; };
   return root;
 }
