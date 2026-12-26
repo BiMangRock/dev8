@@ -5,7 +5,7 @@ const mix = (a, b, k) => a + (b - a) * k, clamp = (x, a, b) => min(b, max(a, x))
 const LIST = {
   love: ['하트', '힐러 영웅', '심장처럼 뛰면서 돌고, 작은 하트 셋이 둘레를 돌아요.', 'zombie', 70, 0, ['#ff94b4', '#ffd3e0'], ['#ff5b8d', '#ff94b4', '#ffd3e0']],
   plasma_orb: ['플라즈마 구', '플라즈마 마법사', '고리 두 개가 엇갈려 돌고, 겉에서 전기가 튀어요.', 'zombie', 60, 0, ['#3fd8ff', '#5b3df0'], ['#b5fbff', '#3fd8ff', '#5b3df0', '#ffffff']],
-  sword_ghoul: ['검귀', '암살자 좀비 II', '날아가면서 네 배까지 커지고, 적을 뚫고 지나가요.', 'villager', 95, 0, ['#9a2bf0', '#3d0d66'], ['#c56bff', '#6a16ad', '#ecc4ff']],
+  sword_ghoul: ['검귀', '암살자 좀비 II', '칼에서 나간 초승달 모양 검기예요. 날아가면서 네 배까지 커지고, 적을 뚫고 지나가요.', 'villager', 95, 0, ['#9a2bf0', '#3d0d66'], ['#c56bff', '#6a16ad', '#ecc4ff']],
   lightning_projectile: ['번개 탄환', '번개 마법사', '지그재그로 꺾인 번개가 빠르게 날아가요.', 'zombie', 150, 0, ['#8fe6ff', '#fff27a'], ['#ffffff', '#fff27a', '#35a8ff']],
   goddess_fireball: ['불덩이', '화염의 여신', '금빛 고리를 두른 불덩이예요. 뒤로 불꽃이 길게 끌려요.', 'zombie', 100, 0, ['#ff7f16', '#ffb52e', '#e2440c'], ['#ff7f16', '#ffe36a', '#e2440c', '#5a5048']],
   commander_projectile: ['구더기 투사체', '좀비 커맨더', '구더기가 머리를 내밀고 꿈틀거리는 끈적한 덩어리예요.', 'villager', 90, 45, ['#6b8a22', '#435a18'], ['#9bbd35', '#cfe66a', '#435a18', '#e8dcae']],
