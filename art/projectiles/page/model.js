@@ -1,0 +1,69 @@
+// GeckoLib이 읽는 geo, animation 파일을 게임과 같은 규칙으로 three.js 물체로 만든다.
+// 파일 속 X는 게임과 좌우가 반대라서 읽을 때 뒤집는다. 날아가는 방향은 +X.
+const RAD = Math.PI / 180, DAY = { value: 1 };
+const VERT = 'varying vec2 u;varying vec3 n;void main(){u=uv;n=mat3(modelMatrix)*normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
+// 마크의 몹 조명: 위쪽 두 방향에서 빛이 오고, 빛나는 픽셀은 밤에도 제 색을 낸다
+const FRAG = `uniform sampler2D map,glow;uniform float hasGlow,day,hurt;varying vec2 u;varying vec3 n;void main(){vec4 c=texture2D(map,u);if(c.a<.1)discard;vec3 m=normalize(n);
+float l=min(1.,.4+.6*(max(0.,dot(m,vec3(.162,.809,-.566)))+max(0.,dot(m,vec3(-.162,.809,.566)))));vec3 k=mix(vec3(.17,.2,.36),vec3(1.),day)*l;
+if(hasGlow>.5&&texture2D(glow,u).a>.1)k=vec3(1.);gl_FragColor=vec4(mix(c.rgb*k,vec3(1.,.15,.1),hurt),1.);}`;
+function pixelTexture(image) {
+  const t = new THREE.Texture(image); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.flipY = false; t.needsUpdate = true; return t;
+}
+function blockMaterial(tex, glow) {
+  return new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, uniforms: { map: { value: tex }, glow: { value: glow || tex }, hasGlow: { value: glow ? 1 : 0 }, day: DAY, hurt: { value: 0 } } });
+}
+const loadImage = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+const turnTo = (o, r) => { o.rotation.order = 'ZYX'; o.rotation.set(-r[0] * RAD, -r[1] * RAD, r[2] * RAD); };
+
+function boxGeometry(x, y, z, s, inflate, faces, W, H) {
+  const i = inflate, x0 = x - i, y0 = y - i, z0 = z - i, x1 = x + s[0] + i, y1 = y + s[1] + i, z1 = z + s[2] + i;
+  const corners = {
+    east: [[x1, y1, z1], [x1, y1, z0], [x1, y0, z0], [x1, y0, z1], [1, 0, 0]], north: [[x1, y1, z0], [x0, y1, z0], [x0, y0, z0], [x1, y0, z0], [0, 0, -1]],
+    west: [[x0, y1, z0], [x0, y1, z1], [x0, y0, z1], [x0, y0, z0], [-1, 0, 0]], south: [[x0, y1, z1], [x1, y1, z1], [x1, y0, z1], [x0, y0, z1], [0, 0, 1]],
+    up: [[x1, y1, z1], [x0, y1, z1], [x0, y1, z0], [x1, y1, z0], [0, 1, 0]], down: [[x1, y0, z0], [x0, y0, z0], [x0, y0, z1], [x1, y0, z1], [0, -1, 0]] };
+  const pos = [], nor = [], uv = [], idx = [];
+  for (const f in faces) {
+    const [u, v, w, h] = faces[f], c = corners[f], k = pos.length / 3;
+    for (let j = 0; j < 4; j++) { pos.push(...c[j]); nor.push(...c[4]); }
+    uv.push(u / W, v / H, (u + w) / W, v / H, (u + w) / W, (v + h) / H, u / W, (v + h) / H); idx.push(k, k + 1, k + 2, k, k + 2, k + 3);
+  }
+  const g = new THREE.BufferGeometry();
+  for (const [n, a, z] of [['position', pos, 3], ['normal', nor, 3], ['uv', uv, 2]]) g.setAttribute(n, new THREE.Float32BufferAttribute(a, z));
+  g.setIndex(idx); return g;
+}
+const boxUV = ([u, v], [X, Y, Z]) => ({ east: [u, v + Z, Z, Y], north: [u + Z, v + Z, X, Y], west: [u + Z + X, v + Z, Z, Y], south: [u + 2 * Z + X, v + Z, X, Y], up: [u + Z, v, X, Z], down: [u + Z + X, v + Z, X, -Z] });
+
+async function buildModel(M) {
+  const map = pixelTexture(await loadImage(M.tex)), glow = M.glow && pixelTexture(await loadImage(M.glow)), mat = blockMaterial(map, glow);
+  const W = M.geo.description.texture_width, H = M.geo.description.texture_height, root = new THREE.Group(), bones = {};
+  for (const b of M.geo.bones) {
+    const o = new THREE.Group(), p = b.pivot, up = b.parent ? bones[b.parent] : null;
+    o.pivot = [-p[0], p[1], p[2]]; o.home = o.pivot.map((v, i) => v - (up ? up.pivot[i] : 0)); o.rest = b.rotation || [0, 0, 0];
+    o.position.set(...o.home); turnTo(o, o.rest); (up || root).add(o); bones[b.name] = o;
+    for (const c of b.cubes || []) {
+      const faces = Array.isArray(c.uv) ? boxUV(c.uv, c.size) : Object.fromEntries(Object.entries(c.uv).map(([f, q]) => [f, [...q.uv, ...q.uv_size]]));
+      const mesh = new THREE.Mesh(boxGeometry(-(c.origin[0] + c.size[0]), c.origin[1], c.origin[2], c.size, c.inflate || 0, faces, W, H), mat);
+      const hinge = new THREE.Group(), q = c.pivot ? [-c.pivot[0], c.pivot[1], c.pivot[2]] : [0, 0, 0];
+      hinge.position.set(...q.map((v, i) => v - o.pivot[i])); if (c.rotation) turnTo(hinge, c.rotation);
+      mesh.position.set(...q.map(v => -v)); hinge.add(mesh); o.add(hinge);
+    }
+  }
+  const tracks = [];
+  for (const n in M.anim.bones) for (const ch in M.anim.bones[n]) tracks.push([bones[n], ch, Object.entries(M.anim.bones[n][ch]).map(([t, k]) => [+t, k.vector]).sort((a, b) => a[0] - b[0])]);
+  const at = (keys, t) => {
+    if (t <= keys[0][0]) return keys[0][1];
+    for (let i = 1; i < keys.length; i++) if (t <= keys[i][0]) { const [a, p] = keys[i - 1], [b, q] = keys[i], f = (t - a) / (b - a); return p.map((v, j) => v + (q[j] - v) * f); }
+    return keys[keys.length - 1][1];
+  };
+  root.length = M.anim.animation_length;
+  root.pose = t => {
+    t %= root.length;
+    for (const [o, ch, keys] of tracks) {
+      const v = at(keys, t);
+      if (ch === 'rotation') turnTo(o, v.map((x, i) => x + o.rest[i]));
+      else if (ch === 'position') o.position.set(o.home[0] - v[0], o.home[1] + v[1], o.home[2] + v[2]);
+      else o.scale.set(...v);
+    }
+  };
+  return root;
+}
