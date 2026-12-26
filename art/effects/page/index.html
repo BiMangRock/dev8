@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>충격파 도안</title>
+<meta name="claude:search" content="마인크래프트 모드용 충격파와 분노한 충격파의 3D 도안 페이지. 풀밭 위에서 천사 좀비가 충격파를 쏘는 모습을 드래그로 돌려보고, 동작과 시점을 바꾸고, 시간을 멈춰 볼 수 있다. Minecraft shockwave effect model viewer.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light;--ink:#17365c;--panel:#f3f9ff;--key:#d3e6fa;--hover:#b9d7f5;--on:#96610a;--line:#fbe07a;--shade:#17365c}
+:root.raged{--ink:#4a0330;--panel:#fff0f7;--key:#ffd0e6;--hover:#ffb3d6;--on:#c80a69;--line:#f40b7e;--shade:#35071f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column;background:#8fc3f0;color:var(--ink);font:500 16px/1.45 "Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+main{flex:1;min-height:0;position:relative;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+header{position:absolute;left:20px;right:20px;top:14px;pointer-events:none;color:#fff;text-shadow:0 1px 2px var(--shade),0 0 10px var(--shade)}
+h1{margin:0;font:400 clamp(30px,5vw,46px)/1.05 "Black Han Sans","Malgun Gothic",sans-serif}
+header p{margin:5px 0 0;max-width:36em;word-break:keep-all}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:20px;text-align:center;padding:20px}#load[hidden]{display:none}
+nav{flex:none;padding:9px 0 11px;background:var(--panel);border-top:4px solid var(--line)}
+.row{display:flex;gap:6px;align-items:center;overflow-x:auto;padding:3px 20px;scrollbar-width:none}.row::-webkit-scrollbar{display:none}
+.row>*{flex:none}.row b{width:42px;font-size:14px}
+button{min-height:44px;padding:0 14px;font:inherit;font-weight:700;color:var(--ink);background:var(--key);border:0;border-radius:4px;cursor:pointer}
+button:hover{background:var(--hover)}button[aria-pressed=true]{background:var(--on);color:#fff}
+button:focus-visible,input:focus-visible{outline:3px solid #2f6fd0;outline-offset:-3px}
+#time{flex:1;min-width:120px;max-width:520px;height:44px;accent-color:var(--on)}output{width:4em;font-weight:700;font-variant-numeric:tabular-nums}
+@media(max-height:560px){nav{padding:4px 0}button,#time{min-height:36px;height:36px}header p{display:none}}
+</style></head><body>
+<main><canvas id="c" aria-label="충격파 3D 도안. 드래그하면 돌아가고 휠이나 두 손가락으로 확대합니다."></canvas>
+<header><h1 id="title">충격파</h1><p id="msg"></p></header><div id="load">도안을 불러오는 중</div></main>
+<nav>
+<div class="row" id="who"><b>대상</b><button data-w="shockwave">충격파</button><button data-w="raged_shockwave">분노한 충격파</button></div>
+<div class="row" id="acts"><b>동작</b><button data-a="fight">실전 발사</button><button data-a="still">제자리에서 퍼지기</button></div>
+<div class="row"><b>시간</b><input id="time" type="range" min="0" max="4" step="0.01" value="0" aria-label="시간"><output id="sec">0.0초</output><button id="stop" aria-pressed="false">멈추기</button><button id="slow" aria-pressed="false">느리게</button></div>
+<div class="row" id="views"><b>보기</b><button data-v="front">앞</button><button data-v="side">옆</button><button data-v="top">위</button><button id="night" aria-pressed="true">밤</button><button id="near" aria-pressed="false">가까이</button><button id="spin" aria-pressed="false">자동 회전</button></div>
+</nav>
+<script src="three.min.js"></script><script src="data.js"></script><script src="model.js"></script><script src="page.js"></script>
+</body></html>
