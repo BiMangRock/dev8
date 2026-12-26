@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "changmin_villager_turret:item/goddess_of_flame_spawn_egg"
+  }
+}
