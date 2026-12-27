@@ -1,7 +1,7 @@
 {
   "display": {
     "icon": {
-      "item": "changmin_villager_turret:villager_turret_spawn_egg"
+      "item": "changmin_villager_turret:adv_root"
     },
     "title": {
       "translate": "advancements.changmin_villager_turret.root.title"

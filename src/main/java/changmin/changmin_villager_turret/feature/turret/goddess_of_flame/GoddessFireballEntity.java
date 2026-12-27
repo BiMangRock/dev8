@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.feature.turret.goddess_of_flame;
 
+import changmin.changmin_villager_turret.effects.ModParticles;
 import changmin.changmin_villager_turret.api.ModSounds;
 import software.bernie.geckolib3.util.GeckoLibUtil;
 import software.bernie.geckolib3.core.manager.AnimationFactory;
@@ -11,6 +12,7 @@ import software.bernie.geckolib3.core.IAnimatable;
 import changmin.changmin_villager_turret.registry.ModEntityTypes;
 import changmin.changmin_villager_turret.ally.IAlly;
 import changmin.changmin_villager_turret.zombieTribe.IZombieTribe;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -20,6 +22,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 
 public class GoddessFireballEntity extends ThrowableItemProjectile implements IAnimatable {
 
@@ -80,6 +83,9 @@ public class GoddessFireballEntity extends ThrowableItemProjectile implements IA
     protected void onHit(HitResult result) {
         super.onHit(result);
         if (!this.level.isClientSide) {
+            // 몹에 맞으면 맞은 위치가 발밑으로 오므로 몸 가운데에서 터뜨립니다.
+            Vec3 at = result instanceof EntityHitResult hit ? hit.getEntity().getBoundingBox().getCenter() : result.getLocation();
+            ((ServerLevel) this.level).sendParticles(ModParticles.FLAME_BURST.get(), at.x, at.y, at.z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
             this.playSound(ModSounds.PROJECTILE_FIREBALL_HIT.get(), 0.8F, 1.0F);
             this.discard(); // 블록 충돌 시 소멸
         }

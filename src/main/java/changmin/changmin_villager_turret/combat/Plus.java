@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.combat;
 
+import changmin.changmin_villager_turret.effects.ModParticles;
 import changmin.changmin_villager_turret.api.ShotUpgrades;
 import changmin.changmin_villager_turret.combat.fx.FxAction;
 import changmin.changmin_villager_turret.combat.fx.FxEntity;
@@ -295,7 +296,7 @@ final class Plus {
             for (LivingEntity friend : Fields.allies(fx, 6.0D, 5.0D)) {
                 if (friend.getHealth() >= friend.getMaxHealth()) continue;
                 friend.heal(CombatConfig.TREE_HEAL.get().floatValue());
-                level.sendParticles(ParticleTypes.HEART, friend.getX(), friend.getY() + friend.getBbHeight() + 0.2D, friend.getZ(), 2, 0.3D, 0.1D, 0.3D, 0.0D);
+                level.sendParticles(ModParticles.HEAL_HEART.get(), friend.getX(), friend.getY() + friend.getBbHeight() + 0.2D, friend.getZ(), 2, 0.3D, 0.1D, 0.3D, 0.0D);
             }
             Fields.sound(fx, SoundEvents.AMETHYST_BLOCK_CHIME, 1.2F, 1.2F);
         };
