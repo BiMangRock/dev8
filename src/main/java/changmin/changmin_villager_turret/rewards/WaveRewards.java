@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.rewards;
 
+import changmin.changmin_villager_turret.guide.TurretAdvancements;
 import changmin.changmin_villager_turret.api.BannerPower;
 import changmin.changmin_villager_turret.api.WaveEvent;
 import changmin.changmin_villager_turret.changmin_villager_turret;
@@ -131,6 +132,7 @@ public final class WaveRewards {
         } else if (TreasureZombies.isTreasure(dead)) {
             event.getDrops().clear();
             drop(event, RewardsModule.TREASURE_SACK.get());
+            TurretAdvancements.awardNearby(dead, TurretAdvancements.TREASURE_HUNTER);
         }
     }
 

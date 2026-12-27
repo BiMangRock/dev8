@@ -2,6 +2,7 @@ package changmin.changmin_villager_turret.registry;
 
 import changmin.changmin_villager_turret.changmin_villager_turret;
 import changmin.changmin_villager_turret.feature.hero.healer_hero.GuardLinkerItem;
+import changmin.changmin_villager_turret.guide.GuideBookItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraftforge.common.ForgeSpawnEggItem;
@@ -13,6 +14,23 @@ import net.minecraftforge.registries.RegistryObject;
 public class ModItems {
     public static final DeferredRegister<Item> ITEMS =
             DeferredRegister.create(ForgeRegistries.ITEMS, changmin_villager_turret.MODID);
+
+    // 가이드북
+    public static final RegistryObject<Item> GUIDE_BOOK =
+            ITEMS.register("guide_book",
+                    () -> new GuideBookItem(new Item.Properties().stacksTo(1).tab(CreativeModeTab.TAB_MISC)));
+
+    // 발전과제 창에 그림으로만 쓰는 아이템. 크리에이티브 창에는 나오지 않고, 이름은 발전과제 제목을 따릅니다.
+    static {
+        for (String id : new String[]{"root", "first_turret", "first_upgrade", "veteran_turret", "first_boss", "all_turrets", "treasure_hunter"}) {
+            ITEMS.register("adv_" + id, () -> new Item(new Item.Properties()) {
+                @Override
+                public String getDescriptionId() {
+                    return "advancements." + changmin_villager_turret.MODID + "." + id + ".title";
+                }
+            });
+        }
+    }
 
     // 주민 터렛 스폰알
     public static final RegistryObject<Item> VILLAGER_TURRET_SPAWN_EGG =

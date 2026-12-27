@@ -10,7 +10,6 @@ public class Assassin2IntegratedGoal extends Goal {
     private int attackCooldown = 0;
     private int strafeTick = 0;
     private boolean strafeRight = true;
-    private int doubleJumpDelay = -1; // 이단 점프 대기용 타이머
 
     public Assassin2IntegratedGoal(Assassin2Entity assassin) {
         this.assassin = assassin;
@@ -36,8 +35,7 @@ public class Assassin2IntegratedGoal extends Goal {
         if (attackCooldown > 0) attackCooldown--;
 
         // 사거리 약 15블록 이내일 때 공격
-        if (distSq < 225.0D && attackCooldown <= 0) {
-            shootSwordGhoul(target);
+        if (distSq < 225.0D && attackCooldown <= 0 && assassin.startAttack()) {
             // 레벨업에 따라 쿨타임 감소 (15~40틱)
             this.attackCooldown = Math.max(15, 40 - (assassin.getAssassinLevel() * 2));
         }
@@ -61,57 +59,19 @@ public class Assassin2IntegratedGoal extends Goal {
 
             // --- 점프 기동 ---
             // (1) 지상에서 첫 번째 점프 시도 (약 4% 확률)
-            if (assassin.isOnGround() && assassin.getRandom().nextInt(25) == 0) {
-                assassin.performAssassinJump(); // Entity에 만든 public 메서드
-
-                // 점프 시 보는 방향으로 살짝 추진력 추가
-                Vec3 dash = assassin.getLookAngle().scale(0.5);
-                assassin.setDeltaMovement(assassin.getDeltaMovement().add(dash.x, 0.2, dash.z));
-
-                // 7틱(약 0.35초) 뒤에 이단 점프 기회 부여
-                this.doubleJumpDelay = 7;
+            if (!assassin.isFlipping() && assassin.isOnGround() && assassin.getRandom().nextInt(25) == 0) {
+                // (2) 절반은 웅크렸다가 뛰어 공중제비를 도는 이단 점프. 베는 중이면 한 번만 뜁니다.
+                if (!assassin.getRandom().nextBoolean() || !assassin.startFlip()) assassin.leap();
             }
         } else {
             // 거리가 멀면 타겟에게 빠르게 접근
             assassin.getNavigation().moveTo(target, 1.6D);
         }
-
-        // (2) 💡 [이단 점프 실행 체크]
-        if (this.doubleJumpDelay > 0) {
-            this.doubleJumpDelay--;
-            if (this.doubleJumpDelay == 0) {
-                // 💡 조건: 공중에 떠 있어야 함 + 50% 확률(nextBoolean) 당첨 시 실행
-                if (!assassin.isOnGround() && assassin.getRandom().nextBoolean()) {
-                    assassin.performAirJump(); // 공중 도약
-
-                    // 이단 점프 시 더 강력한 공중 대쉬 효과
-                    Vec3 airDash = assassin.getLookAngle().scale(0.8);
-                    assassin.setDeltaMovement(assassin.getDeltaMovement().add(airDash.x, 0.1, airDash.z));
-                }
-                this.doubleJumpDelay = -1; // 타이머 초기화
-            }
-        }
-    }
-
-    private void shootSwordGhoul(LivingEntity target) {
-        assassin.setAttacking(true);
-        assassin.attackTimer = 10;
-
-        // 3D 조준 벡터 계산 (눈 높이 기준)
-        Vec3 start = assassin.position().add(0, assassin.getEyeHeight(), 0);
-        Vec3 end = target.position().add(0, target.getEyeHeight() * 0.8, 0);
-        Vec3 dir = end.subtract(start).normalize();
-
-        double speed = 0.9D;
-        SwordGhoulEntity ghoul = new SwordGhoulEntity(assassin.level, assassin, dir.x * speed, dir.y * speed, dir.z * speed);
-        assassin.level.addFreshEntity(ghoul);
     }
 
     @Override
     public void stop() {
         super.stop();
-        this.doubleJumpDelay = -1;
         this.strafeTick = 0;
-        this.assassin.setAttacking(false);
     }
 }

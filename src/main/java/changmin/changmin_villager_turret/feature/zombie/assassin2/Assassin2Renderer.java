@@ -1,6 +1,6 @@
 package changmin.changmin_villager_turret.feature.zombie.assassin2;
 
-import changmin.changmin_villager_turret.changmin_villager_turret;
+import changmin.changmin_villager_turret.client.geo.UnitGeoRenderer;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -11,24 +11,16 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextComponent;
-import net.minecraft.resources.ResourceLocation;
-import software.bernie.geckolib3.renderers.geo.GeoEntityRenderer;
 
-public class Assassin2Renderer extends GeoEntityRenderer<Assassin2Entity> {
+public class Assassin2Renderer extends UnitGeoRenderer<Assassin2Entity> {
 
     public Assassin2Renderer(EntityRendererProvider.Context context) {
-        super(context, new Assassin2Model());
-        this.shadowRadius = 0.5F;
-    }
-
-    @Override
-    public ResourceLocation getTextureLocation(Assassin2Entity instance) {
-        return ResourceLocation.fromNamespaceAndPath(changmin_villager_turret.MODID, "textures/entity/assacine2.png");
+        super(context, "assassin2", 0.5F);
     }
 
     @Override
     public boolean shouldShowName(Assassin2Entity entity) {
-        return true;
+        return entity.isAlive();
     }
 
     @Override

@@ -209,6 +209,8 @@
   "advancements.changmin_villager_turret.veteran_turret.description": "Have a nearby turret reach level 10",
   "advancements.changmin_villager_turret.first_boss.title": "Boss Hunter",
   "advancements.changmin_villager_turret.first_boss.description": "Defeat the Zombie Boss or the Apostle of the End",
+  "advancements.changmin_villager_turret.treasure_hunter.title": "Treasure Hunter",
+  "advancements.changmin_villager_turret.treasure_hunter.description": "Catch a treasure zombie before it gets away",
   "advancements.changmin_villager_turret.all_turrets.title": "Full Arsenal",
   "advancements.changmin_villager_turret.all_turrets.description": "Place all 7 types of combat turrets",
   "tooltip.changmin_villager_turret.token.low": "Low-grade upgrade token for %s",
