@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.client.geo;
 
+import changmin.changmin_villager_turret.api.TurretLook;
 import changmin.changmin_villager_turret.feature.animation.AnimatedUnit;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -9,7 +10,6 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
-import software.bernie.geckolib3.model.AnimatedGeoModel;
 import software.bernie.geckolib3.renderers.geo.GeoEntityRenderer;
 
 import java.util.function.Function;
@@ -22,27 +22,35 @@ public class UnitGeoRenderer<T extends LivingEntity & AnimatedUnit> extends GeoE
     /** 도안은 바닐라보다 두 배 촘촘하게 그려져 있어 절반으로 줄여 그립니다. */
     private static final float MODEL_SCALE = 0.5F;
 
+    private final Function<T, String> name;
+
     public UnitGeoRenderer(EntityRendererProvider.Context context, String name, float shadowRadius) {
-        this(context, new UnitGeoModel<>(name), shadowRadius);
+        this(context, entity -> name, shadowRadius);
     }
 
     /** 한 몹이 여러 모습 가운데 하나를 고를 때 */
     public UnitGeoRenderer(EntityRendererProvider.Context context, Function<T, String> name, float shadowRadius) {
-        this(context, new UnitGeoModel<>(name), shadowRadius);
-    }
-
-    private UnitGeoRenderer(EntityRendererProvider.Context context, AnimatedGeoModel<T> model, float shadowRadius) {
-        super(context, model);
+        super(context, new UnitGeoModel<>(name));
+        this.name = name;
         this.shadowRadius = shadowRadius;
         this.widthScale = MODEL_SCALE;
         this.heightScale = MODEL_SCALE;
-        this.addLayer(new UnitGlowLayer<>(this, model));
+        this.addLayer(new UnitGlowLayer<>(this, this.modelProvider));
     }
 
     @Override
     public RenderType getRenderType(T entity, float partialTick, PoseStack poseStack, MultiBufferSource buffer,
                                     VertexConsumer consumer, int packedLight, ResourceLocation texture) {
         return RenderType.entityCutoutNoCull(texture);
+    }
+
+    /** 레벨에 따라 커진 몸집과 높은 장식까지 더한 키(블록) */
+    public float modelHeight(T entity) {
+        return entity.getBbHeight() * TurretLook.scale(entity) + StageScales.headgear(this.name.apply(entity), entity);
+    }
+
+    protected float nameTagHeight(T entity) {
+        return this.modelHeight(entity) + 0.5F;
     }
 
     /** 쓰러지는 동작이 따로 있으니 바닐라처럼 옆으로 눕히지 않습니다. */

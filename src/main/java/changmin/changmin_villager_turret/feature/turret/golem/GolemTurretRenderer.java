@@ -27,7 +27,7 @@ public class GolemTurretRenderer<T extends GolemTurretEntity> extends UnitGeoRen
     protected void renderNameTag(T entity, Component displayName, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
         double d0 = this.entityRenderDispatcher.distanceToSqr(entity);
         if (d0 <= 4096.0D) {
-            float heightOffset = entity.getBbHeight() + 0.5F;
+            float heightOffset = nameTagHeight(entity);
             poseStack.pushPose();
             poseStack.translate(0.0D, (double)heightOffset, 0.0D);
             poseStack.mulPose(this.entityRenderDispatcher.cameraOrientation());
