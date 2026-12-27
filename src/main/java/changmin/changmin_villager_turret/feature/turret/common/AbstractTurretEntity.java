@@ -123,6 +123,10 @@ public abstract class AbstractTurretEntity extends PathfinderMob implements IAll
 
     // ── 레벨·경험치 공통 API ──
     public abstract int getTurretLevel();
+
+    /** 레벨에 따라 모습이 바뀌는 터렛인지. 스스로 모습을 바꾸는 황금 여왕과 황금 박쥐는 아닙니다. */
+    public boolean hasLevelLooks() { return true; }
+
     public abstract int getXp();
     public abstract int getNeededXp();
     public abstract void addXp(int amount);

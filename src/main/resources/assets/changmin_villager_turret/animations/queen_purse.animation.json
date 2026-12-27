@@ -1,0 +1,1 @@
+{"format_version":"1.8.0","animations":{"idle":{"animation_length":2.4,"bones":{"spin":{"rotation":{"0.0":[0,0,0],"2.35":[0,-352.5,0],"2.4":[0,0,0]}}},"loop":true},"roll":{"animation_length":0.8,"bones":{"spin":{"rotation":{"0.0":[0,0,0],"0.75":[-337.5,0,0],"0.8":[0,0,0]}}},"loop":true}}}

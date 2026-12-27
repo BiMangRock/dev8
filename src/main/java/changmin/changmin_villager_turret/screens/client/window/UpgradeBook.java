@@ -4,6 +4,10 @@ import changmin.changmin_villager_turret.allies.AlliesConfig;
 import changmin.changmin_villager_turret.allies.AlliesItems;
 import changmin.changmin_villager_turret.allies.bat.BatUpgrade;
 import changmin.changmin_villager_turret.allies.bat.GoldenBatEntity;
+import changmin.changmin_villager_turret.queen.GoldenQueenEntity;
+import changmin.changmin_villager_turret.queen.QueenConfig;
+import changmin.changmin_villager_turret.queen.QueenItems;
+import changmin.changmin_villager_turret.queen.QueenUpgrade;
 import changmin.changmin_villager_turret.feature.turret.bee_summoner_turret.BeeSummonerTurretEntity;
 import changmin.changmin_villager_turret.feature.turret.common.AbstractTurretEntity;
 import changmin.changmin_villager_turret.feature.turret.healer.HealerTurretEntity;
@@ -76,6 +80,7 @@ final class UpgradeBook {
         if (turret instanceof PlasmaWizardEntity) return plasma();
         if (turret instanceof BeeSummonerTurretEntity) return bee();
         if (turret instanceof GoldenBatEntity) return bat();
+        if (turret instanceof GoldenQueenEntity) return queen();
         return EMPTY;
     }
 
@@ -250,5 +255,23 @@ final class UpgradeBook {
 
     private static Entry bat(BatUpgrade upgrade, IntFunction<String> value) {
         return levels(upgrade.id, upgrade.max, (GoldenBatEntity bat) -> bat.upgrade(upgrade), value);
+    }
+
+    private static Page queen() {
+        return new Page(QueenItems.TOKEN_LOW.get(), QueenItems.TOKEN_MID.get(), QueenItems.TOKEN_HIGH.get(), List.of(
+                List.of(
+                        queen(QueenUpgrade.DAMAGE, unit("damage", QueenConfig.TOSS_DAMAGE.get(), 0.75D)),
+                        queen(QueenUpgrade.RELOAD, unit("sec", QueenConfig.TOSS_TICKS.get() / 20.0D, -0.15D)),
+                        queen(QueenUpgrade.GOLD, unit("count", QueenConfig.GOLD_PER_KILL.get(), 1)).icon("golden_heart")),
+                List.of(
+                        queen(QueenUpgrade.BRIBE, unit("sec", QueenConfig.BRIBE_SECONDS.get(), 2)).icon("taunt"),
+                        queen(QueenUpgrade.VAULT, unit("damage", QueenConfig.VAULT_DAMAGE.get(), QueenConfig.VAULT_DAMAGE.get() * 0.2D)).icon("weight")),
+                List.of(
+                        queen(QueenUpgrade.HEALTH, unit("hp", 0, 6)),
+                        queen(QueenUpgrade.GUARD, unit("damage", QueenConfig.GUARD_DAMAGE.get(), 1.5D)).icon("reduction").needs(QueenConfig.GUARD_LEVEL.get()))));
+    }
+
+    private static Entry queen(QueenUpgrade upgrade, IntFunction<String> value) {
+        return levels(upgrade.id, upgrade.max, (GoldenQueenEntity queen) -> queen.upgrade(upgrade), value);
     }
 }

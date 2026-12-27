@@ -22,7 +22,7 @@ public final class TurretLook {
 
     /** 1~4. 터렛이 아니면 1 */
     public static int stage(LivingEntity entity) {
-        if (entity instanceof AbstractTurretEntity turret) return stageAt(turret.getTurretLevel(), TURRET_LEVELS);
+        if (entity instanceof AbstractTurretEntity turret) return turret.hasLevelLooks() ? stageAt(turret.getTurretLevel(), TURRET_LEVELS) : 1;
         if (entity instanceof AbstractResourceVillagerEntity villager) return stageAt(villager.getTurretLevel(), RESOURCE_LEVELS);
         return 1;
     }

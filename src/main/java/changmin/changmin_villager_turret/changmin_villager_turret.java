@@ -50,6 +50,7 @@ public class changmin_villager_turret {
         changmin.changmin_villager_turret.banners.BannersModule.init(modEventBus);
         changmin.changmin_villager_turret.mounts.MountsModule.init(modEventBus);
         changmin.changmin_villager_turret.potions.PotionsModule.init(modEventBus);
+        changmin.changmin_villager_turret.queen.QueenModule.init(modEventBus);
 
         // ⚙️ 밸런스·성능 설정 파일 등록 (월드마다 serverconfig/changmin_villager_turret-server.toml 자동 생성, 클라이언트에 동기화)
         net.minecraftforge.fml.ModLoadingContext.get().registerConfig(

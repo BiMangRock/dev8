@@ -111,6 +111,7 @@ public final class TurretKillRewards {
         if (turret instanceof HealerTurretEntity t) return HealerTradeManager.getBoundToken(t, 1, 0);
         if (turret instanceof GolemTurretEntity t) return t.lowToken();
         if (turret instanceof changmin.changmin_villager_turret.allies.bat.GoldenBatEntity t) return t.lowToken();
+        if (turret instanceof changmin.changmin_villager_turret.queen.GoldenQueenEntity t) return t.lowToken();
         return ItemStack.EMPTY;
     }
 }

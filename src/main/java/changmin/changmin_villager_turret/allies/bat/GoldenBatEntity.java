@@ -481,6 +481,7 @@ public class GoldenBatEntity extends AbstractTurretEntity {
         return InteractionResult.sidedSuccess(this.level.isClientSide);
     }
 
+    @Override public boolean hasLevelLooks() { return false; }
     @Override public int getTurretLevel() { return this.entityData.get(TURRET_LEVEL); }
     @Override public int getXp() { return this.entityData.get(XP); }
     @Override public int getNeededXp() { return this.entityData.get(NEEDED_XP); }

@@ -100,6 +100,7 @@ public final class RangePreview {
         if (type == ModEntityTypes.BEE_SUMMONER_TURRET.get()) return 16.0D;
         if (type == ModEntityTypes.IRON_GOLEM_TURRET.get() || type == ModEntityTypes.SNOW_GOLEM_TURRET.get()) return 16.0D; // 수호자 활동 범위
         if (type == changmin.changmin_villager_turret.allies.AlliesEntities.GOLDEN_BAT.get()) return changmin.changmin_villager_turret.allies.AlliesConfig.BAT_RANGE.get();
+        if (type == changmin.changmin_villager_turret.queen.QueenEntities.GOLDEN_QUEEN.get()) return changmin.changmin_villager_turret.queen.QueenConfig.RANGE.get();
         return 0.0D;
     }
 
@@ -113,6 +114,7 @@ public final class RangePreview {
         if (turret instanceof BeeSummonerTurretEntity bee) return 16.0D + bee.getRangeLevel() * 4.0D;
         if (turret instanceof HealerTurretEntity healer) return 8.0D + healer.getRangeLevel();
         if (turret instanceof changmin.changmin_villager_turret.allies.bat.GoldenBatEntity bat) return bat.range();
+        if (turret instanceof changmin.changmin_villager_turret.queen.GoldenQueenEntity queen) return queen.range();
         return defaultRange(turret.getType());
     }
 
