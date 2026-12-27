@@ -14,7 +14,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** 작은 정육면체(칸)로 쌓은 덩어리 하나. 겉면만 남기고, 이어진 같은 색 면은 하나로 합쳐 가볍게 그립니다. */
+/** 작은 정육면체(칸)로 쌓은 덩어리 하나. 다른 영웅도 함께 씁니다. 겉면만 남기고, 이어진 같은 색 면은 하나로 합쳐 가볍게 그립니다. */
 public final class CraneShape {
 
     private record Cell(int x, int y, int z) {}
@@ -92,6 +92,7 @@ public final class CraneShape {
         draw(pose, out, lit, red, green, blue, LightTexture.FULL_BRIGHT);
     }
 
+    /** @param light 둘레의 밝기. 스스로 빛나는 조각이면 FULL_BRIGHT */
     public void draw(PoseStack pose, VertexConsumer out, boolean lit, float red, float green, float blue, int light) {
         float a, b, c, d, e, f, g, h, i, j, k, l;
         try (MemoryStack stack = MemoryStack.stackPush()) {

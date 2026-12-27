@@ -8,6 +8,10 @@ import changmin.changmin_villager_turret.dawn.DawnConfig;
 import changmin.changmin_villager_turret.dawn.DawnItems;
 import changmin.changmin_villager_turret.dawn.DawnMageEntity;
 import changmin.changmin_villager_turret.dawn.DawnUpgrade;
+import changmin.changmin_villager_turret.tide.TideAnchorEntity;
+import changmin.changmin_villager_turret.tide.TideConfig;
+import changmin.changmin_villager_turret.tide.TideItems;
+import changmin.changmin_villager_turret.tide.TideUpgrade;
 import changmin.changmin_villager_turret.allies.AlliesConfig;
 import changmin.changmin_villager_turret.allies.AlliesItems;
 import changmin.changmin_villager_turret.allies.bat.BatUpgrade;
@@ -106,6 +110,7 @@ final class UpgradeBook {
         if (turret instanceof CloudCraneEntity) return crane();
         if (turret instanceof DawnMageEntity) return dawn();
         if (turret instanceof RockKidEntity) return rock();
+        if (turret instanceof TideAnchorEntity) return tide();
         return EMPTY;
     }
 
@@ -392,6 +397,27 @@ final class UpgradeBook {
 
     private static Entry rock(RockUpgrade upgrade, IntFunction<String> value) {
         return levels(upgrade.id, upgrade.max, (RockKidEntity hero) -> hero.upgrade(upgrade), value).needs(upgrade.needLevel());
+    }
+
+    // ── 너울 ──
+
+    private static Page tide() {
+        return new Page(TideItems.TOKEN_LOW.get(), TideItems.TOKEN_MID.get(), TideItems.TOKEN_HIGH.get(), List.of(
+                List.of(
+                        tide(TideUpgrade.ANCHOR, unit("damage", TideConfig.ANCHOR_DAMAGE.get(), 1)).icon("damage"),
+                        tide(TideUpgrade.ARM, unit("damage", TideConfig.ARM_DAMAGE.get(), 1)).icon("knockback"),
+                        tide(TideUpgrade.HEALTH, unit("hp", 0, 7))),
+                List.of(
+                        tide(TideUpgrade.COUNT, unit("count", TideConfig.ARM_COUNT.get(), 1)).icon("bee_count"),
+                        tide(TideUpgrade.CALL, unit("damage", TideConfig.CALL_DAMAGE.get(), TideConfig.CALL_DAMAGE.get() * 0.2D)).icon("golden_heart"),
+                        tide(TideUpgrade.LEAP, unit("damage", TideConfig.LEAP_DAMAGE.get(), TideConfig.LEAP_DAMAGE.get() * 0.2D)).icon("move_speed"),
+                        tide(TideUpgrade.SOUL, unit("damage", TideConfig.SOUL_DAMAGE.get(), TideConfig.SOUL_DAMAGE.get() * 0.2D)).icon("stun")),
+                List.of(
+                        tide(TideUpgrade.WAVE, unit("damage", TideConfig.WAVE_DAMAGE.get(), TideConfig.WAVE_DAMAGE.get() * 0.2D)).icon("storm"))));
+    }
+
+    private static Entry tide(TideUpgrade upgrade, IntFunction<String> value) {
+        return levels(upgrade.id, upgrade.max, (TideAnchorEntity hero) -> hero.upgrade(upgrade), value).needs(upgrade.needLevel());
     }
 
     private static Entry queen(QueenUpgrade upgrade, IntFunction<String> value) {
