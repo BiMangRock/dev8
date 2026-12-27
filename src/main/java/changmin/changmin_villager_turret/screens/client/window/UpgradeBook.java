@@ -16,6 +16,10 @@ import changmin.changmin_villager_turret.tide.TideAnchorEntity;
 import changmin.changmin_villager_turret.tide.TideConfig;
 import changmin.changmin_villager_turret.tide.TideItems;
 import changmin.changmin_villager_turret.tide.TideUpgrade;
+import changmin.changmin_villager_turret.prism.PrismConfig;
+import changmin.changmin_villager_turret.prism.PrismItems;
+import changmin.changmin_villager_turret.prism.PrismMageEntity;
+import changmin.changmin_villager_turret.prism.PrismUpgrade;
 import changmin.changmin_villager_turret.allies.AlliesConfig;
 import changmin.changmin_villager_turret.allies.AlliesItems;
 import changmin.changmin_villager_turret.allies.bat.BatUpgrade;
@@ -116,6 +120,7 @@ final class UpgradeBook {
         if (turret instanceof RockKidEntity) return rock();
         if (turret instanceof TideAnchorEntity) return tide();
         if (turret instanceof BloodMoonEntity) return bloodMoon();
+        if (turret instanceof PrismMageEntity) return prism();
         return EMPTY;
     }
 
@@ -444,6 +449,26 @@ final class UpgradeBook {
 
     private static Entry tide(TideUpgrade upgrade, IntFunction<String> value) {
         return levels(upgrade.id, upgrade.max, (TideAnchorEntity hero) -> hero.upgrade(upgrade), value).needs(upgrade.needLevel());
+    }
+
+    // ── 프리즘 마법사 ──
+
+    private static Page prism() {
+        return new Page(PrismItems.TOKEN_LOW.get(), PrismItems.TOKEN_MID.get(), PrismItems.TOKEN_HIGH.get(), List.of(
+                List.of(
+                        prism(PrismUpgrade.BEAM, unit("damage", PrismConfig.BEAM_DAMAGE.get(), 1.5D)).icon("damage"),
+                        prism(PrismUpgrade.RAYS, unit("damage", PrismConfig.RAYS_DAMAGE.get(), 3)).icon("storm"),
+                        prism(PrismUpgrade.HEALTH, unit("hp", 0, 6))),
+                List.of(
+                        prism(PrismUpgrade.SPLIT, unit("damage", PrismConfig.SPLIT_DAMAGE.get(), PrismConfig.SPLIT_DAMAGE.get() * 0.2D)).icon("orb_split"),
+                        prism(PrismUpgrade.PRISMS, unit("sec", PrismConfig.PRISMS_SECONDS.get(), 2)).icon("lifetime"),
+                        prism(PrismUpgrade.FLASH, unit("sec", PrismConfig.DAZE_SECONDS.get(), 0.5D)).icon("stun")),
+                List.of(
+                        prism(PrismUpgrade.ULTIMATE, unit("damage", PrismConfig.CAGE_BREAK_DAMAGE.get(), PrismConfig.CAGE_BREAK_DAMAGE.get() * 0.2D)).icon("golden_heart"))));
+    }
+
+    private static Entry prism(PrismUpgrade upgrade, IntFunction<String> value) {
+        return levels(upgrade.id, upgrade.max, (PrismMageEntity hero) -> hero.upgrade(upgrade), value).needs(upgrade.needLevel());
     }
 
     private static Entry queen(QueenUpgrade upgrade, IntFunction<String> value) {

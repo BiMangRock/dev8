@@ -119,6 +119,7 @@ public final class TurretKillRewards {
         if (turret instanceof changmin.changmin_villager_turret.rock.RockKidEntity t) return t.lowToken();
         if (turret instanceof changmin.changmin_villager_turret.tide.TideAnchorEntity t) return t.lowToken();
         if (turret instanceof changmin.changmin_villager_turret.bloodmoon.BloodMoonEntity t) return t.lowToken();
+        if (turret instanceof changmin.changmin_villager_turret.prism.PrismMageEntity t) return t.lowToken();
         return ItemStack.EMPTY;
     }
 }
