@@ -1,6 +1,8 @@
 package changmin.changmin_villager_turret.screens.client.window;
 
 import changmin.changmin_villager_turret.api.ModSounds;
+import changmin.changmin_villager_turret.api.TurretLook;
+import changmin.changmin_villager_turret.client.geo.UnitGeoRenderer;
 import changmin.changmin_villager_turret.feature.animation.UnitAnimationSet;
 import changmin.changmin_villager_turret.feature.animation.AnimatedUnit;
 import changmin.changmin_villager_turret.screens.menu.Payment;
@@ -401,9 +403,13 @@ public abstract class TurretWindow<M extends WindowMenu> extends AbstractContain
     }
 
     /** 인벤토리의 플레이어 그림처럼 엔티티를 그립니다. 끌면 돌아갑니다. */
+    @SuppressWarnings({"rawtypes", "unchecked"})
     protected void model(LivingEntity entity, int x, int y, int width, int height) {
         area(x, y, width, height, () -> this.spinning = true);
-        float size = Math.min((height - 20) / (entity.getBbHeight() * 1.2F), (width - 6) / (entity.getBbWidth() * 2.2F));
+        float tall = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(entity) instanceof UnitGeoRenderer renderer
+                ? renderer.modelHeight(entity) : entity.getBbHeight();
+        float wide = entity.getBbWidth() * TurretLook.scale(entity);
+        float size = Math.min((height - 20) / (tall * 1.2F), (width - 6) / (wide * 2.2F));
         PoseStack view = RenderSystem.getModelViewStack();
         view.pushPose();
         view.translate(this.leftPos + x + width / 2.0F, this.topPos + y + height - 8.0F, 1050.0D);
