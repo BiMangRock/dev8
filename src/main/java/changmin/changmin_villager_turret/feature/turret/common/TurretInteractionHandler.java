@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.feature.turret.common;
 
+import changmin.changmin_villager_turret.effects.ModParticles;
 import changmin.changmin_villager_turret.api.ModSounds;
 import changmin.changmin_villager_turret.changmin_villager_turret;
 import changmin.changmin_villager_turret.config.TurretConfig;
@@ -124,8 +125,8 @@ public final class TurretInteractionHandler {
         }
 
         if (turret.level instanceof ServerLevel serverLevel) {
-            serverLevel.sendParticles(ParticleTypes.POOF, turret.getX(), turret.getY() + turret.getBbHeight() * 0.5D, turret.getZ(),
-                    12, 0.3D, 0.4D, 0.3D, 0.02D);
+            serverLevel.sendParticles(ModParticles.RECALL_POOF.get(), turret.getX(), turret.getY() + turret.getBbHeight() * 0.5D, turret.getZ(),
+                    5, 0.35D, 0.4D, 0.35D, 0.02D);
         }
         turret.level.playSound(null, turret.blockPosition(), ModSounds.TURRET_COMMON_PICKUP.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
         player.displayClientMessage(TurretTradeUtil.tr("changmin_villager_turret.packed.success",

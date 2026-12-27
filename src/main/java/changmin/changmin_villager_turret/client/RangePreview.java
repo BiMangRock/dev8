@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.client;
 
+import changmin.changmin_villager_turret.effects.ModParticles;
 import changmin.changmin_villager_turret.changmin_villager_turret;
 import changmin.changmin_villager_turret.config.TurretConfig;
 import changmin.changmin_villager_turret.feature.turret.bee_summoner_turret.BeeSummonerTurretEntity;
@@ -14,7 +15,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
@@ -167,13 +167,12 @@ public final class RangePreview {
     /** 바닥 높이에 파티클로 원을 그립니다. 반지름에 비례해 점 개수를 정하되 너무 많아지지 않게 제한 */
     private static void drawRing(ClientLevel level, Vec3 center, double radius, Vector3f color) {
         int points = Mth.clamp((int) (2.0D * Math.PI * radius * 1.2D), 24, 180);
-        DustParticleOptions dust = new DustParticleOptions(color, 1.0F);
         double y = center.y + 0.15D;
         for (int i = 0; i < points; i++) {
             double angle = (Math.PI * 2.0D) * i / points;
             double x = center.x + Math.cos(angle) * radius;
             double z = center.z + Math.sin(angle) * radius;
-            level.addParticle(dust, x, y, z, 0.0D, 0.0D, 0.0D);
+            level.addParticle(ModParticles.RANGE_DOT.get(), x, y, z, color.x(), color.y(), color.z());
         }
     }
 }

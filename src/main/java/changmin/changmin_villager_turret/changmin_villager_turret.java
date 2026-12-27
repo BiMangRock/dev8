@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret;
 
+import changmin.changmin_villager_turret.effects.ModParticles;
 import changmin.changmin_villager_turret.feature.turret.bee_summoner_turret.BeeSummonerTurretEntity;
 import changmin.changmin_villager_turret.registry.ModBlocks;
 import changmin.changmin_villager_turret.registry.ModEffects;
@@ -37,6 +38,7 @@ public class changmin_villager_turret {
         ModBlocks.register(modEventBus);
         ModItems.register(modEventBus);
         ModEffects.register(modEventBus);
+        ModParticles.register(modEventBus);
         ModPotions.register(modEventBus); // 💡 포션 레지스트리 버스 등록 추가
 
         // 기능 묶음 (등록은 각 패키지 안에서)

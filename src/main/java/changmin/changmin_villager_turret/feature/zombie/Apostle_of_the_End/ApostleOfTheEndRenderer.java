@@ -1,6 +1,6 @@
 package changmin.changmin_villager_turret.feature.zombie.Apostle_of_the_End;
 
-import changmin.changmin_villager_turret.changmin_villager_turret;
+import changmin.changmin_villager_turret.client.geo.UnitGeoRenderer;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -11,31 +11,23 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextComponent;
-import net.minecraft.resources.ResourceLocation;
-import software.bernie.geckolib3.renderers.geo.GeoEntityRenderer;
 
-public class ApostleOfTheEndRenderer extends GeoEntityRenderer<ApostleOfTheEndEntity> {
+public class ApostleOfTheEndRenderer extends UnitGeoRenderer<ApostleOfTheEndEntity> {
 
     public ApostleOfTheEndRenderer(EntityRendererProvider.Context context) {
-        super(context, new ApostleOfTheEndModel());
-        this.shadowRadius = 0.5F;
-    }
-
-    @Override
-    public ResourceLocation getTextureLocation(ApostleOfTheEndEntity instance) {
-        return ResourceLocation.fromNamespaceAndPath(changmin_villager_turret.MODID, "textures/entity/girl.png");
+        super(context, "apostle_of_the_end", 0.6F);
     }
 
     @Override
     public boolean shouldShowName(ApostleOfTheEndEntity entity) {
-        return true;
+        return entity.isAlive();
     }
 
     @Override
     protected void renderNameTag(ApostleOfTheEndEntity entity, Component displayName, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
         double d0 = this.entityRenderDispatcher.distanceToSqr(entity);
         if (d0 <= 4096.0D) {
-            float heightOffset = entity.getBbHeight() + 0.5F;
+            float heightOffset = entity.getBbHeight() + 1.0F; // 등 뒤 고리에 가리지 않게
             poseStack.pushPose();
             poseStack.translate(0.0D, (double) heightOffset, 0.0D);
             poseStack.mulPose(this.entityRenderDispatcher.cameraOrientation());

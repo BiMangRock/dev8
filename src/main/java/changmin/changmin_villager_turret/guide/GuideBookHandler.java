@@ -1,14 +1,11 @@
 package changmin.changmin_villager_turret.guide;
 
 import changmin.changmin_villager_turret.changmin_villager_turret;
+import changmin.changmin_villager_turret.registry.ModItems;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.StringTag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TranslatableComponent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -16,8 +13,7 @@ import net.minecraftforge.fml.common.Mod;
 /**
  * 📖 가이드북: 처음 접속한 플레이어에게 한 번만 지급합니다.
  *
- * 바닐라 '완성된 책'을 사용하고, 각 페이지는 번역 키({"translate": "..."})로 적어서
- * 게임 언어에 따라 ko_kr.json / en_us.json 의 문구가 표시됩니다.
+ * 책은 GuideBookItem이고, 게임 언어에 따라 ko_kr.json / en_us.json 의 문구가 표시됩니다.
  * 페이지 내용을 고치려면 언어 파일의 guide.changmin_villager_turret.pageN 값을 수정하세요.
  * 페이지를 늘리려면 PAGE_COUNT를 올리고 언어 파일에 pageN 키를 추가하면 됩니다.
  */
@@ -49,26 +45,6 @@ public final class GuideBookHandler {
     }
 
     public static ItemStack createGuideBook() {
-        ItemStack book = new ItemStack(Items.WRITTEN_BOOK);
-        CompoundTag tag = book.getOrCreateTag();
-        tag.putString("title", "Villager Turret Guide");
-        tag.putString("author", "Villager Turret");
-        tag.putInt("generation", 0);
-        tag.putBoolean("resolved", false);
-
-        ListTag pages = new ListTag();
-        for (int i = 1; i <= PAGE_COUNT; i++) {
-            Component page = new TranslatableComponent("guide.changmin_villager_turret.page" + i);
-            pages.add(StringTag.valueOf(Component.Serializer.toJson(page)));
-        }
-        tag.put("pages", pages);
-
-        // 아이템 이름도 언어 파일을 따르도록 표시 이름을 번역 키로 지정
-        CompoundTag display = new CompoundTag();
-        display.putString("Name", Component.Serializer.toJson(
-                new TranslatableComponent("item.changmin_villager_turret.guide_book")
-                        .withStyle(style -> style.withItalic(false))));
-        tag.put("display", display);
-        return book;
+        return new ItemStack(ModItems.GUIDE_BOOK.get());
     }
 }

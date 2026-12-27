@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.feature.turret.plasma_wizard;
 
+import changmin.changmin_villager_turret.effects.ModParticles;
 import changmin.changmin_villager_turret.api.ModSounds;
 import changmin.changmin_villager_turret.ally.IAlly;
 import changmin.changmin_villager_turret.registry.ModEntityTypes;
@@ -8,6 +9,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
@@ -76,6 +78,11 @@ public class PlasmaOrbEntity extends AbstractArrow implements IAnimatable {
         }
 
         if (!this.inGround) {
+            if (this.level.isClientSide) {
+                double spread = 0.2D * this.getOrbScale();
+                this.level.addParticle(ModParticles.PLASMA_SPARK.get(), this.getX() + this.random.nextGaussian() * spread,
+                        this.getY() + 0.25D + this.random.nextGaussian() * spread, this.getZ() + this.random.nextGaussian() * spread, 0.0D, 0.0D, 0.0D);
+            }
             // 진공 상태 물리 법칙 적용
             this.setDeltaMovement(motion);
         }
@@ -135,6 +142,7 @@ public class PlasmaOrbEntity extends AbstractArrow implements IAnimatable {
             // 한 명이라도 피해 처리가 완료되었다면 최종 타격 효과음 재생
             if (hitAtLeastOne) {
                 this.playSound(ModSounds.PROJECTILE_PLASMA_HIT.get(), 1.0F, 1.0F);
+                ((ServerLevel) this.level).sendParticles(ModParticles.PLASMA_BURST.get(), directTarget.getX(), directTarget.getY(0.6D), directTarget.getZ(), 1, 0.0D, 0.0D, 0.0D, 0.0D);
             }
 
             // 연산 완료 직후 투사체 파괴

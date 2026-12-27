@@ -2,7 +2,7 @@
   "parent": "changmin_villager_turret:guide/root",
   "display": {
     "icon": {
-      "item": "changmin_villager_turret:villager_turret_spawn_egg"
+      "item": "changmin_villager_turret:adv_first_turret"
     },
     "title": {
       "translate": "advancements.changmin_villager_turret.first_turret.title"

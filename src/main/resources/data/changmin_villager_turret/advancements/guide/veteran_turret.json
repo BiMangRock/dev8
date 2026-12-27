@@ -2,7 +2,7 @@
   "parent": "changmin_villager_turret:guide/first_upgrade",
   "display": {
     "icon": {
-      "item": "changmin_villager_turret:turret_point_token_high"
+      "item": "changmin_villager_turret:adv_veteran_turret"
     },
     "title": {
       "translate": "advancements.changmin_villager_turret.veteran_turret.title"
