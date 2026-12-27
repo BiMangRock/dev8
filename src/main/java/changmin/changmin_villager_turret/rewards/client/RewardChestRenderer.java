@@ -12,7 +12,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
-/** 보상 상자. 열면 선물 세 개가 위로 떠오르고, 고른 것은 사라집니다. */
+/** 보상 상자. 열면 선물이 위로 떠오르고, 고른 것은 사라집니다. */
 class RewardChestRenderer extends EntityRenderer<RewardChestEntity> {
 
     /** 뚜껑이 열리고 선물이 나오기 시작하는 때(초) */
@@ -53,12 +53,12 @@ class RewardChestRenderer extends EntityRenderer<RewardChestEntity> {
 
     private static void renderGifts(RewardChestEntity chest, float seconds, PoseStack pose, MultiBufferSource buffers, int light) {
         int bright = LightTexture.pack(Math.max(12, LightTexture.block(light)), LightTexture.sky(light));
-        for (int i = 0; i < RewardChestEntity.GIFTS; i++) {
+        for (int i = 0; i < chest.gifts(); i++) {
             float shown = Mth.clamp((seconds - i * 0.12F) / 0.5F, 0.0F, 1.0F);
             if (shown <= 0.0F || chest.isTaken(i)) continue;
             float eased = 1.0F - (1.0F - shown) * (1.0F - shown);
             pose.pushPose();
-            pose.translate((1 - i) * GIFT_GAP * eased, Mth.lerp(eased, 0.5F, GIFT_HEIGHT) + 0.05F * Mth.sin(seconds * 2.0F + i * 2.0F), 0.0D);
+            pose.translate(((chest.gifts() - 1) / 2.0D - i) * GIFT_GAP * eased, Mth.lerp(eased, 0.5F, GIFT_HEIGHT) + 0.05F * Mth.sin(seconds * 2.0F + i * 2.0F), 0.0D);
             pose.mulPose(Vector3f.YP.rotationDegrees(Mth.sin(seconds * 0.9F + i) * 28.0F));
             PropItemRenderer.drawFloating(chest.gift(i), pose, buffers, GIFT_SIZE * eased, bright);
             pose.popPose();

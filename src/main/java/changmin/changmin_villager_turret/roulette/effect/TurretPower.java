@@ -177,6 +177,11 @@ public final class TurretPower {
         }
     }
 
+    /** 늘어난 체력은 저장되므로, 계약이 사라진 뒤에도 남아 있을 수 있습니다. */
+    static boolean isTouched(AbstractTurretEntity turret) {
+        return turret.getAttribute(Attributes.MAX_HEALTH).getModifier(HEALTH_ID) != null || isCarried(turret);
+    }
+
     static void release(AbstractTurretEntity turret) {
         FoePower.health(turret, HEALTH_ID, 0.0D);
         FoePower.modify(turret, Attributes.FOLLOW_RANGE, RANGE_ID, 0.0D, AttributeModifier.Operation.MULTIPLY_TOTAL);

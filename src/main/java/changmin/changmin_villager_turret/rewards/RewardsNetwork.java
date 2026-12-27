@@ -20,7 +20,7 @@ public final class RewardsNetwork {
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(changmin_villager_turret.MODID, "rewards"), () -> VERSION, VERSION::equals, VERSION::equals);
 
-    public enum ChestAction { OPEN, UPGRADE, USE_KEY, PICK }
+    public enum ChestAction { OPEN, UPGRADE, USE_KEY, PICK, REDRAW }
 
     private record ChestMessage(int entity, ChestAction action, int index) {
         void write(FriendlyByteBuf buf) {

@@ -85,7 +85,7 @@ public final class AreaEffects {
         Map<LivingEntity, Set<BannerKind>> inside = new HashMap<>();
         for (BannerEntity banner : Banners.in(level)) {
             if (!banner.kind().isArea() || banner.isRemoved()) continue;
-            double radius = BannersConfig.radius(banner.count());
+            double radius = Banners.radius(banner);
             AABB box = new AABB(banner.position(), banner.position()).inflate(radius, BannersConfig.CLIMB + 1.0D, radius);
             for (LivingEntity foe : level.getEntitiesOfClass(LivingEntity.class, box, Foes::isEnemy)) {
                 if (BannerKind.inArea(banner.position(), radius, foe.position()) && nearGround(level, foe)) {

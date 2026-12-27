@@ -12,6 +12,7 @@ import changmin.changmin_villager_turret.feature.turret.villager_turret.Villager
 import changmin.changmin_villager_turret.potions.net.DoseSync;
 import changmin.changmin_villager_turret.potions.net.PotionCue;
 import changmin.changmin_villager_turret.potions.net.PotionsNetwork;
+import changmin.changmin_villager_turret.roulette.effect.TurretPower;
 import changmin.changmin_villager_turret.screens.wave.TurretStats;
 import changmin.changmin_villager_turret.feature.turret.common.TurretTradeUtil;
 import changmin.changmin_villager_turret.zombieTribe.IZombieTribe;
@@ -160,7 +161,8 @@ public final class PotionEvents {
     private static void stretch(LivingEntity turret) {
         AttributeInstance reach = turret.getAttribute(Attributes.FOLLOW_RANGE);
         if (reach == null) return;
-        double extra = TurretPotions.range(turret, 1.0D) - 1.0D;
+        // 룰렛이 바꾼 거리는 룰렛 쪽에서 따로 더합니다
+        double extra = TurretPotions.range(turret, 1.0D) / TurretPower.range(turret) - 1.0D;
         AttributeModifier old = reach.getModifier(RANGE_ID);
         if (Math.abs((old == null ? 0.0D : old.getAmount()) - extra) < 1.0E-6D) return;
         if (old != null) reach.removeModifier(old);

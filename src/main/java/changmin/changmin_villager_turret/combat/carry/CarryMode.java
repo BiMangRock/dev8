@@ -5,6 +5,7 @@ import changmin.changmin_villager_turret.combat.CombatConfig;
 import changmin.changmin_villager_turret.combat.ShotEvents;
 import changmin.changmin_villager_turret.feature.turret.common.AbstractResourceVillagerEntity;
 import changmin.changmin_villager_turret.feature.turret.common.AbstractTurretEntity;
+import changmin.changmin_villager_turret.roulette.effect.Rules;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -43,7 +44,7 @@ public final class CarryMode {
     }
 
     public static boolean isUnlocked(Entity turret) {
-        return turret instanceof CarryUnit && level(turret) >= unlockLevel(turret);
+        return turret instanceof CarryUnit && (level(turret) >= unlockLevel(turret) || Rules.carriesAll(turret));
     }
 
     /** 이동(true)인지 고정(false)인지 */

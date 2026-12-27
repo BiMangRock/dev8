@@ -86,19 +86,27 @@ public class BribedEntity extends PathfinderMob implements IAlly, IEntityAdditio
 
     // ── 매수 ──
 
-    static boolean canBribe(LivingEntity foe) {
+    public static boolean canBribe(LivingEntity foe) {
         return foe instanceof Mob && Foes.isEnemy(foe) && !Foes.isBoss(foe) && !foe.getType().is(GoldRules.IMMUNE)
                 && foe.getMaxHealth() <= MAX_HEALTH && !foe.isPassenger() && !foe.isVehicle();
     }
 
     static void bribe(ServerLevel level, GoldenQueenEntity queen, LivingEntity victim) {
         if (!canBribe(victim)) return;
-        Mob mob = (Mob) victim;
+        BribedEntity ally = turn(level, (Mob) victim, (QueenConfig.BRIBE_SECONDS.get() + queen.upgrade(QueenUpgrade.BRIBE) * 2) * 20);
+        if (ally == null) return;
+        ally.queenId = queen.getUUID();
+        var attack = ally.getAttribute(Attributes.ATTACK_DAMAGE);
+        attack.setBaseValue(attack.getBaseValue() + queen.getTurretLevel() * 0.3D);
+    }
+
+    /** 여왕 없이도 편을 바꿉니다. 바꿀 수 없으면 null */
+    @Nullable
+    public static BribedEntity turn(ServerLevel level, Mob mob, int ticks) {
         BribedEntity ally = new BribedEntity(QueenEntities.BRIBED.get(), level);
         ally.form.putString("Id", EntityType.getKey(mob.getType()).toString());
         ally.form.put("Mob", mob.saveWithoutId(new CompoundTag()));
-        ally.queenId = queen.getUUID();
-        ally.ticksLeft = (QueenConfig.BRIBE_SECONDS.get() + queen.upgrade(QueenUpgrade.BRIBE) * 2) * 20;
+        ally.ticksLeft = ticks;
         ally.entityData.set(WIDTH, mob.getBbWidth());
         ally.entityData.set(HEIGHT, mob.getBbHeight());
         ally.moveTo(mob.getX(), mob.getY(), mob.getZ(), mob.yBodyRot, 0.0F);
@@ -106,15 +114,26 @@ public class BribedEntity extends PathfinderMob implements IAlly, IEntityAdditio
         ally.setYHeadRot(mob.yHeadRot);
         var attack = mob.getAttribute(Attributes.ATTACK_DAMAGE);
         ally.getAttribute(Attributes.MAX_HEALTH).setBaseValue(Math.max(20.0D, mob.getMaxHealth()));
-        ally.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue((attack == null ? 3.0D : Math.max(3.0D, attack.getValue())) + queen.getTurretLevel() * 0.3D);
+        ally.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(attack == null ? 3.0D : Math.max(3.0D, attack.getValue()));
         ally.setHealth(ally.getMaxHealth());
         ally.setPersistenceRequired();
-        if (!level.addFreshEntity(ally)) return;
+        if (!level.addFreshEntity(ally)) return null;
         mob.discard();
         ally.setDeltaMovement(0.0D, 0.3D, 0.0D);
         ally.flecks(30);
         ally.playSound(SoundEvents.ARMOR_EQUIP_GOLD, 1.3F, 1.1F);
         ally.playSound(SoundEvents.PLAYER_LEVELUP, 0.5F, 1.6F);
+        return ally;
+    }
+
+    /** 여왕이 산 것이 아니라 스스로 넘어온 적인지 */
+    public boolean isTraitor() {
+        return this.queenId == null;
+    }
+
+    /** 곧 떠납니다. */
+    public void leaveSoon() {
+        this.ticksLeft = Math.min(this.ticksLeft, LEAVE_TICKS + 1);
     }
 
     boolean serves(GoldenQueenEntity queen) {

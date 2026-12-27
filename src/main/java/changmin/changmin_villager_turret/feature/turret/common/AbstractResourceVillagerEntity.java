@@ -1,5 +1,7 @@
 package changmin.changmin_villager_turret.feature.turret.common;
 
+import changmin.changmin_villager_turret.roulette.Roulette;
+import changmin.changmin_villager_turret.roulette.effect.Rules;
 import net.minecraft.sounds.SoundEvent;
 import changmin.changmin_villager_turret.api.ModSounds;
 import changmin.changmin_villager_turret.combat.carry.CarryUnit;
@@ -71,6 +73,9 @@ public abstract class AbstractResourceVillagerEntity extends PathfinderMob imple
 
     // 주민이 살아있던 누적 시간 기록 (전체 진행 제어 및 세이브 보존용)
     private int totalTicksAlive = 0;
+
+    /** 늘어난 전투 시간(틱). 남아 있는 동안에는 누적 시간이 흐르지 않습니다. */
+    private int extraCombatTicks = 0;
 
     /** 소환한 좀비를 구분하는 고유 ID (엔티티 UUID는 회수·재설치 때 바뀌므로 따로 둠) */
     @Nullable
@@ -174,8 +179,11 @@ public abstract class AbstractResourceVillagerEntity extends PathfinderMob imple
         super.aiStep();
 
         if (!this.level.isClientSide) {
-            this.totalTicksAlive++;
             this.animator.tickServer();
+            // 악마가 와 있는 동안에는 웨이브의 시간이 멈춥니다
+            if (Roulette.isHeld(this)) return;
+            if (this.extraCombatTicks > 0 && this.isCombatPhase()) this.extraCombatTicks--;
+            else this.totalTicksAlive++;
 
             // 시간 경과에 따른 전투/정비 페이즈 정보 실시간 갱신 및 동기화
             updatePhaseInfo();
@@ -205,7 +213,23 @@ public abstract class AbstractResourceVillagerEntity extends PathfinderMob imple
 
     /** 지금 단계를 끝내고 바로 다음 단계로 넘어갑니다. */
     public void skipPhase() {
-        this.totalTicksAlive += this.getPhaseTimer();
+        this.totalTicksAlive += this.getPhaseTimer() - this.extraCombatTicks;
+        this.extraCombatTicks = 0;
+        updatePhaseInfo();
+    }
+
+    /** 이번 전투를 이만큼 더 이어 갑니다. */
+    public void addCombatTime(int ticks) {
+        if (!this.isCombatPhase()) return;
+        this.extraCombatTicks += ticks;
+        updatePhaseInfo();
+    }
+
+    /** 이번 전투에서 남은 시간을 절반으로 줄입니다. */
+    public void halveCombatTime() {
+        if (!this.isCombatPhase()) return;
+        this.totalTicksAlive += (this.getPhaseTimer() - this.extraCombatTicks) / 2;
+        this.extraCombatTicks /= 2;
         updatePhaseInfo();
     }
 
@@ -263,6 +287,8 @@ public abstract class AbstractResourceVillagerEntity extends PathfinderMob imple
             }
         }
 
+        if (isCombat) timer += this.extraCombatTicks;
+
         if (this.getTurretLevel() != level) {
             this.setTurretLevel(level);
             updateMaxHealth(level);
@@ -308,9 +334,29 @@ public abstract class AbstractResourceVillagerEntity extends PathfinderMob imple
                 mob -> mob.isAlive() && id.equals(mob.getPersistentData().getString(SPAWNER_TAG)) && !WaveMobs.isNotCounted(mob));
     }
 
+    /** 이 주민이 부른 적인지 */
+    public boolean owns(Entity mob) {
+        return this.spawnerId != null && this.spawnerId.toString().equals(mob.getPersistentData().getString(SPAWNER_TAG));
+    }
+
+    /** 다른 곳에서 만든 적을 이 웨이브에 넣습니다. */
+    public boolean enlist(Mob mob) {
+        mob.getPersistentData().putString(SPAWNER_TAG, getSpawnerId().toString());
+        WaveDirector.prepare(mob, this);
+        if (!this.level.addFreshEntity(mob)) return false;
+        mob.setTarget(this);
+        return true;
+    }
+
+    /** 기다리지 않고 좀비 한 무리를 더 부릅니다. */
+    public void callWave() {
+        spawnZombieWave();
+    }
+
     private void spawnZombieWave() {
+        if (Rules.isCalm(this)) return;
         int level = this.getTurretLevel();
-        int maxAllowable = (int) Math.ceil(getMaxZombiesLimit(level) * WaveDirector.countMultiplier(this)) - countWaveZombies();
+        int maxAllowable = Rules.mostFoes(this, (int) Math.ceil(getMaxZombiesLimit(level) * WaveDirector.countMultiplier(this))) - countWaveZombies();
 
         if (maxAllowable <= 0) {
             return;
@@ -365,6 +411,7 @@ public abstract class AbstractResourceVillagerEntity extends PathfinderMob imple
         tag.putInt("TurretLevel", this.getTurretLevel());
         tag.putInt("ResourceTimer", this.getResourceTimer());
         tag.putInt("TotalTicksAlive", this.totalTicksAlive);
+        tag.putInt("ExtraCombatTicks", this.extraCombatTicks);
         tag.putBoolean("IsCombatPhase", this.isCombatPhase());
         tag.putInt("PhaseTimer", this.getPhaseTimer());
         tag.putUUID("SpawnerId", getSpawnerId());
@@ -376,6 +423,7 @@ public abstract class AbstractResourceVillagerEntity extends PathfinderMob imple
         this.setTurretLevel(tag.contains("TurretLevel") ? tag.getInt("TurretLevel") : 1);
         if (tag.contains("ResourceTimer")) this.setResourceTimer(tag.getInt("ResourceTimer"));
         if (tag.contains("TotalTicksAlive")) this.totalTicksAlive = tag.getInt("TotalTicksAlive");
+        this.extraCombatTicks = tag.getInt("ExtraCombatTicks");
         if (tag.contains("IsCombatPhase")) this.setCombatPhase(tag.getBoolean("IsCombatPhase"));
         if (tag.contains("PhaseTimer")) this.setPhaseTimer(tag.getInt("PhaseTimer"));
         if (tag.hasUUID("SpawnerId")) this.spawnerId = tag.getUUID("SpawnerId");

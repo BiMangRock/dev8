@@ -69,6 +69,10 @@ public final class FoePower {
         return data.getCompound(TAG);
     }
 
+    static boolean isTagged(Entity unit) {
+        return unit.getPersistentData().contains(TAG);
+    }
+
     static void forget(Entity unit) {
         unit.getPersistentData().remove(TAG);
     }
@@ -216,6 +220,7 @@ public final class FoePower {
 
     /** 계약이 끝났을 때 */
     static void release(Mob foe) {
+        if (!isTagged(foe)) return;
         modify(foe, Attributes.MOVEMENT_SPEED, SPEED_ID, 0.0D, AttributeModifier.Operation.MULTIPLY_TOTAL);
         modify(foe, Attributes.KNOCKBACK_RESISTANCE, STEADY_ID, 0.0D, AttributeModifier.Operation.ADDITION);
         health(foe, HEALTH_ID, 0.0D);

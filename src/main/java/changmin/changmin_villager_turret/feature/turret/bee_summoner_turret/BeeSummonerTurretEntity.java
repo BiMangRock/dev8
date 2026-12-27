@@ -7,6 +7,7 @@ import changmin.changmin_villager_turret.feature.animation.CalmLookAtPlayerGoal;
 import changmin.changmin_villager_turret.feature.turret.common.AbstractTurretEntity;
 
 import changmin.changmin_villager_turret.ally.IAlly;
+import changmin.changmin_villager_turret.roulette.effect.TurretPower;
 import changmin.changmin_villager_turret.zombieTribe.IZombieTribe;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -205,7 +206,7 @@ public class BeeSummonerTurretEntity extends AbstractTurretEntity {
     public int getCalculatedCooldown() {
         int baseCooldown = 600;
         int reduction = this.getBeeCooldownLevel() * 100;
-        return Math.max(200, baseCooldown - reduction);
+        return TurretPower.slowed(this, Math.max(200, baseCooldown - reduction));
     }
 
     private void summonBee() {

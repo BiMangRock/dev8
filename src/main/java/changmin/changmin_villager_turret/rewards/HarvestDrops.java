@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.rewards;
 
+import changmin.changmin_villager_turret.roulette.effect.Rules;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
@@ -21,9 +22,10 @@ public final class HarvestDrops {
         } finally {
             drops = villager.captureDrops(before);
         }
-        double multiplier = RewardsConfig.HARVEST_MULTIPLIER.get();
+        double multiplier = RewardsConfig.HARVEST_MULTIPLIER.get() * Rules.harvest(villager);
         for (ItemEntity drop : drops) {
-            ItemStack stack = drop.getItem();
+            ItemStack stack = Rules.harvested(villager, drop.getItem());
+            drop.setItem(stack);
             int count = Math.min(stack.getMaxStackSize(), RewardLoot.randomRound(stack.getCount() * multiplier, villager.level.random));
             if (count <= 0) continue;
             stack.setCount(count);

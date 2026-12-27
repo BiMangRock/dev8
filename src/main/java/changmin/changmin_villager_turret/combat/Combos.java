@@ -12,6 +12,8 @@ import changmin.changmin_villager_turret.feature.turret.bee_summoner_turret.Summ
 import changmin.changmin_villager_turret.feature.turret.golem.GuardianIronGolem;
 import changmin.changmin_villager_turret.feature.turret.golem.IronGolemTurretEntity;
 import changmin.changmin_villager_turret.feature.turret.tanker.TankerTurretEntity;
+import changmin.changmin_villager_turret.roulette.effect.ComboPower;
+import changmin.changmin_villager_turret.roulette.effect.Rules;
 import com.mojang.logging.LogUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
@@ -163,9 +165,14 @@ public final class Combos {
         if (touch.seconds == 0) return;
         CompoundTag data = body.getPersistentData();
         CompoundTag marks = data.getCompound(MARKS);
-        marks.putLong(touch.name(), level.getGameTime() + Math.round(touch.seconds * 20 * CombatConfig.COMBO_MEMORY.get()));
+        marks.putLong(touch.name(), level.getGameTime() + Math.round(touch.seconds * 20 * CombatConfig.COMBO_MEMORY.get() * Rules.markTime(body)));
         data.put(MARKS, marks);
         MARKED.add(body);
+    }
+
+    /** 물에 젖은 것으로 칩니다. */
+    public static void soak(ServerLevel level, LivingEntity body) {
+        mark(level, body, Touch.WATER);
     }
 
     private static boolean has(ServerLevel level, LivingEntity body, Touch touch) {
@@ -214,6 +221,7 @@ public final class Combos {
     // ───────────────────── 터뜨리기 ─────────────────────
 
     private static boolean begin(ServerLevel level, Combo combo, Vec3 at, Vec3 toward, @Nullable LivingEntity victim, @Nullable Entity owner) {
+        if (Rules.hasColdCombos(level, at)) return false;
         List<FxEntity> open = OPEN.computeIfAbsent(level, key -> new ArrayList<>());
         open.removeIf(Entity::isRemoved);
         if (open.size() >= CombatConfig.COMBO_MAX.get()) return false;
@@ -223,11 +231,12 @@ public final class Combos {
         LAST.put(level, now);
         LOGGER.debug("조합 {} 자리 {} 주인 {}", combo.key, new BlockPos(at).toShortString(), owner);
         open.add(open(level, combo, at, toward, victim, owner));
+        ComboPower.onOpened(level, combo, at, victim, owner);
         return true;
     }
 
     /** 조건을 따지지 않고 바로 터뜨립니다. */
-    static FxEntity open(ServerLevel level, Combo combo, Vec3 at, Vec3 toward, @Nullable LivingEntity victim, @Nullable Entity owner) {
+    public static FxEntity open(ServerLevel level, Combo combo, Vec3 at, Vec3 toward, @Nullable LivingEntity victim, @Nullable Entity owner) {
         Vec3 flat = new Vec3(toward.x, 0.0D, toward.z);
         flat = flat.lengthSqr() < 1.0E-6D ? new Vec3(1.0D, 0.0D, 0.0D) : flat.normalize();
         Vec3 ground = Foes.ground(level, at, victim);

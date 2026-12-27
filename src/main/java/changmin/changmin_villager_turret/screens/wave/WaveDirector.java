@@ -7,6 +7,7 @@ import changmin.changmin_villager_turret.api.WaveMutation;
 import changmin.changmin_villager_turret.feature.turret.common.AbstractResourceVillagerEntity;
 import changmin.changmin_villager_turret.feature.turret.common.AbstractTurretEntity;
 import changmin.changmin_villager_turret.feature.turret.common.TurretTradeUtil;
+import changmin.changmin_villager_turret.roulette.effect.Rules;
 import changmin.changmin_villager_turret.screens.ScreensConfig;
 import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
@@ -119,9 +120,10 @@ public final class WaveDirector {
     /** 소환 수와 최대 수 배율 (물량 공세 2배, 정예 절반) */
     public static double countMultiplier(Entity villager) {
         Set<WaveMutation> mutations = mutations(villager);
-        if (mutations.contains(WaveMutation.HORDE)) return 2.0D;
-        if (mutations.contains(WaveMutation.ELITE)) return 0.5D;
-        return 1.0D;
+        double multiplier = Rules.foes(villager);
+        if (mutations.contains(WaveMutation.HORDE)) return 2.0D * multiplier;
+        if (mutations.contains(WaveMutation.ELITE)) return 0.5D * multiplier;
+        return multiplier;
     }
 
     public static List<ServerPlayer> playersNear(Entity villager) {
@@ -183,15 +185,39 @@ public final class WaveDirector {
         for (AbstractTurretEntity turret : level.getEntitiesOfClass(AbstractTurretEntity.class, villager.getBoundingBox().inflate(RANGE))) {
             TurretStats.resetWave(turret);
         }
-        for (WaveMutation mutation : chosen) {
-            Component line = TurretTradeUtil.tr(mutation.langKey()).withStyle(mutation.color)
-                    .append(new TextComponent(": ").withStyle(ChatFormatting.GRAY))
-                    .append(TurretTradeUtil.tr(mutation.langKey() + ".desc").withStyle(ChatFormatting.GRAY));
-            for (ServerPlayer player : playersNear(villager)) player.sendMessage(line, Util.NIL_UUID);
-        }
+        for (WaveMutation mutation : chosen) announce(villager, mutation);
         playToAll(villager, ModSounds.WAVE_START);
         if (!mutations(villager).isEmpty()) playToAll(villager, ModSounds.WAVE_MUTATION);
         MinecraftForge.EVENT_BUS.post(new WaveEvent.Started(villager, number, villager.getTurretLevel(), data.getBoolean(EARLY)));
+    }
+
+    private static void announce(Entity villager, WaveMutation mutation) {
+        Component line = TurretTradeUtil.tr(mutation.langKey()).withStyle(mutation.color)
+                .append(new TextComponent(": ").withStyle(ChatFormatting.GRAY))
+                .append(TurretTradeUtil.tr(mutation.langKey() + ".desc").withStyle(ChatFormatting.GRAY));
+        for (ServerPlayer player : playersNear(villager)) player.sendMessage(line, Util.NIL_UUID);
+    }
+
+    /** 싸우는 도중에 변이를 하나 더 붙입니다. 붙일 것이 없으면 false */
+    public static boolean addMutation(AbstractResourceVillagerEntity villager) {
+        Set<WaveMutation> now = mutations(villager);
+        List<WaveMutation> pool = new ArrayList<>(List.of(WaveMutation.values()));
+        pool.removeIf(mutation -> now.contains(mutation) || now.stream().anyMatch(other -> other.conflictsWith(mutation)));
+        if (!isActive(villager) || pool.isEmpty()) return false;
+        WaveMutation picked = pool.get(villager.getRandom().nextInt(pool.size()));
+        ServerLevel level = (ServerLevel) villager.level;
+        CompoundTag data = villager.getPersistentData();
+        ListTag list = data.getList(MUTATIONS, Tag.TAG_STRING);
+        list.add(StringTag.valueOf(picked.id));
+        data.put(MUTATIONS, list);
+        if (picked == WaveMutation.STORM || picked == WaveMutation.BLIZZARD) {
+            level.setWeatherParameters(0, 24000, true, picked == WaveMutation.STORM);
+            data.putBoolean(WEATHER, true);
+        }
+        if (picked == WaveMutation.BLOOD_MOON) data.putLong(DAY_TIME, level.getDayTime());
+        announce(villager, picked);
+        playToAll(villager, ModSounds.WAVE_MUTATION);
+        return true;
     }
 
     private static List<WaveMutation> roll(Random random) {
@@ -218,7 +244,7 @@ public final class WaveDirector {
             data.remove(DAY_TIME);
         }
 
-        boolean cleared = villager.countWaveZombies() <= ScreensConfig.CLEAR_LEFTOVER.get();
+        boolean cleared = villager.countWaveZombies() <= Rules.leftover(villager, ScreensConfig.CLEAR_LEFTOVER.get());
         int streak = cleared ? data.getInt(STREAK) + 1 : 0;
         data.putInt(STREAK, streak);
         data.putBoolean(RESULT, cleared);

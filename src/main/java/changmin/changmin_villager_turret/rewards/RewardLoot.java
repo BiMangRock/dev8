@@ -21,7 +21,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /** 설정에 적힌 보상 글("이름 개수 무게")을 물건으로 바꿉니다. */
-final class RewardLoot {
+public final class RewardLoot {
 
     private static final Logger LOGGER = LogUtils.getLogger();
     /** 조각상 8개 가운데 하나 */
@@ -37,16 +37,16 @@ final class RewardLoot {
     private RewardLoot() {}
 
     /**
-     * 상자의 세 칸
+     * 상자의 칸들. 넷째 칸이 있으면 셋째처럼 드문 보상입니다.
      *
      * @param luck 첫째, 둘째 칸의 평범한 보상이 셋째 칸의 드문 보상으로 바뀔 확률(0~1)
      */
-    static List<ItemStack> roll(ChestTier tier, double multiplier, double luck, Random random) {
+    static List<ItemStack> roll(ChestTier tier, int count, double multiplier, double luck, Random random) {
         List<ItemStack> gifts = new ArrayList<>();
         for (String common : List.of(RewardsConfig.first(tier), RewardsConfig.second(tier))) {
             gifts.add(random.nextDouble() < luck ? pick(RewardsConfig.third(tier), random) : scaled(common, multiplier, random));
         }
-        gifts.add(pick(RewardsConfig.third(tier), random));
+        while (gifts.size() < count) gifts.add(pick(RewardsConfig.third(tier), random));
         return gifts;
     }
 
@@ -111,7 +111,7 @@ final class RewardLoot {
     }
 
     /** 인벤토리에 넣고, 자리가 없으면 발밑에 떨어뜨립니다. */
-    static void give(ServerPlayer player, ItemStack stack) {
+    public static void give(ServerPlayer player, ItemStack stack) {
         if (stack.isEmpty()) return;
         ItemStack copy = stack.copy();
         if (!player.getInventory().add(copy) || !copy.isEmpty()) player.drop(copy, false);

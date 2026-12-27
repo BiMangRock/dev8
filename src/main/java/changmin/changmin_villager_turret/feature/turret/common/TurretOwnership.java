@@ -41,6 +41,7 @@ public final class TurretOwnership {
 
     private static final String OWNER_KEY = "changmin_turret_owner";
     private static final String OWNER_NAME_KEY = "changmin_turret_owner_name";
+    private static final String VISITOR_KEY = "changmin_turret_visitor";
 
     /** 스폰알 위치와 실제 소환 위치 사이 허용 거리 (블록) */
     private static final double MATCH_RANGE_SQR = 16.0D * 16.0D;
@@ -78,7 +79,16 @@ public final class TurretOwnership {
 
     /** 소유자 개념이 있는 엔티티 (회수 가능한 설치형 엔티티와 같음) */
     public static boolean isOwnable(Entity entity) {
-        return entity instanceof AbstractTurretEntity || entity instanceof AbstractResourceVillagerEntity;
+        return !isVisitor(entity) && (entity instanceof AbstractTurretEntity || entity instanceof AbstractResourceVillagerEntity);
+    }
+
+    /** 한 웨이브만 놀러 와서 회수하거나 강화할 수 없는 손님인지 (서버) */
+    public static boolean isVisitor(Entity entity) {
+        return entity.getPersistentData().getBoolean(VISITOR_KEY);
+    }
+
+    public static void setVisitor(Entity entity) {
+        entity.getPersistentData().putBoolean(VISITOR_KEY, true);
     }
 
     // ─────────────────────────── 설치자 기록 ───────────────────────────

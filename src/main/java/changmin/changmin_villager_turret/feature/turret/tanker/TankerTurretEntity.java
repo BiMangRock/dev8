@@ -4,6 +4,8 @@ import changmin.changmin_villager_turret.effects.ModParticles;
 import changmin.changmin_villager_turret.api.ModSounds;
 import changmin.changmin_villager_turret.feature.animation.UnitAnimationSet;
 import changmin.changmin_villager_turret.feature.animation.UnitAction;
+import changmin.changmin_villager_turret.roulette.effect.TurretPower;
+import changmin.changmin_villager_turret.roulette.effect.TurretTroubles;
 import java.util.List;
 import changmin.changmin_villager_turret.feature.animation.CalmLookAtPlayerGoal;
 import changmin.changmin_villager_turret.feature.turret.common.TurretTradeUtil;
@@ -187,7 +189,7 @@ public class TankerTurretEntity extends AbstractTurretEntity {
             }
 
             // 📢 쿨타임 만료 시 도발 자동 시전 판단 (주변에 좀비가 없을 때 매 틱 검색하지 않도록 주기 제한)
-            if (this.tauntCooldown <= 0 && this.tauntDuration <= 0 && this.tickCount % TurretConfig.scanInterval() == 0) {
+            if (this.tauntCooldown <= 0 && this.tauntDuration <= 0 && !TurretTroubles.isResting(this) && this.tickCount % TurretConfig.scanInterval() == 0) {
                 boolean hasZombies = false;
                 for (Mob enemy : this.level.getEntitiesOfClass(Mob.class, this.getBoundingBox().inflate(changmin.changmin_villager_turret.potions.TurretPotions.range(this, 10.0D)))) {
                     if (IZombieTribe.isZombieTribe(enemy)) {
@@ -202,7 +204,7 @@ public class TankerTurretEntity extends AbstractTurretEntity {
                     // 도발 지속 시간: 기본 4초(80틱) + 레벨당 1초(20틱)
                     this.tauntDuration = 80 + (this.getTauntDurationLevel() * 20);
                     // 도발 쿨타임: 기본 10초(200틱) - 레벨당 0.5초(10틱) 단축 (최소 5초 제한)
-                    this.tauntCooldown = Math.max(100, 200 - (this.getRechargeLevel() * 10));
+                    this.tauntCooldown = TurretPower.slowed(this, Math.max(100, 200 - (this.getRechargeLevel() * 10)));
 
                     this.playSound(ModSounds.TURRET_TANKER_TAUNT.get(), 1.5F, 1.0F);
 

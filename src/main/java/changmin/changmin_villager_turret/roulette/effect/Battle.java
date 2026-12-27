@@ -44,7 +44,8 @@ public final class Battle {
     public final AbstractResourceVillagerEntity villager;
     public final ServerLevel level;
     public final Random random;
-    public final Scenery scenery;
+    /** 싸움터에 세운 것. 걸린 것을 거둘 때마다 새로 씁니다. */
+    public Scenery scenery;
     private List<Mob> foes = List.of();
     private List<AbstractTurretEntity> turrets = List.of();
 
@@ -53,7 +54,11 @@ public final class Battle {
         this.villager = live.villager;
         this.level = (ServerLevel) live.villager.level;
         this.random = live.villager.getRandom();
-        this.scenery = new Scenery(this.level, live.villager.position(), live.villager.getYRot());
+        this.scenery = this.newScenery();
+    }
+
+    private Scenery newScenery() {
+        return new Scenery(this.level, this.villager.position(), this.villager.getYRot());
     }
 
     // ── 진행 ──
@@ -91,10 +96,15 @@ public final class Battle {
     /** 걸린 것을 모두 거둡니다. 주민이 멀어져 잠깐 사라질 때도 부르고, 다시 불러오면 이어집니다. */
     public void stop() {
         this.scenery.end();
+        this.scenery = this.newScenery();
+        Guests.forget(this);
+        Field.forget(this);
+        ComboPower.forget(this);
         for (Mob foe : this.villager.waveZombies()) FoePower.release(foe);
         this.refresh();
         for (AbstractTurretEntity turret : this.turrets) TurretPower.release(turret);
         TurretTroubles.stop(this);
+        TurretPower.dismiss(this);
         Helpers.stop(this);
         PlayerEffects.stop(this);
     }

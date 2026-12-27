@@ -223,7 +223,7 @@ public final class AreaView {
         Map<Long, Column> columns = new HashMap<>();
         for (BannerEntity banner : banners) {
             BlockPos center = banner.blockPosition();
-            double radius = BannersConfig.radius(banner.count());
+            double radius = Banners.radius(banner);
             boolean fire = banner.kind() == BannerKind.FIRE;
             double outer = fire ? radius + 2.0D : radius + 1.0D;
             int range = Mth.ceil(outer + 0.5D);
@@ -270,7 +270,7 @@ public final class AreaView {
     private static LongSet occupied(ClientLevel level, List<BannerEntity> banners) {
         LongSet set = new LongOpenHashSet();
         for (BannerEntity banner : banners) {
-            double range = BannersConfig.radius(banner.count()) + 1.0D;
+            double range = Banners.radius(banner) + 1.0D;
             for (Entity entity : level.getEntities((Entity) null, new AABB(banner.position(), banner.position()).inflate(range, 4.0D, range),
                     e -> TurretOwnership.isOwnable(e) || e instanceof ClipEntity)) {
                 AABB box = entity.getBoundingBox().inflate(0.35D, 0.0D, 0.35D);
@@ -284,7 +284,7 @@ public final class AreaView {
 
     private static FirePlate.Land land(ClientLevel level, BannerEntity banner, Map<Long, Column> columns) {
         BlockPos center = banner.blockPosition();
-        double radius = BannersConfig.radius(banner.count());
+        double radius = Banners.radius(banner);
         int reach = Mth.ceil(radius) + FirePlate.MARGIN, width = 2 * reach + 1;
         FirePlate.Land land = new FirePlate.Land(radius, reach, new int[width * width], new boolean[width * width], new int[width * width]);
         for (int x = -reach; x <= reach; x++) {
@@ -322,7 +322,7 @@ public final class AreaView {
             this.at = at;
             BlockPos center = at.banner.blockPosition();
             this.pos = new BlockPos(center.getX() + at.x, at.top, center.getZ() + at.z);
-            this.radius = BannersConfig.radius(at.banner.count());
+            this.radius = Banners.radius(at.banner);
         }
 
         @Nullable
