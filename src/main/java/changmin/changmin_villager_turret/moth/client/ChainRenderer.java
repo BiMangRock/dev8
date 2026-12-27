@@ -7,6 +7,7 @@ import changmin.changmin_villager_turret.moth.MothWitchEntity;
 import changmin.changmin_villager_turret.moth.client.MothLight.Sheet;
 import changmin.changmin_villager_turret.queen.client.Piece;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Vector3f;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -35,6 +36,8 @@ final class ChainRenderer extends EntityRenderer<MothChainEntity> {
     /** 사슬 고리 하나의 길이(블록) */
     private static final double PITCH = 5.2D / 16.0D;
     private static final double LATCH = MothChainEntity.LATCH_TICKS / 20.0D;
+    /** 나방이 맞은 뒤 사슬이 꽂히기까지의 초 */
+    private static final double LAND = MothChainEntity.STRIKE_DELAY / 20.0D;
     private static final int MOTHS = 12;
 
     /** 사슬 조각 모음. 뼈 하나씩만 골라 여러 번 그립니다. */
@@ -59,20 +62,18 @@ final class ChainRenderer extends EntityRenderer<MothChainEntity> {
         KIT.pose(clock);
         double t = (chain.tickCount + partialTick) / 20.0D, end = t - chain.endAt() / 20.0D;
         float wide = host == null ? 0.6F : host.getBbWidth(), tall = host == null ? 1.95F : host.getBbHeight();
-        Brush brush = new Brush(pose, buffer, LightTexture.pack(Math.max(9, LightTexture.block(light)), LightTexture.sky(light)));
-
         pose.pushPose();
         pose.translate(feet.x - here.x, feet.y - here.y, feet.z - here.z);
         Vec3 chest = new Vec3(0.0D, tall * 0.7D, 0.0D);
-        if (chain.holder() instanceof MothWitchEntity witch) thrown(brush, MothWitchRenderer.hand(witch, partialTick).subtract(feet), chest, t, end);
         double hit = 0.0D;
         for (int i = 0; i < MothChainEntity.SLOTS; i++) {
-            if (chain.calledAt(i) < 0) continue;
-            double since = t - chain.calledAt(i) / 20.0D;
-            hit = Math.max(hit, Math.exp(-Math.max(0.0D, since - 0.25D) * 9.0D) * (since > 0.25D ? 1.0D : 0.0D));
-            strike(brush, chain, feet, chest, i, since, end, wide, tall);
+            double landed = chain.calledAt(i) < 0 ? -1.0D : t - chain.calledAt(i) / 20.0D - LAND;
+            if (landed > 0.0D) hit = Math.max(hit, Math.exp(-landed * 9.0D));
         }
-        bands(brush, t, end, hit, wide, tall);
+        // 그림의 종류를 자주 바꾸면 느려지므로 몸을 모두 그린 다음에 빛나는 곳을 그립니다
+        int lit = LightTexture.pack(Math.max(9, LightTexture.block(light)), LightTexture.sky(light));
+        draw(new Brush(pose, buffer.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), lit), chain, partialTick, feet, chest, t, end, hit, wide, tall);
+        draw(new Brush(pose, buffer.getBuffer(GlowRenderType.glow(GlowRenderType.maskOf(TEXTURE))), LightTexture.FULL_BRIGHT), chain, partialTick, feet, chest, t, end, hit, wide, tall);
         double glow = hit;
         MothLight.add(pose, feet, 0.0F, 1.0F, sheet -> {
             double y = chest.y * 16.0D, latch = t - LATCH, burst = clamp(1.0D - end / 0.5D);
@@ -84,6 +85,14 @@ final class ChainRenderer extends EntityRenderer<MothChainEntity> {
         });
         if (end > 0.1D) scatter(pose, buffer, chest, end, t, time);
         pose.popPose();
+    }
+
+    private static void draw(Brush brush, MothChainEntity chain, float partialTick, Vec3 feet, Vec3 chest, double t, double end, double hit, float wide, float tall) {
+        if (chain.holder() instanceof MothWitchEntity witch) thrown(brush, MothWitchRenderer.hand(witch, partialTick).subtract(feet), chest, t, end);
+        for (int i = 0; i < MothChainEntity.SLOTS; i++) {
+            if (chain.calledAt(i) >= 0) strike(brush, chain, feet, chest, i, t - chain.calledAt(i) / 20.0D, end, wide, tall);
+        }
+        bands(brush, t, end, hit, wide, tall);
     }
 
     /** 손에서 나가 적에게 감기는 사슬. 끝나면 손 쪽부터 사라집니다. */
@@ -127,7 +136,7 @@ final class ChainRenderer extends EntityRenderer<MothChainEntity> {
         double open = ease(w / 0.16D) * (1.0D - ease((end - 0.12D) / 0.3D)), s = clamp((w - 0.11D) / 0.14D), gone = clamp((end - 0.1D) / 0.3D), length = from.distanceTo(tip);
         if (open > 0.01D) brush.draw("gate", from, chest, (1.0D - ease(w / 0.4D)) * 5.0D, 1.05D * open * (1.0D + 0.25D * Math.exp(-w * 9.0D)));
         if (s <= 0.0D || gone >= 1.0D) return;
-        double shake = w > 0.25D ? Math.exp(-(w - 0.25D) * 9.0D) * 2.4D / 16.0D : 0.0D;
+        double shake = w > LAND ? Math.exp(-(w - LAND) * 9.0D) * 2.4D / 16.0D : 0.0D;
         DoubleFunction<Vec3> at = u -> from.add(dir.scale(length * u)).add(0.0D, Math.sin(w * 70.0D + u * 12.0D) * shake * Math.sin(Math.PI * u), 0.0D);
         links(brush, at, length, gone, s * 0.96D, 0.0D);
         if (gone <= 0.0D) brush.draw("head", at.apply(s), at.apply(s + 0.02D), slot, 0.95D);
@@ -163,7 +172,7 @@ final class ChainRenderer extends EntityRenderer<MothChainEntity> {
     }
 
     /** 조각 하나를 원하는 자리와 쪽으로 그리는 붓 */
-    private record Brush(PoseStack pose, MultiBufferSource buffer, int light) {
+    private record Brush(PoseStack pose, VertexConsumer out, int light) {
 
         void draw(String part, Vec3 at, Vec3 toward, double roll, double size) {
             double x = at.x - toward.x, y = toward.y - at.y, z = at.z - toward.z;
@@ -183,8 +192,7 @@ final class ChainRenderer extends EntityRenderer<MothChainEntity> {
             float scale = (float) size * Piece.MODEL_SCALE;
             this.pose.pushPose();
             this.pose.scale(scale, scale, scale);
-            Piece.walk(bone, this.pose, this.buffer.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), this.light, OverlayTexture.NO_OVERLAY, each -> true, null);
-            Piece.walk(bone, this.pose, this.buffer.getBuffer(GlowRenderType.glow(GlowRenderType.maskOf(TEXTURE))), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, each -> true, null);
+            Piece.walk(bone, this.pose, this.out, this.light, OverlayTexture.NO_OVERLAY, each -> true, null);
             this.pose.popPose();
         }
     }

@@ -154,8 +154,8 @@ public class MothChainEntity extends Entity {
             return;
         }
         Foes.hold(this.bound);
-        Vec3 speed = this.bound.getDeltaMovement();
-        this.bound.setDeltaMovement(speed.x * 0.3D, Math.min(speed.y, 0.0D), speed.z * 0.3D);
+        // 나방에 맞아도 밀려나지 않습니다
+        this.bound.setDeltaMovement(0.0D, Math.min(this.bound.getDeltaMovement().y, 0.0D), 0.0D);
     }
 
     /** 꽂힌 사슬이 많을수록 더 아프게 잡아당깁니다. */
