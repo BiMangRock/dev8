@@ -288,16 +288,16 @@ dev6 코드가 부르는 애니메이션 이름 (다시 그릴 때 유지)
   날아가는 모습은 기본과 같고, 맞는 순간 그 자리에 효과 모델을 소환한다.
 
   투사체                강화 효과     모델 이름          길이
-  guardian_snowball     서리 결계     frost_field        4.4초
-  lightning_projectile  번개 기둥     lightning_pillar   3.4초
-  plasma_orb            작은 블랙홀   plasma_blackhole   3.6초
-  goddess_fireball      용암 웅덩이   lava_pool          4.6초
-  turret_arrow          화살비        arrow_rain         3.8초
-  turret_trident        소용돌이      whirlpool          4.2초
-  love                  치유 꽃밭     heal_garden        5.2초
-  commander_projectile  구더기 알집   maggot_nest        4.4초
-  angel_zombie_arrow    빛의 낙인     light_brand        3.6초
-  sword_ghoul           공간 균열     space_rift         3.2초
+  guardian_snowball     서리 결계     frost_field        5.2초
+  lightning_projectile  번개 기둥     lightning_pillar   4.4초
+  plasma_orb            작은 블랙홀   plasma_blackhole   4.6초
+  goddess_fireball      용암 웅덩이   lava_pool          5.8초
+  turret_arrow          화살비        arrow_rain         5.2초
+  turret_trident        소용돌이      whirlpool          5.4초
+  love                  치유 꽃밭     heal_garden        6.0초
+  commander_projectile  구더기 알집   maggot_nest        5.6초
+  angel_zombie_arrow    빛의 낙인     light_brand        5.2초
+  sword_ghoul           공간 균열     space_rift         4.8초
 
   - 서리 결계는 3초 동안 얼린다. (사용자가 정함)
   - 나머지 효과의 내용과 시간은 도안 기준의 [제안]이다.
@@ -305,11 +305,20 @@ dev6 코드가 부르는 애니메이션 이름 (다시 그릴 때 유지)
   - 터렛 레벨이 높을 때 5발에 한 번쯤 나가게 한다. [제안]
   - 피해량, 강화 버전을 얻는 방법, 쿨타임은 [미정]
   - 효과의 반경은 약 3블록. 공간 균열은 길이 10블록. [제안]
-  - 곁들이는 모델: frost_shell(몹을 감싼 얼음, 3.4초),
+  - 곁들이는 모델: frost_shell(몹을 감싼 얼음, 3.6초),
     lightning_arc(적 사이를 잇는 번개. 길이 2블록이라 거리에 맞춰 늘린다)
-  - 동작 이름은 모두 play. 한 번만 튼다. 파일에는 반복으로 되어 있으니
-    길이가 끝나면 엔티티를 지운다.
-  - 이름_glowmask.png는 빛나는 픽셀, 이름_glow.png는 더해 그리는 빛 겹이다.
+  - 동작 이름은 모두 play. 한 번만 재생되고, 끝나면 엔티티를 지운다.
+    lightning_arc만 반복이라 코드에서 0.4초 안팎으로 지운다.
+  - 효과마다 예고, 발동, 유지, 사라짐 순서로 움직인다. 피해는 발동 때 준다.
+    첫 피해 시점(소환 뒤): 블랙홀 폭발 2.9초, 알집 터짐 2.2초,
+    빛기둥 1.7초, 균열 폭발 2.8초, 소용돌이 무너짐 4.0초,
+    화살비의 큰 화살 2.35초, 번개 0.45, 1.05, 1.5, 2.35초
+  - 이름_glowmask.png는 빛나는 픽셀이다. 강화 효과에는 _glow.png가 없다.
+  - 얼음, 유리, 알집 막은 텍스처가 반투명이다. 게임에서는 반투명
+    렌더 타입(entityTranslucent)으로, 최대 밝기로 그려야 도안과 같다.
+  - 도안에서 땅과 몹이 물드는 색 빛과 주변이 어두워지는 연출은 도안
+    페이지에만 있다. 게임에서는 보이지 않는 빛 블록(minecraft:light)으로
+    흰빛은 낼 수 있고, 색 빛은 그대로 낼 수 없다.
   - 플라즈마 구와 블랙홀은 플라즈마 마법사에 맞춰 보라색이다. [제안]
 
 ----------------------------------------------------------------
@@ -357,3 +366,5 @@ dev6 코드가 부르는 애니메이션 이름 (다시 그릴 때 유지)
 2026-12-27  검귀를 두께 있는 입체 검기로 다시 디자인. 베인 자국, 맞은 자리 추가.
             투사체 강화 버전 10종 추가(5-6). 플라즈마 구를 보라색으로 변경.
 2026-12-27  상점 창과 업그레이드 창 도안, GUI 텍스처 추가(3-10).
+2026-12-27  투사체 강화 효과 10종을 전부 다시 그림(5-6). 콘셉트는 그대로 두고
+            바닥 그림, 겹 움직임, 시작과 끝 동작을 새로 만듦. 길이도 바뀜.

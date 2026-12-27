@@ -103,7 +103,8 @@ function place(dt) {
   if (isUp()) { const U = UPGRADES[now], on = mode !== 'fly' || shot.fx >= 0; if (on) { want = U.dist / min(1, cam.aspect * .8); to = [mode === 'fly' ? U.at ?? GOAL : 0, U.eye, 0]; } else if (now !== 'sword_ghoul') want = 210 / min(1, cam.aspect); }
   focus.lerp(new THREE.Vector3(...to), k); dist += (want - dist) * k;
   const y = view.yaw * RAD, p = view.pitch * RAD, d = dist * view.zoom; cam.position.set(focus.x + sin(y) * cos(p) * d, max(3, focus.y + sin(p) * d), focus.z + cos(y) * cos(p) * d); cam.lookAt(focus);
-  DAY.value = 1 - night; scene.background = sky[0].clone().lerp(sky[1], night); field.cloud.opacity = .85 - night * .7;
+  const lamp = isUp() && mode === 'fly' && shot.fx >= 0 ? ups.lamp(now, shot.fx) : [0, 0, 0, 0]; LAMP.color.value.set(lamp[0], lamp[1], lamp[2]); LAMP.dim.value = lamp[3]; LAMP.reach.value = UPGRADES[now]?.lampReach ?? 90; LAMP.at.value.set(UPGRADES[now]?.at ?? GOAL, UPGRADES[now]?.lampY ?? 18, 0);
+  DAY.value = 1 - night; scene.background = sky[0].clone().lerp(sky[1], night).multiplyScalar(1 - lamp[3]); field.cloud.opacity = .85 - night * .7;
 }
 const fit = () => { const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; R.setPixelRatio(min(2, devicePixelRatio)); R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
 function choose(n) { now = n; for (const k in models) models[k].visible = false; const g = LIST[n], U = UPGRADES[n]; $('title').textContent = isUp() ? `${g[0]}: ${U.name}` : g[0]; $('msg').textContent = isUp() ? U.text : `${g[1]}. ${g[2]}`; $('none').hidden = !!U; for (const b of document.querySelectorAll('[data-u]')) { b.hidden = !U; b.setAttribute('aria-pressed', (b.dataset.u === '1') === up); } $('m-fly').hidden = n === 'commander_maggot'; for (const k of ['walk', 'suck', 'land']) $('m-' + k).hidden = n !== 'commander_maggot';
@@ -132,7 +133,7 @@ let iconR;
   let last = performance.now(); const loop = t => { const dt = min(.05, (t - last) / 1000); last = t; if (!window.held) { if (!stop) step(dt * slow); place(dt); R.render(scene, cam); } requestAnimationFrame(loop); }; requestAnimationFrame(loop);
 })();
 // 콘솔에서 seek({n:'love', mode:'fly', t:1, yaw:30, pitch:10})로 원하는 순간을 멈춰 본다
-window.seek = o => { window.held = true; if (o.up != null) up = !!o.up; if (o.n) choose(o.n); if (o.mode) act(o.mode); fire(); bits.forEach(b => b.life = 0); for (let t = 0; t < (o.t || 0); t += 1 / 60) step(1 / 60); wantNight = o.night ? 1 : 0; if (o.yaw != null) aim.yaw = o.yaw; if (o.pitch != null) aim.pitch = o.pitch; place(99); place(99); R.render(scene, cam); };
+window.seek = o => { window.held = true; if (o.up != null) up = !!o.up; if (o.n) choose(o.n); if (o.mode) act(o.mode); fire(); bits.forEach(b => b.life = 0); for (let t = 0; t < (o.t || 0); t += 1 / 60) step(1 / 60); wantNight = o.night ? 1 : 0; if (o.yaw != null) aim.yaw = o.yaw; if (o.pitch != null) aim.pitch = o.pitch; if (o.zoom) view.zoom = o.zoom; place(99); place(99); R.render(scene, cam); };
 
 const toggle = (id, f) => $(id).onclick = e => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', on); f(on); };
 toggle('slow', on => slow = on ? .25 : 1); toggle('stop', on => stop = on); toggle('night', on => wantNight = on ? 1 : 0); toggle('spin', on => spin = on);

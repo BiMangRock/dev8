@@ -25,7 +25,7 @@ function makeField(scene) {
   const flower = ['#e8463c', '#f7d23e', '#f4f4f0', '#6f9cf0'].map(c => painted(8, 8, (x, y) => y > 3 && x === 4 ? '#3f7a2a' : (y > 0 && y < 4 && Math.abs(x - 4) + Math.abs(y - 2) < 2) ? (x === 4 && y === 2 ? '#ffe98a' : c) : null));
   const blade = painted(12, 10, (x, y) => (y > 9 - noise(x, 4) * 10) && x % 2 ? pickColor(GRASS, noise(x, y, 8)) : null);
   for (let i = 0; i < 130; i++) {
-    const x = (noise(i, 1) - .5) * 520, z = -120 + noise(i, 2) * 300, isFlower = i % 4 === 0; if (Math.abs(z) < 16) continue;
+    const x = (noise(i, 1) - .5) * 520, z = -120 + noise(i, 2) * 300, isFlower = i % 4 === 0; if (Math.abs(z) < 16 || Math.hypot(x - 82, z) < 62) continue;
     const s = isFlower ? 8 : 12, q = new THREE.PlaneGeometry(s, isFlower ? 8 : 10); q.attributes.uv.array.forEach((v, k, a) => { if (k % 2) a[k] = 1 - v; });
     for (let k = 0; k < 4; k++) q.attributes.normal.setXYZ(k, 0, 1, 0);
     for (const r of [45, -45]) { const m = new THREE.Mesh(q, isFlower ? flower[i / 4 % 4] : blade); m.position.set(x, (isFlower ? 8 : 10) / 2, z); m.rotation.y = r * RAD; scene.add(m); }
