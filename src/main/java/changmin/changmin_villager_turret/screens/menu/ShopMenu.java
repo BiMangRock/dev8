@@ -64,8 +64,8 @@ public class ShopMenu extends WindowMenu {
             case EGG -> buyEgg(action.index(), action.option(), amount);
             case TOKEN -> inRange(action.index(), ShopCatalog.TOKENS.size() * 2) && buyToken(action.index(), amount);
             case BARTER -> inRange(action.index(), ShopCatalog.BARTER.size()) && buyTrade(ShopCatalog.BARTER.get(action.index()), amount);
-            case DEAL -> buyDeal(stock().deals(), action.index());
-            case RARE -> stock().isRareOpen() && buyDeal(stock().rare(), action.index());
+            case DEAL -> buyDeal(stock().deals(), action.index(), amount);
+            case RARE -> stock().isRareOpen() && buyDeal(stock().rare(), action.index(), 1);
             case SHOT -> inRange(action.index(), ShotUpgrades.ALL.size()) && buyShot(ShotUpgrades.ALL.get(action.index()));
             case SHOT_SWITCH -> inRange(action.index(), ShotUpgrades.ALL.size()) && switchShot(ShotUpgrades.ALL.get(action.index()));
             case REFUSED -> {
@@ -94,7 +94,7 @@ public class ShopMenu extends WindowMenu {
         List<List<ItemStack>> prices = egg.prices().get();
         if (!inRange(option, prices.size())) return false;
         ShopDeal deal = stock().deals().stream().filter(d -> d.is(ShopDeal.Kind.EGG, index) && d.price() == option).findFirst().orElse(null);
-        if (deal != null) return buyDeal(deal, Math.min(amount, deal.left()));
+        if (deal != null) return buyDeal(deal, amount);
         return trade(sale().of(prices.get(option)), new ItemStack(egg.egg().get()), amount);
     }
 
@@ -109,11 +109,13 @@ public class ShopMenu extends WindowMenu {
         return trade(List.of(sale().of(trade)), trade.result().get(), amount);
     }
 
-    private boolean buyDeal(List<ShopDeal> deals, int index) {
-        return inRange(index, deals.size()) && deals.get(index).left() > 0 && buyDeal(deals.get(index), 1);
+    private boolean buyDeal(List<ShopDeal> deals, int index, int amount) {
+        return inRange(index, deals.size()) && deals.get(index).left() > 0 && buyDeal(deals.get(index), amount);
     }
 
-    private boolean buyDeal(ShopDeal deal, int amount) {
+    /** 남은 수량보다 많이 사려고 하면 남은 만큼만 팝니다. */
+    private boolean buyDeal(ShopDeal deal, int wanted) {
+        int amount = Math.min(wanted, deal.left());
         if (!trade(List.of(sale().of(deal.cost())), deal.result(), amount)) return false;
         stock().sold(deal, amount);
         return true;
