@@ -5,6 +5,7 @@ import changmin.changmin_villager_turret.feature.turret.common.AbstractResourceV
 import changmin.changmin_villager_turret.feature.turret.common.AbstractTurretEntity;
 import changmin.changmin_villager_turret.potions.net.DoseSync;
 import changmin.changmin_villager_turret.potions.net.PotionsNetwork;
+import changmin.changmin_villager_turret.util.BallisticAim;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import net.minecraft.nbt.CompoundTag;
@@ -25,6 +26,10 @@ public final class TurretPotions {
     public static final int DRINK_TICKS = 52;
     /** 효과가 생기고 다시 싸울 때까지의 틱 */
     private static final int RECOVER_TICKS = 14;
+
+    /** 표적이 물러나거나 조금 높은 곳에 있어도 닿도록 두는 여유 */
+    private static final double REACH_MARGIN = 1.15D;
+    private static final float MAX_ARROW_SPEED = 3.0F;
 
     private static final String KIND = "cvt_potions_kind";
     private static final String FROM = "cvt_potions_from";
@@ -99,6 +104,14 @@ public final class TurretPotions {
     /** 사거리 물약을 마셨으면 길어진 거리 */
     public static double range(Entity turret, double blocks) {
         return has(turret, PotionKind.RANGE) ? blocks * PotionsConfig.RANGE_REACH.get() : blocks;
+    }
+
+    /** 사거리 물약을 마신 주민 터렛의 화살은 느린 활이라도 표적까지 닿을 만큼 빨라집니다. */
+    public static float arrowSpeed(Entity turret, Entity target, float speed) {
+        if (!has(turret, PotionKind.RANGE)) return speed;
+        double distance = turret.distanceTo(target) * REACH_MARGIN;
+        while (speed < MAX_ARROW_SPEED && BallisticAim.maxFlatRange(speed, BallisticAim.ARROW_GRAVITY, BallisticAim.ARROW_DRAG) < distance) speed += 0.05F;
+        return speed;
     }
 
     /** 공격력 물약을 마셨으면 늘어난 치유량 */

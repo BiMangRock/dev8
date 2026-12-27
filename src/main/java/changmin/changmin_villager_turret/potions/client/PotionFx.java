@@ -1,7 +1,9 @@
 package changmin.changmin_villager_turret.potions.client;
 
+import changmin.changmin_villager_turret.feature.turret.tanker.TankerTurretEntity;
 import changmin.changmin_villager_turret.potions.PotionKind;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
 
 import java.util.Random;
 
@@ -29,12 +31,12 @@ abstract class PotionFx {
     /** 다음 레벨까지 찬 정도 (0~1) */
     float growth;
 
-    static PotionFx of(PotionKind kind) {
+    static PotionFx of(PotionKind kind, LivingEntity turret) {
         return switch (kind) {
             case POWER -> new PowerFx();
             case RELOAD -> new ReloadFx();
             case RANGE -> new RangeFx();
-            case DEFENSE -> new DefenseFx();
+            case DEFENSE -> new DefenseFx(turret instanceof TankerTurretEntity);
             case REGEN -> new RegenFx();
             case WISDOM -> new WisdomFx();
         };

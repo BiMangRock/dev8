@@ -7,15 +7,19 @@ final class DefenseFx extends PotionFx {
 
     private static final int COUNT = 3;
     private static final float OUT = 41.0F;
+    /** 탱커는 도발할 때 자기 방패가 둘레에 서므로 그 바깥을 돕니다. */
+    private static final float TANKER_OUT = 66.0F;
     private static final float BLOCK_SECONDS = 0.85F;
 
     private final Part[] shields = new Part[COUNT];
     /** 막는 동작이 남은 정도 (1에서 0) */
     private final float[] blocks = new float[COUNT];
     private final float[] aims = new float[COUNT];
+    private final float out;
     private float turn;
 
-    DefenseFx() {
+    DefenseFx(boolean tanker) {
+        this.out = tanker ? TANKER_OUT : OUT;
         for (int i = 0; i < COUNT; i++) this.shields[i] = this.still.add(Part.of("shield"));
     }
 
@@ -32,7 +36,7 @@ final class DefenseFx extends PotionFx {
             float away = ease(0.0F, 0.8F, hit), push = bump(0.72F, 1.0F, hit);
             float angle = this.home(i) + wrap(this.aims[i] - this.home(i)) * Math.min(1.0F, away * 1.6F);
             Part shield = this.shields[i];
-            float r = OUT - push * 11.0F;
+            float r = this.out - push * 11.0F;
             shield.move(Mth.sin(angle) * r, Mth.lerp(up, -26.0F, 32.0F + Mth.sin(this.turn * 2.2F + i * 2.0F) * 1.6F), -Mth.cos(angle) * r);
             shield.turnY = -angle;
             shield.tilt = -0.05F - push * 0.3F;
@@ -55,7 +59,7 @@ final class DefenseFx extends PotionFx {
         this.aims[near] = angle;
         float x = Mth.sin(angle), z = -Mth.cos(angle);
         for (int i = 0; i < 18; i++) {
-            this.sparks.add(x * 45.0F, 36.0F + wide(12.0F), z * 45.0F, any(0xFFF3C4, 0xFFD35A, 0xF2F6F8), between(1.8F, 4.0F), between(0.3F, 0.6F))
+            this.sparks.add(x * (this.out + 4.0F), 36.0F + wide(12.0F), z * (this.out + 4.0F), any(0xFFF3C4, 0xFFD35A, 0xF2F6F8), between(1.8F, 4.0F), between(0.3F, 0.6F))
                     .speed(x * 40.0F + wide(60.0F), between(10.0F, 60.0F), z * 40.0F + wide(60.0F)).fall(150.0F);
         }
     }

@@ -67,7 +67,7 @@ public final class PotionScenes {
         Scene(LivingEntity turret, TurretPotions.Dose dose) {
             this.turret = turret;
             this.dose = dose;
-            this.fx = PotionFx.of(dose.kind());
+            this.fx = PotionFx.of(dose.kind(), turret);
             this.leftAt = dose.until() / 20.0D;
         }
 
