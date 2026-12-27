@@ -1,5 +1,9 @@
 package changmin.changmin_villager_turret.screens.client.window;
 
+import changmin.changmin_villager_turret.bloodmoon.BloodConfig;
+import changmin.changmin_villager_turret.bloodmoon.BloodItems;
+import changmin.changmin_villager_turret.bloodmoon.BloodMoonEntity;
+import changmin.changmin_villager_turret.bloodmoon.BloodUpgrade;
 import changmin.changmin_villager_turret.crane.CloudCraneEntity;
 import changmin.changmin_villager_turret.crane.CraneConfig;
 import changmin.changmin_villager_turret.crane.CraneItems;
@@ -111,6 +115,7 @@ final class UpgradeBook {
         if (turret instanceof DawnMageEntity) return dawn();
         if (turret instanceof RockKidEntity) return rock();
         if (turret instanceof TideAnchorEntity) return tide();
+        if (turret instanceof BloodMoonEntity) return bloodMoon();
         return EMPTY;
     }
 
@@ -336,6 +341,27 @@ final class UpgradeBook {
 
     private static Entry swallow(SwallowUpgrade upgrade, IntFunction<String> value) {
         return levels(upgrade.id, upgrade.max, (NightSwallowEntity hero) -> hero.upgrade(upgrade), value).needs(upgrade.needLevel());
+    }
+
+    // ── 적월 ──
+
+    private static Page bloodMoon() {
+        return new Page(BloodItems.TOKEN_LOW.get(), BloodItems.TOKEN_MID.get(), BloodItems.TOKEN_HIGH.get(), List.of(
+                List.of(
+                        bloodMoon(BloodUpgrade.SLASH, unit("damage", BloodConfig.SLASH_DAMAGE.get(), 1)).icon("damage"),
+                        bloodMoon(BloodUpgrade.MOON, unit("damage", BloodConfig.MOON_DAMAGE.get(), 3)).icon("storm"),
+                        bloodMoon(BloodUpgrade.HEALTH, unit("hp", 0, 8))),
+                List.of(
+                        bloodMoon(BloodUpgrade.WAVE, unit("damage", BloodConfig.WAVE_DAMAGE.get(), BloodConfig.WAVE_DAMAGE.get() * 0.2D)).icon("knockback"),
+                        bloodMoon(BloodUpgrade.CHAIN, unit("damage", BloodConfig.CHAIN_DAMAGE.get(), BloodConfig.CHAIN_DAMAGE.get() * 0.25D)).icon("stun"),
+                        bloodMoon(BloodUpgrade.GLIDE, unit("damage", BloodConfig.GLIDE_DAMAGE.get(), BloodConfig.GLIDE_DAMAGE.get() * 0.2D)).icon("move_speed"),
+                        bloodMoon(BloodUpgrade.FEAST, unit("of_health", BloodConfig.MOON_HEAL.get() * 100.0D, 3)).icon("heal")),
+                List.of(
+                        bloodMoon(BloodUpgrade.ECLIPSE, unit("damage", BloodConfig.SLAM_DAMAGE.get(), BloodConfig.SLAM_DAMAGE.get() * 0.2D)).icon("golden_heart"))));
+    }
+
+    private static Entry bloodMoon(BloodUpgrade upgrade, IntFunction<String> value) {
+        return levels(upgrade.id, upgrade.max, (BloodMoonEntity hero) -> hero.upgrade(upgrade), value).needs(upgrade.needLevel());
     }
 
     // ── 구름학 ──

@@ -107,6 +107,7 @@ public final class RangePreview {
         if (type == changmin.changmin_villager_turret.dawn.DawnEntities.DAWN_MAGE.get()) return changmin.changmin_villager_turret.dawn.DawnConfig.RANGE.get();
         if (type == changmin.changmin_villager_turret.rock.RockEntities.ROCK_KID.get()) return changmin.changmin_villager_turret.rock.RockConfig.RANGE.get();
         if (type == changmin.changmin_villager_turret.tide.TideEntities.TIDE_ANCHOR.get()) return changmin.changmin_villager_turret.tide.TideConfig.RANGE.get();
+        if (type == changmin.changmin_villager_turret.bloodmoon.BloodEntities.BLOOD_MOON.get()) return changmin.changmin_villager_turret.bloodmoon.BloodConfig.RANGE.get();
         return 0.0D;
     }
 
@@ -127,6 +128,7 @@ public final class RangePreview {
         if (turret instanceof changmin.changmin_villager_turret.dawn.DawnMageEntity mage) return mage.range();
         if (turret instanceof changmin.changmin_villager_turret.rock.RockKidEntity rock) return rock.range();
         if (turret instanceof changmin.changmin_villager_turret.tide.TideAnchorEntity tide) return tide.range();
+        if (turret instanceof changmin.changmin_villager_turret.bloodmoon.BloodMoonEntity bloodMoon) return bloodMoon.range();
         return defaultRange(turret.getType());
     }
 
