@@ -12,6 +12,8 @@ import net.minecraft.world.entity.LivingEntity;
 import software.bernie.geckolib3.model.AnimatedGeoModel;
 import software.bernie.geckolib3.renderers.geo.GeoEntityRenderer;
 
+import java.util.function.Function;
+
 /**
  * 새 모습의 터렛·소환수 공통 렌더러. 이름표가 필요한 터렛은 이 클래스를 상속해 renderNameTag만 채웁니다.
  */
@@ -21,6 +23,11 @@ public class UnitGeoRenderer<T extends LivingEntity & AnimatedUnit> extends GeoE
     private static final float MODEL_SCALE = 0.5F;
 
     public UnitGeoRenderer(EntityRendererProvider.Context context, String name, float shadowRadius) {
+        this(context, new UnitGeoModel<>(name), shadowRadius);
+    }
+
+    /** 한 몹이 여러 모습 가운데 하나를 고를 때 */
+    public UnitGeoRenderer(EntityRendererProvider.Context context, Function<T, String> name, float shadowRadius) {
         this(context, new UnitGeoModel<>(name), shadowRadius);
     }
 
