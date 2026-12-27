@@ -127,9 +127,9 @@ public class LightningWizardEntity extends AbstractTurretEntity {
 
                     if (distanceSqr <= maxRange * maxRange) {
                         this.getLookControl().setLookAt(target, 30.0F, 30.0F);
-                        if (this.animator.attack(SHOOT, this.attackCooldown, ATTACK_COOLDOWN)) {
+                        if (this.animator.attack(SHOOT, this.attackCooldown, changmin.changmin_villager_turret.potions.TurretPotions.cooldown(this, ATTACK_COOLDOWN))) {
                             shootStunBolt(target);
-                            this.attackCooldown = ATTACK_COOLDOWN; // 기본 평타 대기시간 2.5초(50틱)
+                            this.attackCooldown = changmin.changmin_villager_turret.potions.TurretPotions.cooldown(this, ATTACK_COOLDOWN); // 기본 평타 대기시간 2.5초(50틱)
                         }
                     }
                 }

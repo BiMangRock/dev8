@@ -79,7 +79,7 @@ public final class RangePreview {
         if (player.isShiftKeyDown()) {
             AbstractTurretEntity turret = lookedAtTurret(player);
             if (turret != null) {
-                double range = currentRange(turret);
+                double range = changmin.changmin_villager_turret.potions.TurretPotions.range(turret, currentRange(turret));
                 if (range > 0.0D) {
                     drawRing(level, turret.position(), range, colorOf(turret.getType()));
                 }

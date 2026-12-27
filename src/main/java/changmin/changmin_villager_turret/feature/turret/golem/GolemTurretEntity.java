@@ -298,7 +298,7 @@ public abstract class GolemTurretEntity extends AbstractTurretEntity {
         this.summonTimer = 20; // 조건이 안 맞으면 1초 뒤 다시 확인
 
         if (guardians(sl).size() >= maxGuardians()) return;
-        this.summonFocus = sl.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(SCAN_RANGE), IZombieTribe::isZombieTribe)
+        this.summonFocus = sl.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(changmin.changmin_villager_turret.potions.TurretPotions.range(this, SCAN_RANGE)), IZombieTribe::isZombieTribe)
                 .stream().filter(LivingEntity::isAlive).min(Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
         if (this.summonFocus != null) this.animator.begin(action, 1.0D);
     }

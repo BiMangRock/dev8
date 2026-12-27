@@ -176,7 +176,7 @@ public final class TauntWard {
         if (this.on) this.move(tanker, dt, taunting);
         this.marks = Mth.clamp(this.marks + (taunting && this.taunt >= BELL ? dt : -dt) * 4.0F, 0.0F, 1.0F);
         if (taunting && tanker.tickCount % 10 == 0 || this.lured.isEmpty() && this.marks > 0.0F) {
-            this.lured = Foes.around(tanker.level, tanker.position(), 10.0D, 6.0D, true);
+            this.lured = Foes.around(tanker.level, tanker.position(), changmin.changmin_villager_turret.potions.TurretPotions.range(tanker, 10.0D), 6.0D, true);
         }
         for (Iterator<Shard> it = this.shards.iterator(); it.hasNext(); ) {
             Shard s = it.next();

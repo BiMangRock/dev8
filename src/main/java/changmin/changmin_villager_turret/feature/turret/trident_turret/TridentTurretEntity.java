@@ -114,7 +114,7 @@ public class TridentTurretEntity extends AbstractTurretEntity implements RangedA
     public int getCalculatedCooldown() {
         int baseCooldown = 70;
         int reduction = this.getRechargeLevel() * 6;
-        return Math.max(15, baseCooldown - reduction);
+        return changmin.changmin_villager_turret.potions.TurretPotions.cooldown(this, Math.max(15, baseCooldown - reduction));
     }
 
     @Override

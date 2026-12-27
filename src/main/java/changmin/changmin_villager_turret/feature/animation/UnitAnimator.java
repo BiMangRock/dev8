@@ -126,6 +126,10 @@ public final class UnitAnimator {
      * @return 지금이 놓는 순간이면 true
      */
     public boolean attack(UnitAction action, int cooldown, int fullCooldown) {
+        if (changmin.changmin_villager_turret.potions.TurretPotions.isDrinking(this.entity)) {
+            this.windup = null;
+            return false;
+        }
         if (released(action)) return true;
         if (this.windup == null) {
             double speed = speedFor(action, fullCooldown);
@@ -166,7 +170,7 @@ public final class UnitAnimator {
         }
         long now = this.entity.level.getGameTime();
         receive(now);
-        if (this.shown != null && (now >= this.shownUntil || CarryMotion.interrupts(this.entity, this.shown))) this.shown = null;
+        if (this.shown != null && (now >= this.shownUntil || CarryMotion.interrupts(this.entity, this.shown) || changmin.changmin_villager_turret.potions.TurretPotions.isDrinking(this.entity))) this.shown = null;
         if (this.shown != null) {
             this.idle = null;
             if (this.restart) {

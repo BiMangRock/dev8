@@ -42,5 +42,6 @@ public class UnitGeoModel<T extends LivingEntity & AnimatedUnit> extends Animate
         float pitch = Mth.clamp(look.headPitch, -MAX_PITCH, MAX_PITCH);
         head.setRotationX(head.getRotationX() + pitch * Mth.DEG_TO_RAD);
         head.setRotationY(head.getRotationY() + yaw * Mth.DEG_TO_RAD);
+        changmin.changmin_villager_turret.potions.client.DrinkPose.apply(entity, this.getAnimationProcessor(), event.getPartialTick());
     }
 }

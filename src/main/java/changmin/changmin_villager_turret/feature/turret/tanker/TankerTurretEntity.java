@@ -174,7 +174,7 @@ public class TankerTurretEntity extends AbstractTurretEntity {
                 this.tauntDuration--;
 
                 if (this.tickCount % TurretConfig.scanInterval() == 0 && this.level instanceof ServerLevel serverLevel) {
-                    for (Mob enemy : serverLevel.getEntitiesOfClass(Mob.class, this.getBoundingBox().inflate(10.0D))) {
+                    for (Mob enemy : serverLevel.getEntitiesOfClass(Mob.class, this.getBoundingBox().inflate(changmin.changmin_villager_turret.potions.TurretPotions.range(this, 10.0D)))) {
                         if (IZombieTribe.isZombieTribe(enemy)) {
                             enemy.setTarget(this); // 좀비의 공격 타겟을 강제로 나로 고정
                         }
@@ -189,7 +189,7 @@ public class TankerTurretEntity extends AbstractTurretEntity {
             // 📢 쿨타임 만료 시 도발 자동 시전 판단 (주변에 좀비가 없을 때 매 틱 검색하지 않도록 주기 제한)
             if (this.tauntCooldown <= 0 && this.tauntDuration <= 0 && this.tickCount % TurretConfig.scanInterval() == 0) {
                 boolean hasZombies = false;
-                for (Mob enemy : this.level.getEntitiesOfClass(Mob.class, this.getBoundingBox().inflate(10.0D))) {
+                for (Mob enemy : this.level.getEntitiesOfClass(Mob.class, this.getBoundingBox().inflate(changmin.changmin_villager_turret.potions.TurretPotions.range(this, 10.0D)))) {
                     if (IZombieTribe.isZombieTribe(enemy)) {
                         hasZombies = true;
                         break;

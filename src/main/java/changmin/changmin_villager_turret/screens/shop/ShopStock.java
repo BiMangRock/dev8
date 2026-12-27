@@ -3,6 +3,9 @@ package changmin.changmin_villager_turret.screens.shop;
 import changmin.changmin_villager_turret.allies.AlliesItems;
 import changmin.changmin_villager_turret.registry.ModItems;
 import changmin.changmin_villager_turret.registry.ModPotions;
+import changmin.changmin_villager_turret.potions.PotionKind;
+import changmin.changmin_villager_turret.potions.PotionsConfig;
+import changmin.changmin_villager_turret.potions.PotionsModule;
 import changmin.changmin_villager_turret.rewards.RewardsModule;
 import changmin.changmin_villager_turret.rewards.StatueKind;
 import changmin.changmin_villager_turret.screens.ScreensConfig;
@@ -125,7 +128,7 @@ public final class ShopStock {
         return new ShopDeal(ShopDeal.Kind.BARTER, pick[0], 0, "", result, normalCount, cost, normalCost, 3 + random.nextInt(3));
     }
 
-    /** 한 칸은 아군, 두 칸은 서로 다른 귀한 물건 */
+    /** 한 칸은 아군, 한 칸은 귀한 물건, 한 칸은 터렛 강화 물약 */
     private static List<ShopDeal> rollRare(Random random) {
         List<ShopDeal> allies = List.of(
                 rare("healer_hero", new ItemStack(ModItems.HEALER_HERO_SPAWN_EGG.get()), ModItems.CONDENSED_EMERALD.get(), ScreensConfig.RARE_HEALER_HERO_PRICE.get()),
@@ -141,7 +144,13 @@ public final class ShopStock {
         goods.add(rare("statue", new ItemStack(statues[random.nextInt(statues.length)].item()), Items.EMERALD, ScreensConfig.RARE_STATUE_PRICE.get()));
         goods.add(rare("revival_bell", new ItemStack(RewardsModule.REVIVAL_BELL.get()), ModItems.CONDENSED_EMERALD.get(), ScreensConfig.RARE_REVIVAL_BELL_PRICE.get()));
         Collections.shuffle(goods, random);
-        return List.of(allies.get(random.nextInt(allies.size())), goods.get(0), goods.get(1));
+        return List.of(allies.get(random.nextInt(allies.size())), goods.get(0), turretPotion(random));
+    }
+
+    private static ShopDeal turretPotion(Random random) {
+        PotionKind[] kinds = PotionKind.values();
+        PotionKind kind = kinds[random.nextInt(kinds.length)];
+        return rare(kind.itemName(), new ItemStack(PotionsModule.item(kind)), Items.EMERALD, PotionsConfig.PRICE.get());
     }
 
     private static ShopDeal rare(String name, ItemStack result, ItemLike pay, int price) {

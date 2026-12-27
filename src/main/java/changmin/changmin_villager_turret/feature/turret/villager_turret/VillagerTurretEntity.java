@@ -200,12 +200,12 @@ public class VillagerTurretEntity extends AbstractTurretEntity implements Ranged
     // 기본 사격 쿨타임 계산 공식 (기본 3초 - 강화 레벨당 0.25초 감소, 수치는 config에서 조정)
     public int getCalculatedCooldown() {
         int reduction = this.getRechargeLevel() * TurretConfig.cooldownReductionPerLevel();
-        return Math.max(TurretConfig.minCooldown(), TurretConfig.baseCooldown() - reduction);
+        return changmin.changmin_villager_turret.potions.TurretPotions.cooldown(this, Math.max(TurretConfig.minCooldown(), TurretConfig.baseCooldown() - reduction));
     }
 
     // 사격 사거리의 제곱 (기본 20블록 → 400)
     public double getAttackRangeSqr() {
-        double range = TurretConfig.attackRange();
+        double range = changmin.changmin_villager_turret.potions.TurretPotions.range(this, TurretConfig.attackRange());
         return range * range;
     }
 

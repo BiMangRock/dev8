@@ -30,6 +30,7 @@ public class UnitGeoRenderer<T extends LivingEntity & AnimatedUnit> extends GeoE
         this.widthScale = MODEL_SCALE;
         this.heightScale = MODEL_SCALE;
         this.addLayer(new UnitGlowLayer<>(this, model));
+        this.addLayer(new changmin.changmin_villager_turret.potions.client.BottleLayer<>(this, model));
     }
 
     @Override
