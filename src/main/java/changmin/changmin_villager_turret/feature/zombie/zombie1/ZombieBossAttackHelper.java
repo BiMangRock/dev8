@@ -1,6 +1,8 @@
 package changmin.changmin_villager_turret.feature.zombie.zombie1;
 
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
 
 public class ZombieBossAttackHelper {
 
@@ -13,6 +15,10 @@ public class ZombieBossAttackHelper {
             handleAttack5(boss);
         }
     }
+
+    /** 조준 연사 한 발에 밀려나는 거리(블록)와, 레벨이 올라 많이 쏠 때 모두 합친 한계 */
+    private static final double RECOIL_PER_SHOT = 0.4D;
+    private static final double RECOIL_LIMIT = 3.0D;
 
     // 광폭화 패시브 기믹: 체력 50% 이하일 때 2틱(0.1초)마다 꼬리물기 추적 사격 수행 [1]
     public static void handlePassiveGimmick(ZombieBossEntity boss) {
@@ -43,6 +49,7 @@ public class ZombieBossAttackHelper {
 
     private static void handleAttack2(ZombieBossEntity boss) {
         boss.setAttackTick(boss.getAttackTick() + 1);
+        if (boss.getAttackTick() <= 0) return;
         LivingEntity target = boss.getTarget();
 
         int totalArrows = 5 + (boss.getBossLevel() - 1) * 10;
@@ -57,7 +64,9 @@ public class ZombieBossAttackHelper {
 
         if (target != null && boss.getAttackTick() % shootInterval == 0 && boss.getAttackTick() <= totalArrows * shootInterval) {
             shootSlowNoGravityArrow(boss, target);
+            boss.kickBack(target.getX() - boss.getX(), target.getZ() - boss.getZ(), Math.min(RECOIL_PER_SHOT, RECOIL_LIMIT / totalArrows));
         }
+        if (boss.getAttackTick() >= maxTicks - 10) boss.endVolley();
 
         if (boss.getAttackTick() >= maxTicks) {
             boss.setActiveAttack(0);
@@ -71,6 +80,7 @@ public class ZombieBossAttackHelper {
     private static void handleAttack3(ZombieBossEntity boss) {
         boss.setAttackTick(boss.getAttackTick() + 1);
         int currentTick = boss.getAttackTick();
+        if (currentTick <= 0) return;
 
         // 수직 상승 및 하강 모션 제어
         if (currentTick <= 20) {
@@ -97,6 +107,7 @@ public class ZombieBossAttackHelper {
         int currentTick = boss.getAttackTick();
 
         boss.setDeltaMovement(0, boss.getDeltaMovement().y, 0);
+        if (currentTick <= 0) return;
 
         double yaw = boss.getYRot() + (currentTick * 18.0D);
 
@@ -147,11 +158,14 @@ public class ZombieBossAttackHelper {
 
     private static void shootSlowNoGravityArrow(ZombieBossEntity boss, LivingEntity target) {
         ZombieBossArrow arrow = new ZombieBossArrow(boss.level, boss);
-        arrow.setPos(boss.getX(), boss.getEyeY() - 0.1D, boss.getZ());
+        // 오른손과 왼손을 번갈아 씁니다
+        int shot = boss.getAttackTick() / Math.max(1, 5 - (boss.getBossLevel() - 1));
+        Vec3 hand = new Vec3(shot % 2 == 1 ? -0.3D : 0.3D, 0.0D, 0.0D).yRot(-boss.getYHeadRot() * Mth.DEG_TO_RAD);
+        arrow.setPos(boss.getX() + hand.x, boss.getEyeY() - 0.1D, boss.getZ() + hand.z);
 
-        double dx = target.getX() - boss.getX();
+        double dx = target.getX() - arrow.getX();
         double dy = target.getY(0.5D) - arrow.getY();
-        double dz = target.getZ() - boss.getZ();
+        double dz = target.getZ() - arrow.getZ();
 
         arrow.shoot(dx, dy, dz, 0.4F, 0.0F);
         arrow.setNoGravity(true);
