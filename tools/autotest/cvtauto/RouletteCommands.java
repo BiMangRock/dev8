@@ -67,7 +67,7 @@ public class RouletteCommands {
             case "off" -> RouletteConfig.ENABLED.set(false);
             case "on" -> RouletteConfig.ENABLED.set(true);
             case "skip" -> villager(level).skipPhase();
-            case "tp" -> { player.connection.teleport(d(a[1]), d(a[2]), d(a[3]), (float) d(a[4]), (float) d(a[5])); }
+            case "tp" -> { player.stopRiding(); player.connection.teleport(d(a[1]), d(a[2]), d(a[3]), (float) d(a[4]), (float) d(a[5])); }
             case "note" -> Live.of(villager(level)).notes.putInt(a[1], Integer.parseInt(a[2]));
             case "flag" -> Live.of(villager(level)).notes.putBoolean(a[1], true);
             case "count" -> { Map<String, Integer> n = new TreeMap<>(); for (var x : level.getAllEntities()) n.merge(x instanceof RouletteProp p ? "prop:" + p.model() : x.getType().getRegistryName().getPath(), 1, Integer::sum); System.out.println("SHOT count " + n); }
