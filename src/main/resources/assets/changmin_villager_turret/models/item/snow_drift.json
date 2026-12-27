@@ -1,0 +1,22 @@
+{
+ "parent": "changmin_villager_turret:block/permafrost/snow_drift",
+ "display": {
+  "gui": {
+   "rotation": [
+    30,
+    225,
+    0
+   ],
+   "translation": [
+    -0.27,
+    3.65,
+    2.42
+   ],
+   "scale": [
+    0.761,
+    0.761,
+    0.761
+   ]
+  }
+ }
+}

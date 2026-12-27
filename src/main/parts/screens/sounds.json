@@ -1,0 +1,472 @@
+{
+  "turret.common.hurt": {
+    "subtitle": "subtitles.changmin_villager_turret.turret.common.hurt",
+    "sounds": [
+      "changmin_villager_turret:turret/common/hurt_2",
+      "changmin_villager_turret:turret/common/hurt_3"
+    ]
+  },
+  "turret.common.death": {
+    "subtitle": "subtitles.changmin_villager_turret.turret.common.death",
+    "sounds": [
+      "changmin_villager_turret:turret/common/death_1"
+    ]
+  },
+  "turret.common.level_up": {
+    "subtitle": "subtitles.changmin_villager_turret.turret.common.level_up",
+    "sounds": [
+      "changmin_villager_turret:turret/common/level_up_1"
+    ]
+  },
+  "turret.common.upgrade": {
+    "subtitle": "subtitles.changmin_villager_turret.turret.common.upgrade",
+    "sounds": [
+      "changmin_villager_turret:turret/common/upgrade_1"
+    ]
+  },
+  "turret.common.place": {
+    "subtitle": "subtitles.changmin_villager_turret.turret.common.place",
+    "sounds": [
+      "changmin_villager_turret:turret/common/place_1"
+    ]
+  },
+  "turret.common.pickup": {
+    "subtitle": "subtitles.changmin_villager_turret.turret.common.pickup",
+    "sounds": [
+      "changmin_villager_turret:turret/common/pickup_1"
+    ]
+  },
+  "turret.common.idle": {
+    "subtitle": "subtitles.changmin_villager_turret.turret.common.idle",
+    "sounds": [
+      "changmin_villager_turret:turret/common/idle_1"
+    ]
+  },
+  "turret.villager.shoot": {
+    "subtitle": "subtitles.changmin_villager_turret.turret.villager.shoot",
+    "sounds": [
+      "changmin_villager_turret:turret/villager/shoot_1"
+    ]
+  },
+  "turret.villager.power_shot": {
+    "subtitle": "subtitles.changmin_villager_turret.turret.villager.power_shot",
+    "sounds": [
+      "changmin_villager_turret:turret/villager/power_shot_1"
+    ]
+  },
+  "projectile.arrow.hit": {
+    "subtitle": "subtitles.changmin_villager_turret.projectile.arrow.hit",
+    "sounds": [
+      "changmin_villager_turret:projectile/arrow/hit_1"
+    ]
+  },
+  "turret.trident.throw": {
+    "subtitle": "subtitles.changmin_villager_turret.turret.trident.throw",
+    "sounds": [
+      "changmin_villager_turret:turret/trident/throw_1"
+    ]
+  },
+  "projectile.trident.hit": {
+    "subtitle": "subtitles.changmin_villager_turret.projectile.trident.hit",
+    "sounds": [
+      "changmin_villager_turret:projectile/trident/hit_1"
+    ]
+  },
+  "turret.trident.thunder": {
+    "subtitle": "subtitles.changmin_villager_turret.turret.trident.thunder",
+    "sounds": [
+      "changmin_villager_turret:turret/trident/thunder_1"
+    ]
+  },
+  "turret.tanker.taunt": {
+    "subtitle": "subtitles.changmin_villager_turret.turret.tanker.taunt",
+    "sounds": [
+      "changmin_villager_turret:turret/tanker/taunt_1"
+    ]
+  },
+  "turret.tanker.block": {
+    "subtitle": "subtitles.changmin_villager_turret.turret.tanker.block",
+    "sounds": [
+      "changmin_villager_turret:turret/tanker/block_1"
+    ]
+  },
+  "turret.tanker.thorns": {
+    "subtitle": "subtitles.changmin_villager_turret.turret.tanker.thorns",
+    "sounds": [
+      "changmin_villager_turret:turret/tanker/thorns_2"
+    ]
+  },
+  "turret.totem.heal": {
+    "subtitle": "subtitles.changmin_villager_turret.turret.totem.heal",
+    "sounds": [
+      "changmin_villager_turret:turret/totem/heal_1"
+    ]
+  },
+  "turret.totem.shield": {
+    "subtitle": "subtitles.changmin_villager_turret.turret.totem.shield",
+    "sounds": [
+      "changmin_villager_turret:turret/totem/shield_1"
+    ]
+  },
+  "turret.totem.cleanse": {
+    "subtitle": "subtitles.changmin_villager_turret.turret.totem.cleanse",
+    "sounds": [
+      "changmin_villager_turret:turret/totem/cleanse_1"
+    ]
+  },
+  "turret.lightning.shoot": {
+    "subtitle": "subtitles.changmin_villager_turret.turret.lightning.shoot",
+    "sounds": [
+      "changmin_villager_turret:turret/lightning/shoot_1"
+    ]
+  },
+  "projectile.lightning.hit": {
+    "subtitle": "subtitles.changmin_villager_turret.projectile.lightning.hit",
+    "sounds": [
+      "changmin_villager_turret:projectile/lightning/hit_1"
+    ]
+  },
+  "turret.lightning.storm": {
+    "subtitle": "subtitles.changmin_villager_turret.turret.lightning.storm",
+    "sounds": [
+      "changmin_villager_turret:turret/lightning/storm_1"
+    ]
+  },
+  "turret.plasma.shoot": {
+    "subtitle": "subtitles.changmin_villager_turret.turret.plasma.shoot",
+    "sounds": [
+      "changmin_villager_turret:turret/plasma/shoot_1"
+    ]
+  },
+  "projectile.plasma.hit": {
+    "subtitle": "subtitles.changmin_villager_turret.projectile.plasma.hit",
+    "sounds": [
+      "changmin_villager_turret:projectile/plasma/hit_1"
+    ]
+  },
+  "turret.bee.summon": {
+    "subtitle": "subtitles.changmin_villager_turret.turret.bee.summon",
+    "sounds": [
+      "changmin_villager_turret:turret/bee/summon_1"
+    ]
+  },
+  "entity.bee.sting": {
+    "subtitle": "subtitles.changmin_villager_turret.entity.bee.sting",
+    "sounds": [
+      "changmin_villager_turret:entity/bee/sting_1"
+    ]
+  },
+  "turret.iron_golem.summon": {
+    "subtitle": "subtitles.changmin_villager_turret.turret.iron_golem.summon",
+    "sounds": [
+      "changmin_villager_turret:turret/iron_golem/summon_1"
+    ]
+  },
+  "entity.iron_golem.punch": {
+    "subtitle": "subtitles.changmin_villager_turret.entity.iron_golem.punch",
+    "sounds": [
+      "changmin_villager_turret:entity/iron_golem/punch_1"
+    ]
+  },
+  "entity.iron_golem.slam": {
+    "subtitle": "subtitles.changmin_villager_turret.entity.iron_golem.slam",
+    "sounds": [
+      "changmin_villager_turret:entity/iron_golem/slam_1"
+    ]
+  },
+  "turret.snow_golem.summon": {
+    "subtitle": "subtitles.changmin_villager_turret.turret.snow_golem.summon",
+    "sounds": [
+      "changmin_villager_turret:turret/snow_golem/summon_1"
+    ]
+  },
+  "entity.snow_golem.throw": {
+    "subtitle": "subtitles.changmin_villager_turret.entity.snow_golem.throw",
+    "sounds": [
+      "changmin_villager_turret:entity/snow_golem/throw_1",
+      "changmin_villager_turret:entity/snow_golem/throw_2"
+    ]
+  },
+  "effect.freeze": {
+    "subtitle": "subtitles.changmin_villager_turret.effect.freeze",
+    "sounds": [
+      "changmin_villager_turret:effect/freeze_1"
+    ]
+  },
+  "entity.snow_golem.blizzard": {
+    "subtitle": "subtitles.changmin_villager_turret.entity.snow_golem.blizzard",
+    "sounds": [
+      "changmin_villager_turret:entity/snow_golem/blizzard_1"
+    ]
+  },
+  "entity.snow_golem.potion": {
+    "subtitle": "subtitles.changmin_villager_turret.entity.snow_golem.potion",
+    "sounds": [
+      "changmin_villager_turret:entity/snow_golem/potion_1"
+    ]
+  },
+  "turret.resource.drop": {
+    "subtitle": "subtitles.changmin_villager_turret.turret.resource.drop",
+    "sounds": [
+      "changmin_villager_turret:turret/resource/drop_2"
+    ]
+  },
+  "hero.healer.shoot": {
+    "subtitle": "subtitles.changmin_villager_turret.hero.healer.shoot",
+    "sounds": [
+      "changmin_villager_turret:hero/healer/shoot_1"
+    ]
+  },
+  "hero.healer.heart_hit": {
+    "subtitle": "subtitles.changmin_villager_turret.hero.healer.heart_hit",
+    "sounds": [
+      "changmin_villager_turret:hero/healer/heart_hit_1"
+    ]
+  },
+  "hero.healer.totem": {
+    "subtitle": "subtitles.changmin_villager_turret.hero.healer.totem",
+    "sounds": [
+      "changmin_villager_turret:hero/healer/totem_1"
+    ]
+  },
+  "hero.healer.level_up": {
+    "subtitle": "subtitles.changmin_villager_turret.hero.healer.level_up",
+    "sounds": [
+      "changmin_villager_turret:hero/healer/level_up_1"
+    ]
+  },
+  "hero.healer.hurt": {
+    "subtitle": "subtitles.changmin_villager_turret.hero.healer.hurt",
+    "sounds": [
+      "changmin_villager_turret:hero/healer/hurt_2"
+    ]
+  },
+  "hero.goddess.shoot": {
+    "subtitle": "subtitles.changmin_villager_turret.hero.goddess.shoot",
+    "sounds": [
+      "changmin_villager_turret:hero/goddess/shoot_1"
+    ]
+  },
+  "projectile.fireball.hit": {
+    "subtitle": "subtitles.changmin_villager_turret.projectile.fireball.hit",
+    "sounds": [
+      "changmin_villager_turret:projectile/fireball/hit_1"
+    ]
+  },
+  "hero.goddess.hurt": {
+    "subtitle": "subtitles.changmin_villager_turret.hero.goddess.hurt",
+    "sounds": [
+      "changmin_villager_turret:hero/goddess/hurt_2"
+    ]
+  },
+  "hero.common.death": {
+    "subtitle": "subtitles.changmin_villager_turret.hero.common.death",
+    "sounds": [
+      "changmin_villager_turret:hero/common/death_1"
+    ]
+  },
+  "zombie.common.idle": {
+    "subtitle": "subtitles.changmin_villager_turret.zombie.common.idle",
+    "sounds": [
+      "changmin_villager_turret:zombie/common/idle_1",
+      "changmin_villager_turret:zombie/common/idle_2"
+    ]
+  },
+  "zombie.common.hurt": {
+    "subtitle": "subtitles.changmin_villager_turret.zombie.common.hurt",
+    "sounds": [
+      "changmin_villager_turret:zombie/common/hurt_2"
+    ]
+  },
+  "zombie.common.death": {
+    "subtitle": "subtitles.changmin_villager_turret.zombie.common.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.zombie.death",
+        "type": "event"
+      }
+    ]
+  },
+  "zombie.boss.spawn": {
+    "subtitle": "subtitles.changmin_villager_turret.zombie.boss.spawn",
+    "sounds": [
+      "changmin_villager_turret:zombie/boss/spawn_3"
+    ]
+  },
+  "zombie.boss.shoot": {
+    "subtitle": "subtitles.changmin_villager_turret.zombie.boss.shoot",
+    "sounds": [
+      "changmin_villager_turret:zombie/boss/shoot_1"
+    ]
+  },
+  "zombie.boss.rage": {
+    "subtitle": "subtitles.changmin_villager_turret.zombie.boss.rage",
+    "sounds": [
+      "changmin_villager_turret:zombie/boss/rage_2"
+    ]
+  },
+  "zombie.apostle.summon": {
+    "subtitle": "subtitles.changmin_villager_turret.zombie.apostle.summon",
+    "sounds": [
+      "changmin_villager_turret:zombie/apostle/summon_1"
+    ]
+  },
+  "zombie.apostle.immune": {
+    "subtitle": "subtitles.changmin_villager_turret.zombie.apostle.immune",
+    "sounds": [
+      "changmin_villager_turret:zombie/apostle/immune_1"
+    ]
+  },
+  "zombie.apostle.rage": {
+    "subtitle": "subtitles.changmin_villager_turret.zombie.apostle.rage",
+    "sounds": [
+      "changmin_villager_turret:zombie/apostle/rage_1"
+    ]
+  },
+  "zombie.angel.shockwave": {
+    "subtitle": "subtitles.changmin_villager_turret.zombie.angel.shockwave",
+    "sounds": [
+      "changmin_villager_turret:zombie/angel/shockwave_1"
+    ]
+  },
+  "zombie.raged_angel.shockwave": {
+    "subtitle": "subtitles.changmin_villager_turret.zombie.raged_angel.shockwave",
+    "sounds": [
+      "changmin_villager_turret:zombie/raged_angel/shockwave_1"
+    ]
+  },
+  "zombie.assassin.jump": {
+    "subtitle": "subtitles.changmin_villager_turret.zombie.assassin.jump",
+    "sounds": [
+      "changmin_villager_turret:zombie/assassin/jump_2"
+    ]
+  },
+  "zombie.assassin.sword": {
+    "subtitle": "subtitles.changmin_villager_turret.zombie.assassin.sword",
+    "sounds": [
+      "changmin_villager_turret:zombie/assassin/sword_2",
+      "changmin_villager_turret:zombie/assassin/sword_3"
+    ]
+  },
+  "projectile.sword.hit": {
+    "subtitle": "subtitles.changmin_villager_turret.projectile.sword.hit",
+    "sounds": [
+      "changmin_villager_turret:projectile/sword/hit_2"
+    ]
+  },
+  "zombie.creaking.shoot": {
+    "subtitle": "subtitles.changmin_villager_turret.zombie.creaking.shoot",
+    "sounds": [
+      "changmin_villager_turret:zombie/creaking/shoot_1"
+    ]
+  },
+  "zombie.demon.bats": {
+    "subtitle": "subtitles.changmin_villager_turret.zombie.demon.bats",
+    "sounds": [
+      "changmin_villager_turret:zombie/demon/bats_1"
+    ]
+  },
+  "zombie.commander.command": {
+    "subtitle": "subtitles.changmin_villager_turret.zombie.commander.command",
+    "sounds": [
+      "changmin_villager_turret:zombie/commander/command_1"
+    ]
+  },
+  "zombie.commander.spit": {
+    "subtitle": "subtitles.changmin_villager_turret.zombie.commander.spit",
+    "sounds": [
+      "changmin_villager_turret:zombie/commander/spit_1"
+    ]
+  },
+  "zombie.maggot.burst": {
+    "subtitle": "subtitles.changmin_villager_turret.zombie.maggot.burst",
+    "sounds": [
+      "changmin_villager_turret:zombie/maggot/burst_3"
+    ]
+  },
+  "zombie.maggot.suck": {
+    "subtitle": "subtitles.changmin_villager_turret.zombie.maggot.suck",
+    "sounds": [
+      "changmin_villager_turret:zombie/maggot/suck_1",
+      "changmin_villager_turret:zombie/maggot/suck_2"
+    ]
+  },
+  "zombie.healer.heal": {
+    "subtitle": "subtitles.changmin_villager_turret.zombie.healer.heal",
+    "sounds": [
+      "changmin_villager_turret:zombie/healer/heal_1"
+    ]
+  },
+  "wave.start": {
+    "subtitle": "subtitles.changmin_villager_turret.wave.start",
+    "sounds": [
+      "changmin_villager_turret:wave/start_1"
+    ]
+  },
+  "wave.clear": {
+    "subtitle": "subtitles.changmin_villager_turret.wave.clear",
+    "sounds": [
+      "changmin_villager_turret:wave/clear_1"
+    ]
+  },
+  "wave.fail": {
+    "subtitle": "subtitles.changmin_villager_turret.wave.fail",
+    "sounds": [
+      "changmin_villager_turret:wave/fail_1"
+    ]
+  },
+  "wave.mutation": {
+    "subtitle": "subtitles.changmin_villager_turret.wave.mutation",
+    "sounds": [
+      "changmin_villager_turret:wave/mutation_1"
+    ]
+  },
+  "wave.treasure": {
+    "subtitle": "subtitles.changmin_villager_turret.wave.treasure",
+    "sounds": [
+      "changmin_villager_turret:wave/treasure_1"
+    ]
+  },
+  "item.token.pickup": {
+    "subtitle": "subtitles.changmin_villager_turret.item.token.pickup",
+    "sounds": [
+      "changmin_villager_turret:item/token/pickup_2"
+    ]
+  },
+  "shop.trade": {
+    "subtitle": "subtitles.changmin_villager_turret.shop.trade",
+    "sounds": [
+      "changmin_villager_turret:shop/trade_2"
+    ]
+  },
+  "shop.deny": {
+    "subtitle": "subtitles.changmin_villager_turret.shop.deny",
+    "sounds": [
+      "changmin_villager_turret:shop/deny_1"
+    ]
+  },
+  "shop.greet": {
+    "subtitle": "subtitles.changmin_villager_turret.shop.greet",
+    "sounds": [
+      "changmin_villager_turret:shop/greet_2"
+    ]
+  },
+  "item.guard.mark": {
+    "subtitle": "subtitles.changmin_villager_turret.item.guard.mark",
+    "sounds": [
+      "changmin_villager_turret:item/guard/mark_1"
+    ]
+  },
+  "effect.stun": {
+    "subtitle": "subtitles.changmin_villager_turret.effect.stun",
+    "sounds": [
+      "changmin_villager_turret:effect/stun_1"
+    ]
+  },
+  "effect.rage": {
+    "subtitle": "subtitles.changmin_villager_turret.effect.rage",
+    "sounds": [
+      "changmin_villager_turret:effect/rage_1"
+    ]
+  }
+}

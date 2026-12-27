@@ -1,0 +1,22 @@
+{
+ "parent": "changmin_villager_turret:block/permafrost/ice_crown",
+ "display": {
+  "gui": {
+   "rotation": [
+    30,
+    225,
+    0
+   ],
+   "translation": [
+    0.0,
+    1.14,
+    0.66
+   ],
+   "scale": [
+    0.878,
+    0.878,
+    0.878
+   ]
+  }
+ }
+}

@@ -1,0 +1,161 @@
+package changmin.changmin_villager_turret.screens.menu;
+
+import changmin.changmin_villager_turret.api.ModSounds;
+import changmin.changmin_villager_turret.api.BannerPower;
+import changmin.changmin_villager_turret.api.ShotUpgrades;
+import changmin.changmin_villager_turret.feature.turret.store.TurretStoreEntity;
+import changmin.changmin_villager_turret.screens.ScreensModule;
+import changmin.changmin_villager_turret.screens.net.ScreensNetwork;
+import changmin.changmin_villager_turret.screens.net.ShopAction;
+import changmin.changmin_villager_turret.screens.net.ShopState;
+import changmin.changmin_villager_turret.screens.shop.ShopCatalog;
+import changmin.changmin_villager_turret.screens.shop.ShopDeal;
+import changmin.changmin_villager_turret.screens.shop.ShopSale;
+import changmin.changmin_villager_turret.screens.shop.ShopStock;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.items.ItemHandlerHelper;
+import net.minecraftforge.network.NetworkHooks;
+
+import javax.annotation.Nullable;
+import java.util.List;
+
+/** 상점 창. 화면은 무엇을 몇 번 살지만 보내고, 값과 수량은 서버가 목록과 재고를 보고 정합니다. */
+public class ShopMenu extends WindowMenu {
+
+    private static final double MAX_DISTANCE = 8.0D;
+    /** 한 번에 되풀이할 수 있는 거래 수 */
+    public static final int MAX_AMOUNT = 64;
+
+    @Nullable
+    private final TurretStoreEntity store;
+    private CompoundTag sent = new CompoundTag();
+
+    public ShopMenu(int id, Inventory inventory, @Nullable TurretStoreEntity store) {
+        super(ScreensModule.SHOP_MENU.get(), id, inventory);
+        this.store = store;
+    }
+
+    /** 화면 쪽 */
+    public static ShopMenu fromNetwork(int id, Inventory inventory, FriendlyByteBuf data) {
+        return new ShopMenu(id, inventory, null);
+    }
+
+    public static void open(ServerPlayer player, TurretStoreEntity store) {
+        store.playSound(ModSounds.SHOP_GREET.get(), 1.0F, 1.0F);
+        NetworkHooks.openGui(player, new SimpleMenuProvider((id, inventory, p) -> new ShopMenu(id, inventory, store), store.getDisplayName()));
+    }
+
+    // ── 사기 ──
+
+    public void handle(ShopAction action) {
+        if (this.store == null || !this.stillValid(this.player)) return;
+        int amount = Math.max(1, Math.min(MAX_AMOUNT, action.amount()));
+        boolean bought = switch (action.kind()) {
+            case EGG -> buyEgg(action.index(), action.option(), amount);
+            case TOKEN -> inRange(action.index(), ShopCatalog.TOKENS.size() * 2) && buyToken(action.index(), amount);
+            case BARTER -> inRange(action.index(), ShopCatalog.BARTER.size()) && buyTrade(ShopCatalog.BARTER.get(action.index()), amount);
+            case DEAL -> buyDeal(stock().deals(), action.index());
+            case RARE -> stock().isRareOpen() && buyDeal(stock().rare(), action.index());
+            case SHOT -> inRange(action.index(), ShotUpgrades.ALL.size()) && buyShot(ShotUpgrades.ALL.get(action.index()));
+            case SHOT_SWITCH -> inRange(action.index(), ShotUpgrades.ALL.size()) && switchShot(ShotUpgrades.ALL.get(action.index()));
+        };
+        if (bought) this.broadcastChanges();
+    }
+
+    private static boolean inRange(int index, int size) {
+        return index >= 0 && index < size;
+    }
+
+    private ShopStock stock() {
+        return this.store.stock();
+    }
+
+    private ShopSale sale() {
+        return new ShopSale(BannerPower.sale(this.store.level, this.store.blockPosition()));
+    }
+
+    private boolean buyEgg(int index, int option, int amount) {
+        if (!inRange(index, ShopCatalog.EGGS.size())) return false;
+        ShopCatalog.Egg egg = ShopCatalog.EGGS.get(index);
+        List<List<ItemStack>> prices = egg.prices().get();
+        if (!inRange(option, prices.size())) return false;
+        ShopDeal deal = stock().deals().stream().filter(d -> d.is(ShopDeal.Kind.EGG, index) && d.price() == option).findFirst().orElse(null);
+        if (deal != null) return buyDeal(deal, Math.min(amount, deal.left()));
+        return trade(sale().of(prices.get(option)), new ItemStack(egg.egg().get()), amount);
+    }
+
+    private boolean buyToken(int index, int amount) {
+        ShopCatalog.Tokens tokens = ShopCatalog.TOKENS.get(index / 2);
+        int step = index % 2;
+        int count = step == 0 ? ShopCatalog.LOW_FOR_MID : ShopCatalog.MID_FOR_HIGH;
+        return trade(List.of(sale().of(new ItemStack(tokens.grade(step), count))), new ItemStack(tokens.grade(step + 1)), amount);
+    }
+
+    private boolean buyTrade(ShopCatalog.Trade trade, int amount) {
+        return trade(List.of(sale().of(trade)), trade.result().get(), amount);
+    }
+
+    private boolean buyDeal(List<ShopDeal> deals, int index) {
+        return inRange(index, deals.size()) && deals.get(index).left() > 0 && buyDeal(deals.get(index), 1);
+    }
+
+    private boolean buyDeal(ShopDeal deal, int amount) {
+        if (!trade(List.of(sale().of(deal.cost())), deal.result(), amount)) return false;
+        stock().sold(deal, amount);
+        return true;
+    }
+
+    private boolean trade(List<ItemStack> cost, ItemStack result, int amount) {
+        if (!Payment.pay(this.player, cost, amount)) return false;
+        int left = result.getCount() * amount;
+        while (left > 0) {
+            ItemStack part = result.copy();
+            part.setCount(Math.min(left, part.getMaxStackSize()));
+            left -= part.getCount();
+            ItemHandlerHelper.giveItemToPlayer(this.player, part);
+        }
+        this.store.playSound(ModSounds.SHOP_TRADE.get(), 1.0F, 1.0F);
+        return true;
+    }
+
+    private boolean buyShot(String shot) {
+        ServerLevel level = (ServerLevel) this.player.level;
+        int next = ShotUpgrades.bought(level, this.player.getUUID(), shot) + 1;
+        if (next > ShotUpgrades.maxLevel(shot) || !Payment.pay(this.player, sale().of(ShopCatalog.shotPrice(next)), 1)) return false;
+        ShotUpgrades.setLevel(level, this.player.getUUID(), shot, next);
+        this.store.playSound(ModSounds.SHOP_TRADE.get(), 1.0F, 1.0F);
+        return true;
+    }
+
+    private boolean switchShot(String shot) {
+        ServerLevel level = (ServerLevel) this.player.level;
+        if (ShotUpgrades.bought(level, this.player.getUUID(), shot) < ShotUpgrades.PERMANENT) return false;
+        ShotUpgrades.setPermanentOff(level, this.player.getUUID(), shot, !ShotUpgrades.isPermanentOff(level, this.player.getUUID(), shot));
+        return true;
+    }
+
+    // ── 화면에 알리기 ──
+
+    @Override
+    public void broadcastChanges() {
+        super.broadcastChanges();
+        if (this.store == null || this.player.level.isClientSide) return;
+        this.store.refreshStock();
+        CompoundTag state = ShopState.of(stock(), sale(), (ServerLevel) this.player.level, this.player.getUUID());
+        if (state.equals(this.sent)) return;
+        this.sent = state;
+        ScreensNetwork.send((ServerPlayer) this.player, new ShopState(this.containerId, state));
+    }
+
+    @Override
+    public boolean stillValid(Player player) {
+        return this.store != null && this.store.isAlive() && this.store.distanceToSqr(player) <= MAX_DISTANCE * MAX_DISTANCE;
+    }
+}

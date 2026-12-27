@@ -1,0 +1,22 @@
+{
+ "parent": "changmin_villager_turret:block/toadstool/edge2_0_0",
+ "display": {
+  "gui": {
+   "rotation": [
+    30,
+    225,
+    0
+   ],
+   "translation": [
+    0.0,
+    -3.34,
+    -1.93
+   ],
+   "scale": [
+    0.551,
+    0.551,
+    0.551
+   ]
+  }
+ }
+}

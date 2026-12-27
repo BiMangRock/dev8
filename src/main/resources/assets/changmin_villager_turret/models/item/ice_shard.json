@@ -1,0 +1,22 @@
+{
+ "parent": "changmin_villager_turret:block/permafrost/ice_shard",
+ "display": {
+  "gui": {
+   "rotation": [
+    30,
+    225,
+    0
+   ],
+   "translation": [
+    0.72,
+    0.35,
+    1.03
+   ],
+   "scale": [
+    0.815,
+    0.815,
+    0.815
+   ]
+  }
+ }
+}

@@ -1,3 +1,46 @@
-# dev8
+# 주민 터렛 모드 (Villager Turret)
 
-마인크래프트 터렛 모드의 새 그래픽 저장소입니다.
+터렛을 세워 좀비 무리를 막는 마인크래프트 디펜스 모드입니다. 터렛 11종, 투사체 강화, 조합 공격, 웨이브 보상, 영웅과 황금 박쥐, 지니 램프가 들어 있습니다.
+
+Minecraft **1.18.2** / Forge **40.3.12** / GeckoLib **3.0.57**
+
+![터렛 11종](docs/images/v3/turrets.png)
+
+## 설치하기
+
+1. [Forge 1.18.2-40.3.12 설치 파일](https://maven.minecraftforge.net/net/minecraftforge/forge/1.18.2-40.3.12/forge-1.18.2-40.3.12-installer.jar)을 받아 설치합니다.
+2. [GeckoLib 3.0.57](https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/software/bernie/geckolib/geckolib-forge-1.18/3.0.57/geckolib-forge-1.18-3.0.57.jar)을 받습니다. 이 모드가 돌아가려면 꼭 필요합니다.
+3. [릴리스](https://github.com/BiMangRock/dev8/releases/latest)에서 모드 jar를 받습니다.
+4. jar 두 개를 `.minecraft/mods` 폴더에 넣고 Forge 1.18.2로 게임을 켭니다. 서버라면 서버의 `mods` 폴더에도 똑같이 넣습니다.
+
+예전 버전의 모드 jar가 있으면 지우고 새것만 남깁니다.
+
+## 직접 빌드하기
+
+JDK 17과 인터넷 연결이 필요합니다. GeckoLib과 Forge는 자동으로 받습니다.
+
+```
+./gradlew build        (윈도우는 gradlew build)
+```
+
+완성된 파일은 `build/libs/changmin_villager_turret-1.0-SNAPSHOT.jar`입니다. 개발용 게임은 `./gradlew runClient`로 켭니다.
+
+## 폴더
+
+| 위치 | 내용 |
+|---|---|
+| `src/main/java` | 모드 코드 |
+| `src/main/resources` | 게임에 들어가는 모델, 그림, 소리 |
+| `src/main/parts` | 기능별 문구와 소리 목록. 빌드할 때 하나로 합칩니다 |
+| `art/v3` | v3에 쓴 도안 원본 (Blockbench `bbmodel`과 텍스처) |
+| `art/turrets`, `art/projectiles`, `art/effects`, `art/gui`, `design` | v3 이전에 그린 도안 |
+| `art/unused` | 그렸지만 v3 게임에는 쓰지 않는 그림 |
+| `tools` | 그림을 게임 파일로 바꾸는 도구와 자동 시험 도구 |
+
+## 문서
+
+- [모드 설명서](docs/모드_설명서.txt): 새로 만들기 전에 정리한 원래 모드의 내용
+- [작업 계획서](docs/작업_계획서.txt): 새로 넣은 기능의 규칙
+- [정한 값](docs/정한_값.md): 피해, 가격, 확률과 바꾸는 설정 이름
+- [예전 게임 설명](docs/게임_설명.md): v3 이전의 설명이라 새 기능은 빠져 있습니다
+- [소리 출처](SOUND_CREDITS.md): 가져온 녹음은 모두 CC0입니다

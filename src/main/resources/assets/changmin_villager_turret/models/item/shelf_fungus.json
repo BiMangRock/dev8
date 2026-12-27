@@ -1,0 +1,22 @@
+{
+ "parent": "changmin_villager_turret:block/toadstool/shelf_fungus",
+ "display": {
+  "gui": {
+   "rotation": [
+    30,
+    225,
+    0
+   ],
+   "translation": [
+    -3.05,
+    2.73,
+    -1.95
+   ],
+   "scale": [
+    0.815,
+    0.815,
+    0.815
+   ]
+  }
+ }
+}

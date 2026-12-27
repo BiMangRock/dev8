@@ -1,0 +1,22 @@
+{
+ "parent": "changmin_villager_turret:block/permafrost/ice_peak",
+ "display": {
+  "gui": {
+   "rotation": [
+    30,
+    225,
+    0
+   ],
+   "translation": [
+    0.0,
+    -2.15,
+    -1.24
+   ],
+   "scale": [
+    0.31,
+    0.31,
+    0.31
+   ]
+  }
+ }
+}

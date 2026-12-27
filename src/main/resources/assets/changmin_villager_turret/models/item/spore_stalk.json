@@ -1,0 +1,22 @@
+{
+ "parent": "changmin_villager_turret:block/toadstool/spore_stalk",
+ "display": {
+  "gui": {
+   "rotation": [
+    30,
+    225,
+    0
+   ],
+   "translation": [
+    0.0,
+    1.99,
+    1.15
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  }
+ }
+}

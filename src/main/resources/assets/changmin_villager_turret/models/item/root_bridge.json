@@ -1,0 +1,22 @@
+{
+ "parent": "changmin_villager_turret:block/toadstool/root_bridge",
+ "display": {
+  "gui": {
+   "rotation": [
+    30,
+    225,
+    0
+   ],
+   "translation": [
+    0.0,
+    1.98,
+    1.15
+   ],
+   "scale": [
+    0.382,
+    0.382,
+    0.382
+   ]
+  }
+ }
+}

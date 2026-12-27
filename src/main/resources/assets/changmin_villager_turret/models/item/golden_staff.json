@@ -1,0 +1,11 @@
+{
+  "loader": "forge:separate-perspective",
+  "parent": "minecraft:block/block",
+  "base": {"parent": "changmin_villager_turret:item/golden_staff_held"},
+  "perspectives": {
+    "gui": {"parent": "changmin_villager_turret:item/golden_staff_icon"},
+    "ground": {"parent": "changmin_villager_turret:item/golden_staff_icon"},
+    "fixed": {"parent": "changmin_villager_turret:item/golden_staff_icon"},
+    "head": {"parent": "changmin_villager_turret:item/golden_staff_icon"}
+  }
+}

@@ -1,0 +1,72 @@
+package changmin.changmin_villager_turret.screens;
+
+import net.minecraftforge.common.ForgeConfigSpec;
+
+/** 웨이브, 현황판, 발판, 깃발, 상점 설정. 기본값은 작업 계획서의 제안값입니다. */
+public final class ScreensConfig {
+
+    public static final ForgeConfigSpec SPEC;
+
+    public static final ForgeConfigSpec.BooleanValue MUTATIONS;
+    public static final ForgeConfigSpec.DoubleValue SECOND_MUTATION_CHANCE;
+    public static final ForgeConfigSpec.IntValue CLEAR_LEFTOVER;
+    public static final ForgeConfigSpec.DoubleValue DANGER_HEALTH;
+    public static final ForgeConfigSpec.DoubleValue PAD_SECONDS;
+    public static final ForgeConfigSpec.IntValue PAD_RANGE;
+    public static final ForgeConfigSpec.IntValue FLAG_RANGE;
+    public static final ForgeConfigSpec.IntValue FOCUS_SECONDS;
+
+    public static final ForgeConfigSpec.IntValue SHOP_REFRESH_MINUTES;
+    public static final ForgeConfigSpec.DoubleValue RARE_CHANCE;
+    public static final ForgeConfigSpec.IntValue RARE_HEALER_HERO_PRICE;
+    public static final ForgeConfigSpec.IntValue RARE_GODDESS_PRICE;
+    public static final ForgeConfigSpec.IntValue RARE_GOLDEN_STAFF_PRICE;
+    public static final ForgeConfigSpec.IntValue RARE_TOKENS_PRICE;
+    public static final ForgeConfigSpec.IntValue RARE_GUARD_LINKER_PRICE;
+    public static final ForgeConfigSpec.IntValue RARE_RAGE_POTION_PRICE;
+    public static final ForgeConfigSpec.IntValue RARE_GOLDEN_KEY_PRICE;
+    public static final ForgeConfigSpec.IntValue RARE_STATUE_PRICE;
+    public static final ForgeConfigSpec.IntValue RARE_REVIVAL_BELL_PRICE;
+    public static final ForgeConfigSpec.IntValue SHOT_ENHANCED_PRICE;
+    public static final ForgeConfigSpec.IntValue SHOT_PLUS_PRICE;
+    public static final ForgeConfigSpec.IntValue SHOT_PERMANENT_PRICE;
+
+    static {
+        ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
+        b.push("wave");
+        MUTATIONS = b.comment("웨이브 변이를 쓸지").define("mutations", true);
+        SECOND_MUTATION_CHANCE = b.comment("변이가 두 개 붙을 확률").defineInRange("secondMutationChance", 0.30D, 0.0D, 1.0D);
+        CLEAR_LEFTOVER = b.comment("시간이 끝났을 때 남은 좀비가 이 수 이하면 깬 것으로 봅니다").defineInRange("clearLeftover", 3, 0, 100);
+        b.pop().push("hud");
+        DANGER_HEALTH = b.comment("체력이 이 비율 이하인 터렛을 위험으로 표시").defineInRange("dangerHealth", 0.30D, 0.0D, 1.0D);
+        b.pop().push("pad");
+        PAD_SECONDS = b.comment("발판에 서 있어야 하는 시간(초)").defineInRange("seconds", 5.0D, 1.0D, 60.0D);
+        PAD_RANGE = b.comment("발판이 자원 수확 주민을 찾는 거리").defineInRange("range", 32, 4, 64);
+        b.pop().push("flag");
+        FLAG_RANGE = b.comment("깃발 명령이 닿는 거리").defineInRange("range", 32, 4, 64);
+        FOCUS_SECONDS = b.comment("집중 공격이 이어지는 시간(초)").defineInRange("focusSeconds", 20, 1, 600);
+        b.pop().push("shop");
+        SHOP_REFRESH_MINUTES = b.comment("특가와 희귀 장터 물건이 바뀌는 시간(분)").defineInRange("refreshMinutes", 20, 1, 1440);
+        RARE_CHANCE = b.comment("물건이 바뀔 때 희귀 장터가 열릴 확률").defineInRange("rareChance", 0.25D, 0.0D, 1.0D);
+        RARE_HEALER_HERO_PRICE = price(b, "rareHealerHero", "힐러 영웅 값 (응축된 에메랄드)", 5);
+        RARE_GODDESS_PRICE = price(b, "rareGoddess", "화염의 여신 값 (응축된 에메랄드)", 3);
+        RARE_GOLDEN_STAFF_PRICE = price(b, "rareGoldenStaff", "황금 지팡이 값 (응축된 에메랄드)", 4);
+        RARE_TOKENS_PRICE = price(b, "rareTokens", "상급 토큰 3개 묶음 값 (응축된 에메랄드)", 2);
+        RARE_GUARD_LINKER_PRICE = price(b, "rareGuardLinker", "경비 임명장 값 (에메랄드)", 16);
+        RARE_RAGE_POTION_PRICE = price(b, "rareRagePotion", "분노의 물약 값 (에메랄드)", 12);
+        RARE_GOLDEN_KEY_PRICE = price(b, "rareGoldenKey", "황금 열쇠 값 (에메랄드)", 24);
+        RARE_STATUE_PRICE = price(b, "rareStatue", "조각상 값 (에메랄드)", 48);
+        RARE_REVIVAL_BELL_PRICE = price(b, "rareRevivalBell", "부활의 종 값 (응축된 에메랄드)", 2);
+        SHOT_ENHANCED_PRICE = price(b, "shotEnhanced", "투사체 강화 값 (응축된 에메랄드)", 1);
+        SHOT_PLUS_PRICE = price(b, "shotPlus", "투사체 강화+ 값 (응축된 에메랄드)", 3);
+        SHOT_PERMANENT_PRICE = price(b, "shotPermanent", "투사체 영구 옵션 값 (응축된 에메랄드)", 10);
+        b.pop();
+        SPEC = b.build();
+    }
+
+    private ScreensConfig() {}
+
+    private static ForgeConfigSpec.IntValue price(ForgeConfigSpec.Builder b, String name, String comment, int value) {
+        return b.comment(comment).defineInRange(name, value, 1, 64);
+    }
+}

@@ -1,0 +1,22 @@
+{
+ "parent": "changmin_villager_turret:block/permafrost/ice_floe",
+ "display": {
+  "gui": {
+   "rotation": [
+    30,
+    225,
+    0
+   ],
+   "translation": [
+    0.0,
+    5.65,
+    3.26
+   ],
+   "scale": [
+    0.815,
+    0.815,
+    0.815
+   ]
+  }
+ }
+}

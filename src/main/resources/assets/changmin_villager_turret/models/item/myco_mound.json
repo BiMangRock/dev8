@@ -1,0 +1,22 @@
+{
+ "parent": "changmin_villager_turret:block/toadstool/myco_mound",
+ "display": {
+  "gui": {
+   "rotation": [
+    30,
+    225,
+    0
+   ],
+   "translation": [
+    -0.27,
+    2.4,
+    1.7
+   ],
+   "scale": [
+    0.761,
+    0.761,
+    0.761
+   ]
+  }
+ }
+}

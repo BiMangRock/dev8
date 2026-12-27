@@ -1,0 +1,22 @@
+{
+ "parent": "changmin_villager_turret:block/toadstool/toadstool_sprout",
+ "display": {
+  "gui": {
+   "rotation": [
+    30,
+    225,
+    0
+   ],
+   "translation": [
+    -0.32,
+    3.44,
+    1.99
+   ],
+   "scale": [
+    0.913,
+    0.913,
+    0.913
+   ]
+  }
+ }
+}
