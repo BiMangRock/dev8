@@ -104,6 +104,7 @@ public final class RangePreview {
         if (type == changmin.changmin_villager_turret.moth.MothEntities.MOTH_WITCH.get()) return changmin.changmin_villager_turret.moth.MothConfig.RANGE.get();
         if (type == changmin.changmin_villager_turret.swallow.SwallowEntities.NIGHT_SWALLOW.get()) return changmin.changmin_villager_turret.swallow.SwallowConfig.RANGE.get();
         if (type == changmin.changmin_villager_turret.crane.CraneEntities.CLOUD_CRANE.get()) return changmin.changmin_villager_turret.crane.CraneConfig.RANGE.get();
+        if (type == changmin.changmin_villager_turret.bloodmoon.BloodEntities.BLOOD_MOON.get()) return changmin.changmin_villager_turret.bloodmoon.BloodConfig.RANGE.get();
         return 0.0D;
     }
 
@@ -121,6 +122,7 @@ public final class RangePreview {
         if (turret instanceof changmin.changmin_villager_turret.moth.MothWitchEntity witch) return witch.range();
         if (turret instanceof changmin.changmin_villager_turret.swallow.NightSwallowEntity swallow) return swallow.range();
         if (turret instanceof changmin.changmin_villager_turret.crane.CloudCraneEntity crane) return crane.range();
+        if (turret instanceof changmin.changmin_villager_turret.bloodmoon.BloodMoonEntity bloodMoon) return bloodMoon.range();
         return defaultRange(turret.getType());
     }
 
