@@ -55,6 +55,6 @@ function makeFigure(kind) {
     const a = part('arms', 0, 0, 19, 0, [4, 4, 16], [-7, -4, -8], { base: cloth }); a.rotation.z = 12 * RAD;
     for (const s of [-1, 1]) part('leg' + s, 0, 0, 12, 2 * s, [4, 12, 4], [-2, -12, -2], { base: leg });
   }
-  root.parts = parts; root.hurt = v => { for (const n in parts) parts[n].mat.uniforms.hurt.value = v; };
+  root.parts = parts; root.hurt = (v, hue = [1, .15, .1]) => { for (const n in parts) { const u = parts[n].mat.uniforms; u.hurt.value = v; u.hue.value.set(...hue); } };
   return root;
 }

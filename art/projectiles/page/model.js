@@ -3,14 +3,14 @@
 const RAD = Math.PI / 180, DAY = { value: 1 };
 const VERT = 'varying vec2 u;varying vec3 n;void main(){u=uv;n=mat3(modelMatrix)*normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
 // 마크의 몹 조명: 위쪽 두 방향에서 빛이 오고, 빛나는 픽셀은 밤에도 제 색을 낸다
-const FRAG = `uniform sampler2D map,glow;uniform float hasGlow,day,hurt,alpha;varying vec2 u;varying vec3 n;void main(){vec4 c=texture2D(map,u);if(c.a<.1)discard;vec3 m=normalize(n);
+const FRAG = `uniform sampler2D map,glow;uniform float hasGlow,day,hurt,alpha;uniform vec3 hue;varying vec2 u;varying vec3 n;void main(){vec4 c=texture2D(map,u);if(c.a<.1)discard;vec3 m=normalize(n);
 float l=min(1.,.4+.6*(max(0.,dot(m,vec3(.162,.809,-.566)))+max(0.,dot(m,vec3(-.162,.809,.566)))));vec3 k=mix(vec3(.17,.2,.36),vec3(1.),day)*l;
-if(hasGlow>.5&&texture2D(glow,u).a>.1)k=vec3(1.);gl_FragColor=vec4(mix(c.rgb*k,vec3(1.,.15,.1),hurt),alpha);}`;
+if(hasGlow>.5&&texture2D(glow,u).a>.1)k=vec3(1.);gl_FragColor=vec4(mix(c.rgb*k,hue,hurt),alpha);}`;
 function pixelTexture(image) {
   const t = new THREE.Texture(image); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.flipY = false; t.needsUpdate = true; return t;
 }
 function blockMaterial(tex, glow) {
-  return new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, uniforms: { map: { value: tex }, glow: { value: glow || tex }, hasGlow: { value: glow ? 1 : 0 }, day: DAY, hurt: { value: 0 }, alpha: { value: 1 } } });
+  return new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, uniforms: { map: { value: tex }, glow: { value: glow || tex }, hasGlow: { value: glow ? 1 : 0 }, day: DAY, hurt: { value: 0 }, hue: { value: new THREE.Vector3(1, .15, .1) }, alpha: { value: 1 } } });
 }
 // 반투명한 빛 겹(이름_glow.png): 밝기를 더해 그리고, 뒤의 것을 가리지 않는다
 const LIGHT = 'uniform sampler2D map;uniform float alpha;varying vec2 u;void main(){vec4 c=texture2D(map,u);if(c.a<.01)discard;gl_FragColor=vec4(c.rgb,c.a*alpha);}';

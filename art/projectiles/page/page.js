@@ -4,7 +4,7 @@ const mix = (a, b, k) => a + (b - a) * k, clamp = (x, a, b) => min(b, max(a, x))
 // 이름, 누가 쏘나, 설명, 과녁, 날아가는 빠르기, 떨어지는 정도, 꼬리 색, 맞았을 때 색
 const LIST = {
   love: ['하트', '힐러 영웅', '심장처럼 뛰면서 돌고, 작은 하트 셋이 둘레를 돌아요.', 'zombie', 70, 0, ['#ff94b4', '#ffd3e0'], ['#ff5b8d', '#ff94b4', '#ffd3e0']],
-  plasma_orb: ['플라즈마 구', '플라즈마 마법사', '고리 두 개가 엇갈려 돌고, 겉에서 전기가 튀어요.', 'zombie', 60, 0, ['#3fd8ff', '#5b3df0'], ['#b5fbff', '#3fd8ff', '#5b3df0', '#ffffff']],
+  plasma_orb: ['플라즈마 구', '플라즈마 마법사', '고리 두 개가 엇갈려 돌고, 겉에서 전기가 튀어요.', 'zombie', 60, 0, ['#c08cf6', '#6a35bc'], ['#ecdcff', '#c08cf6', '#6a35bc', '#ffffff']],
   sword_ghoul: ['검귀', '암살자 좀비 II', '두께가 있는 초승달 검기가 휘둘러 나와서 적을 뚫고 지나가요. 한 명 스칠 때마다 희미해지고, 네 번째에 사라져요.', 'villager', 95, 0, ['#9a2bf0', '#3d0d66'], ['#c56bff', '#6a16ad', '#ecc4ff']],
   lightning_projectile: ['번개 탄환', '번개 마법사', '지그재그로 꺾인 번개가 빠르게 날아가요.', 'zombie', 150, 0, ['#8fe6ff', '#fff27a'], ['#ffffff', '#fff27a', '#35a8ff']],
   goddess_fireball: ['불덩이', '화염의 여신', '금빛 고리를 두른 불덩이예요. 뒤로 불꽃이 길게 끌려요.', 'zombie', 100, 0, ['#ff7f16', '#ffb52e', '#e2440c'], ['#ff7f16', '#ffe36a', '#e2440c', '#5a5048']],
@@ -33,16 +33,17 @@ const shadowOf = () => { const c = document.createElement('canvas'); c.width = c
 const shade = shadowOf(), targetShade = shadowOf(); targetShade.scale.set(18, 18, 1);
 for (const x of ROW) { const m = shadowOf(); m.scale.set(18, 18, 1); m.position.x = x; lineShade.push(m); }
 // 네모난 가루
-const MANY = 420, dust = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial(), MANY), bits = Array.from({ length: MANY }, () => ({ life: 0 })), M4 = new THREE.Matrix4(), tint = new THREE.Color(); let next = 0;
+const MANY = 1100, dust = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial(), MANY), bits = Array.from({ length: MANY }, () => ({ life: 0 })), M4 = new THREE.Matrix4(), tint = new THREE.Color(); let next = 0;
 dust.frustumCulled = false; for (let i = 0; i < MANY; i++) dust.setColorAt(i, tint); scene.add(dust);
 const spark = (x, y, z, v, color, life, size, fall) => { const b = bits[next]; Object.assign(b, { x, y, z, vx: v[0], vy: v[1], vz: v[2], life, all: life, size, fall }); dust.setColorAt(next, tint.set(color)); dust.instanceColor.needsUpdate = true; next = (next + 1) % MANY; };
 const any = a => a[Math.floor(random() * a.length)], wide = n => (random() - .5) * n;
 
 // 검귀가 남기는 것: 지나간 자리의 베인 자국과 맞은 자리의 엇갈린 베기
 const scars = [], cuts = [], swell = t => t < .25 ? 1 + 3.6 * t : t < .5 ? 1.9 + 3.2 * (t - .25) : min(4, 2.7 + 2.6 * (t - .5));
-const models = {}; let now = 'plasma_orb', mode = 'fly', clock = 0, shot, slow = 1, stop = false, spin = false, night = 0, wantNight = 0;
+const models = {}; let up = false, ups, now = 'plasma_orb', mode = 'fly', clock = 0, shot, slow = 1, stop = false, spin = false, night = 0, wantNight = 0;
 const view = { yaw: 24, pitch: 12, zoom: 1 }, aim = { yaw: 24, pitch: 12 }, focus = new THREE.Vector3(0, 20, 0); let dist = 250;
 const mid = n => MID[n] ?? 2;
+const isUp = () => up && !!UPGRADES[now];
 const fire = () => { shot = { passed: 0, touch: [], t: 0, x: START, y: now === 'sword_ghoul' ? HIGH + 6 : HIGH, z: 0, hit: -1, trail: 0 }; clock = 0; const g = LIST[now], T = (GOAL - START) / g[4]; shot.vy = g[5] * T / 2; for (const o of [...scars, ...cuts]) { o.born = -9; o.visible = false; } if (now === 'demon1_bat') shot.z = -46; };
 function burst() {
   const g = LIST[now], big = now === 'plasma_orb' || now === 'goddess_fireball' || now === 'guardian_potion' ? 60 : 34;
@@ -64,7 +65,7 @@ function grub(h, who, dt) {
   if (h > FALL + LAND + CRAWL + .5 + SUCK) fire();
 }
 function step(dt) {
-  clock += dt; const g = LIST[now], m = models[now], who = target[g[3]];
+  clock += dt; const g = LIST[now], m = models[now], who = target[g[3]], big = isUp(); if (!big) ups.hide();
   if (now === 'commander_maggot') { m.visible = true; m.position.set(0, 0, 0); m.rotation.set(0, -PI / 2, 0); if (mode === 'land' && clock > 1.6) clock = 0; m.pose(clock, mode === 'look' ? 'idle' : mode); }
   else if (mode === 'fly') {
     const through = now === 'sword_ghoul', flying = shot.hit < 0 || through; shot.t += dt;
@@ -82,32 +83,35 @@ function step(dt) {
     const h = shot.hit < 0 ? 9 : shot.t - shot.hit; who.hurt(h < .4 ? .45 : 0);
     const push = h < 1.6 ? sin(min(1, h / .3) * PI / 2) * (1 - clamp((h - .8) / .8, 0, 1)) : 0; who.position.x = GOAL + 6 + push * 9; who.position.y = h < .3 ? sin(h / .3 * PI) * 4 : 0; who.rotation.z = -push * .12;
     line.forEach((f, i) => { const a = shot.touch[i] ? shot.t - shot.touch[i] : 9; f.hurt(a < .35 ? .45 : 0); f.position.x = ROW[i] + (a < .9 ? sin(min(1, a / .25) * PI / 2) * (1 - clamp((a - .4) / .5, 0, 1)) * 5 : 0); });
-    if (now === 'commander_projectile' && shot.hit >= 0) grub(h, who, dt); else if (shot.hit >= 0 && h > (through ? 1.1 : 2.1)) fire();
-  } else { m.visible = true; m.rotation.set(0, 0, 0); m.position.set(0, HIGH - mid(now) + (now === 'sword_ghoul' ? 8 : 0), 0); if (now === 'sword_ghoul') m.fade(1); }
+    if (big) { const start = through ? shot.rift ?? (shot.passed > 3 ? shot.rift = shot.t : null) : shot.hit < 0 ? null : shot.hit, a = start == null ? -1 : shot.t - start; if (a >= 0 || !through) ups.step(now, g[3], a, dt); shot.fx = a; if (a > UPGRADES[now].length + .9) fire(); }
+    else if (now === 'commander_projectile' && shot.hit >= 0) grub(h, who, dt); else if (shot.hit >= 0 && h > (through ? 1.1 : 2.1)) fire();
+  } else if (big) { m.visible = false; ups.look(now, clock); } else { m.visible = true; m.rotation.set(0, 0, 0); m.position.set(0, HIGH - mid(now) + (now === 'sword_ghoul' ? 8 : 0), 0); if (now === 'sword_ghoul') m.fade(1); }
   if (now !== 'commander_maggot') m.pose(now === 'sword_ghoul' && mode === 'look' ? clock % 2.5 : clock);
-  if (!(now === 'commander_projectile' && mode === 'fly' && shot.hit >= 0)) { models.commander_maggot.visible = now === 'commander_maggot'; shade.visible = m.visible; const s = now === 'sword_ghoul' ? 0 : 12; shade.scale.set(s, s, 1); shade.position.set(m.position.x, .15, m.position.z); if (!s) shade.visible = false; }
+  if (big || !(now === 'commander_projectile' && mode === 'fly' && shot.hit >= 0)) { models.commander_maggot.visible = now === 'commander_maggot'; shade.visible = m.visible; const s = now === 'sword_ghoul' ? 0 : 12; shade.scale.set(s, s, 1); shade.position.set(m.position.x, .15, m.position.z); if (!s) shade.visible = false; }
   for (const o of [...scars, ...cuts]) { const a = shot.t - o.born; o.visible = now === 'sword_ghoul' && mode === 'fly' && a >= 0 && a < o.life; if (o.visible) o.pose(a); }
   const rowOn = now === 'sword_ghoul' && mode === 'fly'; line.forEach((f, i) => f.visible = lineShade[i].visible = rowOn);
-  for (const k in target) { const f = target[k], on = mode === 'fly' && k === g[3] && !rowOn; f.visible = on; if (on) { const w = sin(performance.now() / 700) * .05; f.parts.head.rotation.y = w * 2; for (const q of [-1, 1]) if (f.parts['arm' + q]) f.parts['arm' + q].rotation.z = -80 * RAD + w * q; } }
-  targetShade.visible = mode === 'fly' && !rowOn; targetShade.position.x = who.position.x;
+  for (const k in target) { const f = target[k], on = mode === 'fly' && k === g[3] && !rowOn && !big; f.visible = on; if (on) { const w = sin(performance.now() / 700) * .05; f.parts.head.rotation.y = w * 2; for (const q of [-1, 1]) if (f.parts['arm' + q]) f.parts['arm' + q].rotation.z = -80 * RAD + w * q; } }
+  targetShade.visible = mode === 'fly' && !rowOn && !big; targetShade.position.x = who.position.x;
   bits.forEach((b, i) => { if (b.life > 0) { b.life -= dt; b.vy -= b.fall * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; if (b.y < .6) { b.y = .6; b.vx *= .8; b.vz *= .8; } } const s = b.life > 0 ? b.size * min(1, b.life / b.all * 2) : 0; M4.makeScale(s, s, s).setPosition(b.x || 0, b.y || -50, b.z || 0); dust.setMatrixAt(i, M4); }); dust.instanceMatrix.needsUpdate = true;
 }
 function place(dt) {
   const k = 1 - Math.exp(-dt * 7), wideView = cam.aspect > 1.1; if (spin) aim.yaw += dt * 28;
   view.yaw += (aim.yaw - view.yaw) * k; view.pitch += (aim.pitch - view.pitch) * k; night += (wantNight - night) * k;
   // 검귀는 커지므로 멀찍이서 본다
-  const big = now === 'sword_ghoul', look = (SIZE[now] || 27) * (big ? 3.1 : 1), grubNow = now === 'commander_projectile' && mode === 'fly' && shot.hit >= 0, want = grubNow ? (shot.t - shot.hit > 1.2 ? 54 : 74) / min(1, cam.aspect) : mode !== 'fly' ? look * 1.75 / min(1, cam.aspect) : (big ? 300 / min(1, cam.aspect) : wideView ? 150 : 165);
-  const to = grubNow ? [mix(shot.grub ?? GOAL, GOAL, .45), 9, 0] : mode !== 'fly' ? now === 'commander_maggot' ? [0, 4, 0] : [big ? -12 : 0, HIGH + (big ? 4 : 0), 0] : [big ? clamp(shot.x, -60, 110) * .8 + 6 : clamp(shot.x, START, GOAL) * .82 + 8, big ? 22 : 18, 0];
+  const big = now === 'sword_ghoul', look = (SIZE[now] || 27) * (big ? 3.1 : 1), grubNow = !isUp() && now === 'commander_projectile' && mode === 'fly' && shot.hit >= 0; let want = grubNow ? (shot.t - shot.hit > 1.2 ? 54 : 74) / min(1, cam.aspect) : mode !== 'fly' ? look * 1.75 / min(1, cam.aspect) : (big ? 300 / min(1, cam.aspect) : wideView ? 150 : 165);
+  let to = grubNow ? [mix(shot.grub ?? GOAL, GOAL, .45), 9, 0] : mode !== 'fly' ? now === 'commander_maggot' ? [0, 4, 0] : [big ? -12 : 0, HIGH + (big ? 4 : 0), 0] : [big ? clamp(shot.x, -60, 110) * .8 + 6 : clamp(shot.x, START, GOAL) * .82 + 8, big ? 22 : 18, 0];
+  if (isUp()) { const U = UPGRADES[now], on = mode !== 'fly' || shot.fx >= 0; if (on) { want = U.dist / min(1, cam.aspect * .8); to = [mode === 'fly' ? U.at ?? GOAL : 0, U.eye, 0]; } else if (now !== 'sword_ghoul') want = 210 / min(1, cam.aspect); }
   focus.lerp(new THREE.Vector3(...to), k); dist += (want - dist) * k;
   const y = view.yaw * RAD, p = view.pitch * RAD, d = dist * view.zoom; cam.position.set(focus.x + sin(y) * cos(p) * d, max(3, focus.y + sin(p) * d), focus.z + cos(y) * cos(p) * d); cam.lookAt(focus);
   DAY.value = 1 - night; scene.background = sky[0].clone().lerp(sky[1], night); field.cloud.opacity = .85 - night * .7;
 }
 const fit = () => { const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; R.setPixelRatio(min(2, devicePixelRatio)); R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
-function choose(n) { now = n; for (const k in models) models[k].visible = false; const g = LIST[n]; $('title').textContent = g[0]; $('msg').textContent = `${g[1]}. ${g[2]}`; $('m-fly').hidden = n === 'commander_maggot'; for (const k of ['walk', 'suck', 'land']) $('m-' + k).hidden = n !== 'commander_maggot';
+function choose(n) { now = n; for (const k in models) models[k].visible = false; const g = LIST[n], U = UPGRADES[n]; $('title').textContent = isUp() ? `${g[0]}: ${U.name}` : g[0]; $('msg').textContent = isUp() ? U.text : `${g[1]}. ${g[2]}`; $('none').hidden = !!U; for (const b of document.querySelectorAll('[data-u]')) { b.hidden = !U; b.setAttribute('aria-pressed', (b.dataset.u === '1') === up); } $('m-fly').hidden = n === 'commander_maggot'; for (const k of ['walk', 'suck', 'land']) $('m-' + k).hidden = n !== 'commander_maggot';
   if (n === 'commander_maggot' ? mode === 'fly' : !['fly', 'look'].includes(mode)) act(n === 'commander_maggot' ? 'look' : 'fly');
   for (const b of $('who').children) { const on = b.dataset.n === n; b.setAttribute('aria-pressed', on); if (on) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } fire(); }
 function act(m) { mode = m; for (const b of document.querySelectorAll('[data-m]')) b.setAttribute('aria-pressed', b.dataset.m === m); aim.yaw = view.yaw % 360; if (m !== 'fly') { aim.yaw = 35; aim.pitch = 20; } else { aim.yaw = 24; aim.pitch = 12; } fire(); }
 
+const mark = () => history.replaceState(null, '', '#' + now.replace(/_/g, '-') + (isUp() ? '-up' : ''));
 // 단추에 넣을 작은 그림
 function icon(n, canvas) {
   const s = new THREE.Scene(), m = models[n], h = (SIZE[n] || 23) * (n === 'sword_ghoul' ? .82 : .4), c = new THREE.OrthographicCamera(-h * 4 / 3, h * 4 / 3, h, -h, 1, 600); m.pose(n === 'sword_ghoul' ? .44 : .1); m.visible = true; m.position.set(0, -mid(n), 0); s.add(m);
@@ -118,19 +122,21 @@ let iconR;
   for (const n in LIST) models[n] = await buildModel(MODELS[n]);
   for (let i = 0; i < 6; i++) scars.push(await buildModel(MODELS.sword_ghoul_scar)); for (let i = 0; i < ROW.length; i++) cuts.push(await buildModel(MODELS.sword_ghoul_hit));
   for (const o of [...scars, ...cuts]) { o.life = scars.includes(o) ? .7 : .6; o.born = -9; o.visible = false; scene.add(o); }
+  ups = await makeUpgrades({ scene, spark, any, wide, GOAL, START, ROW, line, models });
   iconR = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); iconR.setSize(128, 96, false);
-  for (const n in LIST) { const b = document.createElement('button'), c = document.createElement('canvas'); b.id = 'p-' + n; b.dataset.n = n; c.width = 128; c.height = 96; icon(n, c); b.append(c, LIST[n][0]); b.onclick = () => { choose(n); history.replaceState(null, '', '#' + n.replace(/_/g, '-')); }; $('who').append(b); }
+  for (const n in LIST) { const b = document.createElement('button'), c = document.createElement('canvas'); b.id = 'p-' + n; b.dataset.n = n; c.width = 128; c.height = 96; icon(n, c); b.append(c, LIST[n][0]); b.onclick = () => { choose(n); mark(); }; $('who').append(b); }
   iconR.dispose(); for (const n in models) models[n].traverse(o => { if (o.material) for (const u of ['map', 'glow']) if (o.material.uniforms[u]) o.material.uniforms[u].value.needsUpdate = true; });
   $('load').hidden = true; fit(); new ResizeObserver(fit).observe(cv);
-  const fromHash = () => { const n = location.hash.slice(1).replace(/-/g, '_'); return LIST[n] ? n : 'plasma_orb'; }; addEventListener('hashchange', () => choose(fromHash()));
+  const fromHash = () => { const h = location.hash.slice(1); up = h.endsWith('-up'); const n = h.replace(/-up$/, '').replace(/-/g, '_'); return LIST[n] ? n : 'plasma_orb'; }; addEventListener('hashchange', () => choose(fromHash()));
   now = fromHash(); if (now !== 'commander_maggot') act('fly'); choose(now); view.yaw = aim.yaw; window.ready = true;
   let last = performance.now(); const loop = t => { const dt = min(.05, (t - last) / 1000); last = t; if (!window.held) { if (!stop) step(dt * slow); place(dt); R.render(scene, cam); } requestAnimationFrame(loop); }; requestAnimationFrame(loop);
 })();
 // 콘솔에서 seek({n:'love', mode:'fly', t:1, yaw:30, pitch:10})로 원하는 순간을 멈춰 본다
-window.seek = o => { window.held = true; if (o.n) choose(o.n); if (o.mode) act(o.mode); fire(); bits.forEach(b => b.life = 0); for (let t = 0; t < (o.t || 0); t += 1 / 60) step(1 / 60); wantNight = o.night ? 1 : 0; if (o.yaw != null) aim.yaw = o.yaw; if (o.pitch != null) aim.pitch = o.pitch; place(99); place(99); R.render(scene, cam); };
+window.seek = o => { window.held = true; if (o.up != null) up = !!o.up; if (o.n) choose(o.n); if (o.mode) act(o.mode); fire(); bits.forEach(b => b.life = 0); for (let t = 0; t < (o.t || 0); t += 1 / 60) step(1 / 60); wantNight = o.night ? 1 : 0; if (o.yaw != null) aim.yaw = o.yaw; if (o.pitch != null) aim.pitch = o.pitch; place(99); place(99); R.render(scene, cam); };
 
 const toggle = (id, f) => $(id).onclick = e => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', on); f(on); };
 toggle('slow', on => slow = on ? .25 : 1); toggle('stop', on => stop = on); toggle('night', on => wantNight = on ? 1 : 0); toggle('spin', on => spin = on);
+for (const b of document.querySelectorAll('[data-u]')) b.onclick = () => { up = b.dataset.u === '1'; choose(now); if (up && aim.pitch < 20) aim.pitch = 20; mark(); };
 for (const b of document.querySelectorAll('[data-m]')) b.onclick = () => act(b.dataset.m);
 for (const b of document.querySelectorAll('[data-v]')) b.onclick = () => { const v = b.dataset.v; if (v === 'top') { aim.yaw = 0; aim.pitch = 80; } else { aim.yaw = +v; aim.pitch = v === '35' ? 24 : 6; } view.yaw = ((view.yaw - aim.yaw) % 360 + 540) % 360 - 180 + aim.yaw; };
 const held = new Map(); let pinch = 0;

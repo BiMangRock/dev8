@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>투사체 도안</title>
-<meta name="claude:search" content="마인크래프트 모드용 투사체 13종과 기생 구더기의 3D 도안 페이지. 투사체를 골라 마우스로 돌려보고, 대상에게 날려서 맞는 모습까지 볼 수 있다. 네모난 잔디 들판 위에서 하트, 플라즈마 구, 화살, 삼지창, 박쥐 등이 움직인다. 블록 모델 뷰어.">
+<meta name="claude:search" content="마인크래프트 모드용 투사체 13종과 기생 구더기, 강화 버전 10종의 3D 도안 페이지. 기본과 강화를 바꿔 볼 수 있다. 투사체를 골라 마우스로 돌려보고, 대상에게 날려서 맞는 모습까지 볼 수 있다. 네모난 잔디 들판 위에서 하트, 플라즈마 구, 화살, 삼지창, 박쥐 등이 움직인다. 블록 모델 뷰어.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700&display=swap">
 <style>
@@ -21,15 +21,15 @@ button{min-height:44px;padding:0 14px;border:0;border-radius:3px;background:var(
 button:hover{background:var(--hover)}button[aria-pressed=true]{background:var(--on);color:#fff}button:focus-visible{outline:3px solid #1f5fd0;outline-offset:-3px}
 #who button{display:grid;justify-items:center;gap:0;padding:2px 8px 5px;min-width:86px;font-size:14px;line-height:1.3}#who canvas{width:64px;height:48px;display:block}
 button[hidden]{display:none}
-#slow{margin-left:22px}
+#slow,.gap{margin-left:22px}#none[hidden]{display:none}
 </style></head><body>
 <main><canvas id="c" tabindex="0" aria-label="투사체 3D 도안. 끌면 돌아가고, 휠이나 두 손가락으로 가까이 볼 수 있습니다."></canvas>
 <header><h1 id="title">투사체 도안</h1><p id="msg"></p></header><div id="load">도안을 펼치는 중</div></main>
 <nav aria-label="도안 조작">
 <div class="row" id="who"></div>
-<div class="row"><b>동작</b><button id="m-look" data-m="look">가만히 보기</button><button id="m-fly" data-m="fly">날리기</button><button id="m-walk" data-m="walk">기어가기</button><button id="m-suck" data-m="suck">피 빨기</button><button id="m-land" data-m="land">떨어지기</button><button id="slow" aria-pressed="false">느리게</button><button id="stop" aria-pressed="false">멈추기</button><button id="night" aria-pressed="false">밤</button></div>
+<div class="row"><b>종류</b><button data-u="0">기본</button><button data-u="1">강화</button><span id="none" hidden>기본만 있어요</span><b class="gap">동작</b><button id="m-look" data-m="look">가만히 보기</button><button id="m-fly" data-m="fly">날리기</button><button id="m-walk" data-m="walk">기어가기</button><button id="m-suck" data-m="suck">피 빨기</button><button id="m-land" data-m="land">떨어지기</button><button id="slow" aria-pressed="false">느리게</button><button id="stop" aria-pressed="false">멈추기</button><button id="night" aria-pressed="false">밤</button></div>
 <div class="row"><b>보기</b><button data-v="90">앞</button><button data-v="0">옆</button><button data-v="-90">뒤</button><button data-v="top">위</button><button data-v="35">비스듬히</button><button id="spin" aria-pressed="false">자동 회전</button></div>
 </nav>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="models.js"></script><script src="model.js"></script><script src="field.js"></script><script src="page.js"></script>
+<script src="models.js"></script><script src="model.js"></script><script src="field.js"></script><script src="up.js"></script><script src="page.js"></script>
 </body></html>
