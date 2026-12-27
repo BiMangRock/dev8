@@ -219,7 +219,7 @@ public class PlasmaWizardEntity extends AbstractTurretEntity {
     public int getCalculatedCooldown() {
         int baseCd = 50; // 기본 2.5초 (50틱)
         int finalCd = Math.max(15, baseCd - (this.getCooldownLevel() * 2)); // 레벨당 0.1초 단축 (최소 0.75초)
-        return finalCd;
+        return changmin.changmin_villager_turret.potions.TurretPotions.cooldown(this, finalCd);
     }
 
     public float getCalculatedScale() {

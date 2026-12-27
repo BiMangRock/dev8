@@ -79,7 +79,7 @@ public final class RangePreview {
         if (player.isShiftKeyDown()) {
             AbstractTurretEntity turret = lookedAtTurret(player);
             if (turret != null) {
-                double range = currentRange(turret);
+                double range = changmin.changmin_villager_turret.potions.TurretPotions.range(turret, currentRange(turret));
                 if (range > 0.0D) {
                     drawRing(level, turret.position(), range, colorOf(turret.getType()));
                 }
@@ -107,7 +107,7 @@ public final class RangePreview {
     private static double currentRange(AbstractTurretEntity turret) {
         if (turret instanceof VillagerTurretEntity villager) {
             double speed = TurretConfig.arrowSpeed() + villager.getSpeedLevel() * TurretConfig.arrowSpeedPerLevel();
-            return villagerTurretRange(speed, villager.getNoGravityEnabled() == 1);
+            return villagerTurretRange(speed, villager.getNoGravityEnabled() == 1 || changmin.changmin_villager_turret.potions.TurretPotions.has(villager, changmin.changmin_villager_turret.potions.PotionKind.RANGE));
         }
         if (turret instanceof TridentTurretEntity trident) return 16.0D + trident.getRangeLevel() * 4.0D;
         if (turret instanceof BeeSummonerTurretEntity bee) return 16.0D + bee.getRangeLevel() * 4.0D;

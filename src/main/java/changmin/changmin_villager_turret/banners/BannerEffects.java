@@ -38,6 +38,7 @@ public final class BannerEffects {
     /** 터렛이 얻는 경험치에 배너 몫을 더합니다. 1이 안 되는 몫은 모아 두었다가 줍니다. */
     public static int xp(AbstractTurretEntity turret, int amount) {
         if (amount <= 0 || turret.level.isClientSide) return amount;
+        amount = changmin.changmin_villager_turret.potions.TurretPotions.xp(turret, amount);
         double share = Banners.share(turret.level, turret.position(), BannerKind.XP);
         if (share <= 0.0D) return amount;
         CompoundTag data = turret.getPersistentData();

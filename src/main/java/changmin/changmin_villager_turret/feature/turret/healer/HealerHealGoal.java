@@ -30,7 +30,7 @@ public class HealerHealGoal extends Goal {
     @Override
     public boolean canUse() {
         UnitAction action = this.healer.healAction();
-        if (this.healer.getAnimator().isWindingUp()
+        if (this.healer.getAnimator().isWindingUp() || changmin.changmin_villager_turret.potions.TurretPotions.isDrinking(this.healer)
                 || this.healer.getCurrentCooldown() > UnitAnimator.leadTicks(action, this.healer.getCalculatedCooldown())) {
             return false;
         }
@@ -79,7 +79,7 @@ public class HealerHealGoal extends Goal {
 
     // 💡 [수정됨] 거리 기준이 아닌, 범위 내에서 체력 퍼센트가 가장 낮은 아군을 탐색하는 로직
     private LivingEntity findHealingTarget() {
-        double range = 8.0D + (this.healer.getRangeLevel() * 1.0D);
+        double range = changmin.changmin_villager_turret.potions.TurretPotions.range(this.healer, 8.0D + (this.healer.getRangeLevel() * 1.0D));
         AABB box = this.healer.getBoundingBox().inflate(range);
         List<LivingEntity> entities = this.healer.level.getEntitiesOfClass(LivingEntity.class, box);
 
@@ -130,7 +130,7 @@ public class HealerHealGoal extends Goal {
     }
 
     private void performAoeHeal() {
-        double range = 8.0D + (this.healer.getRangeLevel() * 1.0D);
+        double range = changmin.changmin_villager_turret.potions.TurretPotions.range(this.healer, 8.0D + (this.healer.getRangeLevel() * 1.0D));
         AABB box = this.healer.getBoundingBox().inflate(range);
         List<LivingEntity> entities = this.healer.level.getEntitiesOfClass(LivingEntity.class, box);
 
@@ -169,7 +169,7 @@ public class HealerHealGoal extends Goal {
         float currentHealth = entity.getHealth();
         float maxHealth = entity.getMaxHealth();
 
-        float healAmount = this.healer.getHealAmount();
+        float healAmount = changmin.changmin_villager_turret.potions.TurretPotions.heal(this.healer, this.healer.getHealAmount());
         if (isAoe) {
             healAmount *= 0.5F; // 광역 치유 패널티(힐량 50% 감소)
         }

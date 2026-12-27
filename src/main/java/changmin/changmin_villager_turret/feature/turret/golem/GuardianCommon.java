@@ -22,7 +22,7 @@ final class GuardianCommon {
     static void returnHome(Mob guardian, ServerLevel sl) {
         GolemTurretEntity turret = owner(guardian, sl);
         if (turret == null) return;
-        double d = guardian.distanceToSqr(turret);
+        double d = guardian.distanceToSqr(turret) / Math.pow(changmin.changmin_villager_turret.potions.TurretPotions.range(turret, 1.0D), 2.0D);
         if (d > 24.0D * 24.0D || (d > 16.0D * 16.0D && guardian.getTarget() == null)) {
             guardian.setTarget(null);
             guardian.getNavigation().moveTo(turret, 1.2D);

@@ -79,6 +79,10 @@ public class TurretShooter {
         float finalSpeed = (float) (TurretConfig.arrowSpeed() + turret.getSpeedLevel() * TurretConfig.arrowSpeedPerLevel());
         boolean noGravity = turret.getNoGravityEnabled() == 1;
         arrow.setNoGravity(noGravity);
+        // 사거리 물약: 먼 적에게도 닿도록 빨라지고, 피해는 그대로입니다
+        float reachingSpeed = changmin.changmin_villager_turret.potions.TurretPotions.arrowSpeed(turret, target, finalSpeed);
+        arrow.setBaseDamage(baseDamage * finalSpeed / reachingSpeed);
+        finalSpeed = reachingSpeed;
 
         // 🎯 탄도 계산: 적의 이동을 예측하고(리드샷), 중력 포물선을 정확히 풀어서 발사 방향 결정
         Vec3 dir = BallisticAim.solve(

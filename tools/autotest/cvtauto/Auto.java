@@ -58,6 +58,7 @@ public class Auto {
                 // fps 프레임수: 한 장면의 평균 시간
                 case "fps" -> { int n = Integer.parseInt(a[1]); long now = System.nanoTime(); if (n0 == 0) { n0 = now; lines.add(at, l); wait = n; } else { System.out.printf("SHOT fps %.2f ms/frame %s%n", (now - n0) / 1e6 / (n + 1), a.length > 2 ? a[2] : ""); n0 = 0; } }
                 case "banner" -> { BannerCheck.run(mc, a); wait = 5; }
+                case "potion" -> { PotionCheck.run(mc, a); wait = 3; }
                 case "echo" -> System.out.println("SHOT " + l);
                 case "fov" -> mc.options.fov = Double.parseDouble(a[1]);
                 case "gfx" -> { mc.options.graphicsMode = GraphicsStatus.valueOf(a[1]); mc.levelRenderer.allChanged(); }

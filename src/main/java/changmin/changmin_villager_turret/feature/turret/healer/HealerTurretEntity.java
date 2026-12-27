@@ -110,7 +110,7 @@ public class HealerTurretEntity extends AbstractTurretEntity {
         if (this.getAoeHealEnabled() == 1) {
             finalCd = (int) (finalCd * 1.5F);
         }
-        return finalCd;
+        return changmin.changmin_villager_turret.potions.TurretPotions.cooldown(this, finalCd);
     }
 
     public void addXp(int amount) {

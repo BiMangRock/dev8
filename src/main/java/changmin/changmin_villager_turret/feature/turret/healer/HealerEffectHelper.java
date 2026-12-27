@@ -48,7 +48,7 @@ public class HealerEffectHelper {
         double centerY = healer.getY();
         double centerZ = healer.getZ();
 
-        double maxRange = 8.0D + (healer.getRangeLevel() * 1.0D);
+        double maxRange = changmin.changmin_villager_turret.potions.TurretPotions.range(healer, 8.0D + (healer.getRangeLevel() * 1.0D));
         double[] radii = { 2.0D, maxRange / 2.0D, maxRange };
 
         for (double r : radii) {
@@ -72,7 +72,7 @@ public class HealerEffectHelper {
 
     // 주변 좀비 정화 피해 (어그로 반격 시스템 유도)
     public static void damageUndeadInRange(ServerLevel level, HealerTurretEntity healer) {
-        double range = 8.0D + (healer.getRangeLevel() * 1.0D);
+        double range = changmin.changmin_villager_turret.potions.TurretPotions.range(healer, 8.0D + (healer.getRangeLevel() * 1.0D));
         AABB box = healer.getBoundingBox().inflate(range);
         List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class, box);
 
