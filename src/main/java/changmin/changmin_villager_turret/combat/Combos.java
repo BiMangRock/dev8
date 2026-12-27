@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.combat;
 
+import changmin.changmin_villager_turret.effects.ModParticles;
 import changmin.changmin_villager_turret.changmin_villager_turret;
 import changmin.changmin_villager_turret.combat.Combo.Act;
 import changmin.changmin_villager_turret.combat.Combo.Cue;
@@ -370,7 +371,7 @@ public final class Combos {
                 if (this.combo == Combo.LOTUS) friend.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 30, 2, false, false));
                 if (friend.getHealth() >= friend.getMaxHealth()) continue;
                 friend.heal(amount);
-                level.sendParticles(ParticleTypes.HEART, friend.getX(), friend.getY() + friend.getBbHeight() + 0.2D, friend.getZ(), 1, 0.2D, 0.1D, 0.2D, 0.0D);
+                level.sendParticles(ModParticles.HEAL_HEART.get(), friend.getX(), friend.getY() + friend.getBbHeight() + 0.2D, friend.getZ(), 1, 0.2D, 0.1D, 0.2D, 0.0D);
             }
         }
 

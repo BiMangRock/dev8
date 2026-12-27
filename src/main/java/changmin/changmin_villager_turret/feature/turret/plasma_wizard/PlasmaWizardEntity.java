@@ -8,7 +8,6 @@ import changmin.changmin_villager_turret.feature.animation.CalmLookAtPlayerGoal;
 import changmin.changmin_villager_turret.feature.turret.common.AbstractTurretEntity;
 
 import changmin.changmin_villager_turret.ally.IAlly;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextComponent;
@@ -190,7 +189,6 @@ public class PlasmaWizardEntity extends AbstractTurretEntity {
 
             if (this.level instanceof ServerLevel serverLevel) {
                 ExperienceOrb.award(serverLevel, this.position(), newLevel * 50);
-                serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER, this.getX(), this.getY(1.0D), this.getZ(), 45, 0.5D, 0.5D, 0.5D, 0.15D);
             }
         }
     }

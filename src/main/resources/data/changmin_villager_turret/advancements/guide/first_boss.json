@@ -2,7 +2,7 @@
   "parent": "changmin_villager_turret:guide/first_upgrade",
   "display": {
     "icon": {
-      "item": "changmin_villager_turret:zombie1_spawn_egg"
+      "item": "changmin_villager_turret:adv_first_boss"
     },
     "title": {
       "translate": "advancements.changmin_villager_turret.first_boss.title"

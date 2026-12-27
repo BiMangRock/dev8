@@ -2,7 +2,7 @@
   "parent": "changmin_villager_turret:guide/first_turret",
   "display": {
     "icon": {
-      "item": "minecraft:emerald_block"
+      "item": "changmin_villager_turret:adv_all_turrets"
     },
     "title": {
       "translate": "advancements.changmin_villager_turret.all_turrets.title"

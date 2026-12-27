@@ -215,7 +215,7 @@ public class ModEntityTypes {
     public static final RegistryObject<EntityType<ShockwaveEntity>> SHOCKWAVE =
             ENTITY_TYPES.register("shockwave",
                     () -> EntityType.Builder.<ShockwaveEntity>of(ShockwaveEntity::new, MobCategory.MISC)
-                            .sized(1.0F, 1.0F)
+                            .sized(0.5F, 0.5F).clientTrackingRange(6).updateInterval(10)
                             .build("shockwave"));
 
     public static final RegistryObject<EntityType<ApostleOfTheEndEntity>> APOSTLE_OF_THE_END =
@@ -233,7 +233,7 @@ public class ModEntityTypes {
     public static final RegistryObject<EntityType<RagedShockwaveEntity>> RAGED_SHOCKWAVE =
             ENTITY_TYPES.register("raged_shockwave",
                     () -> EntityType.Builder.<RagedShockwaveEntity>of(RagedShockwaveEntity::new, MobCategory.MISC)
-                            .sized(1.0F, 1.0F).build("raged_shockwave"));
+                            .sized(0.5F, 0.5F).clientTrackingRange(6).updateInterval(10).build("raged_shockwave"));
 
     // ModEntityTypes.java에 추가
     public static final RegistryObject<EntityType<SwordGhoulEntity>> SWORD_GHOUL =

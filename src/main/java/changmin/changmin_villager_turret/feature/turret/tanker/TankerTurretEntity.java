@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.feature.turret.tanker;
 
+import changmin.changmin_villager_turret.effects.ModParticles;
 import changmin.changmin_villager_turret.api.ModSounds;
 import changmin.changmin_villager_turret.feature.animation.UnitAnimationSet;
 import changmin.changmin_villager_turret.feature.animation.UnitAction;
@@ -13,7 +14,6 @@ import changmin.changmin_villager_turret.config.TurretConfig;
 
 import changmin.changmin_villager_turret.ally.IAlly;
 import changmin.changmin_villager_turret.zombieTribe.IZombieTribe;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextComponent;
@@ -135,8 +135,8 @@ public class TankerTurretEntity extends AbstractTurretEntity {
 
                 // 가시 반사 비주얼 파티클 및 쇳소리 사운드 가미
                 if (this.level instanceof ServerLevel serverLevel) {
-                    serverLevel.sendParticles(ParticleTypes.CRIT, attacker.getX(), attacker.getY(0.5D), attacker.getZ(), 8, 0.1D, 0.1D, 0.1D, 0.15D);
-                    serverLevel.sendParticles(ParticleTypes.SWEEP_ATTACK, attacker.getX(), attacker.getY(0.5D), attacker.getZ(), 1, 0.0D, 0.0D, 0.0D, 0.0D);
+                    serverLevel.sendParticles(ModParticles.THORN_SPARK.get(), attacker.getX(), attacker.getY(0.6D), attacker.getZ(), 3, 0.3D, 0.3D, 0.3D, 0.02D);
+                    serverLevel.sendParticles(ModParticles.THORN_SLASH.get(), attacker.getX(), attacker.getY(0.5D), attacker.getZ(), 1, 0.0D, 0.0D, 0.0D, 0.0D);
                 }
                 this.playSound(ModSounds.TURRET_TANKER_THORNS.get(), 0.8F, 1.0F);
             }
@@ -211,11 +211,16 @@ public class TankerTurretEntity extends AbstractTurretEntity {
 
                     // 주황빛 마그마/불꽃 파동 충격파 링 연출
                     if (this.level instanceof ServerLevel serverLevel) {
+                        // 도발에 걸리는 순간의 화남 표시. 도발이 이어지는 동안의 표시는 TauntWard가 그립니다.
+                        for (Mob enemy : serverLevel.getEntitiesOfClass(Mob.class, this.getBoundingBox().inflate(10.0D))) {
+                            if (!IZombieTribe.isZombieTribe(enemy)) continue;
+                            serverLevel.sendParticles(ModParticles.TAUNT_MARK.get(), enemy.getX(), enemy.getY() + enemy.getBbHeight() + 0.45D, enemy.getZ(), 1, 0.0D, 0.0D, 0.0D, 0.0D);
+                        }
                         for (int i = 0; i < 360; i += 15) {
                             double rad = Math.toRadians(i);
                             double px = this.getX() + Math.cos(rad) * 1.5D;
                             double pz = this.getZ() + Math.sin(rad) * 1.5D;
-                            serverLevel.sendParticles(ParticleTypes.FLAME, px, this.getY() + 0.2D, pz, 1, 0.0D, 0.05D, 0.0D, 0.02D);
+                            serverLevel.sendParticles(ModParticles.FLAME.get(), px, this.getY() + 0.35D, pz, 0, Math.cos(rad) * 0.12D, 0.01D, Math.sin(rad) * 0.12D, 1.0D);
                         }
                     }
                 }

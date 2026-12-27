@@ -10,25 +10,32 @@ import software.bernie.geckolib3.core.processor.IBone;
 import software.bernie.geckolib3.model.AnimatedGeoModel;
 import software.bernie.geckolib3.model.provider.data.EntityModelData;
 
+import java.util.function.Function;
+
 /** 파일 이름 하나로 geo·animations·textures를 찾는 모델. head 뼈가 있으면 바라보는 쪽으로 고개를 돌립니다. */
 public class UnitGeoModel<T extends LivingEntity & AnimatedUnit> extends AnimatedGeoModel<T> {
 
     private static final float MAX_YAW = 70.0F;
     private static final float MAX_PITCH = 35.0F;
 
-    private final ResourceLocation geo;
-    private final ResourceLocation animation;
-    private final ResourceLocation texture;
+    private final Function<T, String> name;
 
     public UnitGeoModel(String name) {
-        this.geo = new ResourceLocation(changmin_villager_turret.MODID, "geo/" + name + ".geo.json");
-        this.animation = new ResourceLocation(changmin_villager_turret.MODID, "animations/" + name + ".animation.json");
-        this.texture = new ResourceLocation(changmin_villager_turret.MODID, "textures/entity/" + name + ".png");
+        this(entity -> name);
     }
 
-    @Override public ResourceLocation getModelLocation(T entity) { return this.geo; }
-    @Override public ResourceLocation getAnimationFileLocation(T entity) { return this.animation; }
-    @Override public ResourceLocation getTextureLocation(T entity) { return this.texture; }
+    /** 한 몹이 여러 모습 가운데 하나를 고를 때 */
+    public UnitGeoModel(Function<T, String> name) {
+        this.name = name;
+    }
+
+    private ResourceLocation file(T entity, String folder, String suffix) {
+        return new ResourceLocation(changmin_villager_turret.MODID, folder + this.name.apply(entity) + suffix);
+    }
+
+    @Override public ResourceLocation getModelLocation(T entity) { return file(entity, "geo/", ".geo.json"); }
+    @Override public ResourceLocation getAnimationFileLocation(T entity) { return file(entity, "animations/", ".animation.json"); }
+    @Override public ResourceLocation getTextureLocation(T entity) { return file(entity, "textures/entity/", ".png"); }
 
     @Override
     @SuppressWarnings({"rawtypes", "unchecked"})
