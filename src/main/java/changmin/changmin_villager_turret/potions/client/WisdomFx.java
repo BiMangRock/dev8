@@ -29,7 +29,7 @@ final class WisdomFx extends PotionFx {
     }
 
     private float bookY() {
-        return 82.0F + ABOVE_NAME + this.lift + Mth.sin(this.time * 1.5F) * 1.3F;
+        return 82.0F + this.rise + Mth.sin(this.time * 1.5F) * 1.3F;
     }
 
     /** 구슬 하나를 이 자리에서 책으로 날려 보냅니다. */

@@ -57,7 +57,7 @@ final class RegenFx extends PotionFx {
         float join = ease(0.1F, 0.62F, e);
         float split = Math.max(Math.max(1.0F - join, this.crack * 0.16F), leaving(0.25F, 0.8F, q));
         this.heart.grow(pop(0.0F, 0.3F, e) * (1.0F - leaving(0.45F, 0.95F, q)) * (1.0F + throb));
-        this.heart.move(wide(3.0F) * this.jolt, 92.0F + ABOVE_NAME + this.lift + Mth.sin(this.time * 1.3F) * 1.4F - (q >= 0.0F ? q * q * 24.0F : 0.0F), 0.0F);
+        this.heart.move(wide(3.0F) * this.jolt, 92.0F + this.rise + Mth.sin(this.time * 1.3F) * 1.4F - (q >= 0.0F ? q * q * 24.0F : 0.0F), 0.0F);
         this.heart.turnY = Mth.sin(this.time * 0.7F) * 0.42F + (1.0F - join) * 5.0F;
         for (int i = 0; i < 4; i++) {
             this.pieces[i].move(AWAY[i][0] * split * 15.0F, AWAY[i][1] * split * 12.0F, 0.0F);
@@ -79,7 +79,7 @@ final class RegenFx extends PotionFx {
                 continue;
             }
             float r = 24.0F * Mth.sin(Mth.PI * Math.min(1.0F, k * 1.08F)) + 3.0F, a = this.dropAngle[i] + k * 3.4F;
-            this.drops[i].move(Mth.cos(a) * r, Mth.lerp(k * k * 0.5F + k * 0.5F, 84.0F + ABOVE_NAME + this.lift, 32.0F), Mth.sin(a) * r);
+            this.drops[i].move(Mth.cos(a) * r, Mth.lerp(k * k * 0.5F + k * 0.5F, 84.0F + this.rise, 32.0F), Mth.sin(a) * r);
             this.drops[i].turnY = a * 1.4F;
             this.drops[i].grow(1.05F * Math.min(1.0F, Math.min(k * 7.0F, (1.0F - k) * 5.0F)));
         }
@@ -94,7 +94,7 @@ final class RegenFx extends PotionFx {
         this.fill = Math.min(this.fill, 0.3F);
         this.crack = this.jolt = 1.0F;
         for (int i = 0; i < 12; i++) {
-            this.sparks.add(wide(18.0F), 90.0F + ABOVE_NAME + this.lift + wide(12.0F), wide(10.0F), any(0xE8628A, 0xC8466F, 0xF58FAE), between(2.0F, 4.4F), between(0.5F, 0.8F))
+            this.sparks.add(wide(18.0F), 90.0F + this.rise + wide(12.0F), wide(10.0F), any(0xE8628A, 0xC8466F, 0xF58FAE), between(2.0F, 4.4F), between(0.5F, 0.8F))
                     .speed(wide(60.0F), between(10.0F, 50.0F), wide(60.0F)).fall(150.0F);
         }
     }

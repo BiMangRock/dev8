@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.client.geo;
 
+import changmin.changmin_villager_turret.api.TurretLook;
 import changmin.changmin_villager_turret.changmin_villager_turret;
 import changmin.changmin_villager_turret.feature.animation.AnimatedUnit;
 import net.minecraft.resources.ResourceLocation;
@@ -12,7 +13,10 @@ import software.bernie.geckolib3.model.provider.data.EntityModelData;
 
 import java.util.function.Function;
 
-/** 파일 이름 하나로 geo·animations·textures를 찾는 모델. head 뼈가 있으면 바라보는 쪽으로 고개를 돌립니다. */
+/**
+ * 파일 이름 하나로 geo·animations·textures를 찾는 모델. head 뼈가 있으면 바라보는 쪽으로 고개를 돌립니다.
+ * 터렛은 레벨 단계에 따라 geo/이름_2 ~ 이름_4를 씁니다. 텍스처와 동작은 네 단계가 함께 씁니다.
+ */
 public class UnitGeoModel<T extends LivingEntity & AnimatedUnit> extends AnimatedGeoModel<T> {
 
     private static final float MAX_YAW = 70.0F;
@@ -33,7 +37,10 @@ public class UnitGeoModel<T extends LivingEntity & AnimatedUnit> extends Animate
         return new ResourceLocation(changmin_villager_turret.MODID, folder + this.name.apply(entity) + suffix);
     }
 
-    @Override public ResourceLocation getModelLocation(T entity) { return file(entity, "geo/", ".geo.json"); }
+    @Override public ResourceLocation getModelLocation(T entity) {
+        int stage = TurretLook.stage(entity);
+        return file(entity, "geo/", stage == 1 ? ".geo.json" : "_" + stage + ".geo.json");
+    }
     @Override public ResourceLocation getAnimationFileLocation(T entity) { return file(entity, "animations/", ".animation.json"); }
     @Override public ResourceLocation getTextureLocation(T entity) { return file(entity, "textures/entity/", ".png"); }
 
@@ -41,6 +48,7 @@ public class UnitGeoModel<T extends LivingEntity & AnimatedUnit> extends Animate
     @SuppressWarnings({"rawtypes", "unchecked"})
     public void setCustomAnimations(T entity, int instanceId, AnimationEvent event) {
         super.setCustomAnimations(entity, instanceId, event);
+        StageScales.apply(this.name.apply(entity), entity, this.getAnimationProcessor());
         if (entity.isDeadOrDying()) return;
         IBone head = this.getAnimationProcessor().getBone("head");
         if (head == null) return;

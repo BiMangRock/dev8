@@ -37,20 +37,18 @@ public final class DrinkPose {
     /** 팔꿈치를 바깥으로 벌리는 각도(라디안) */
     private static final float ELBOW = 0.45F;
 
-    /** 터렛마다 다른 몸. 머리가 돌아가는 높이와 레벨에 따른 배율 */
-    record Body(float headY, float scale) {
-        float lift() {
-            return this.headY - DRAWN_HEAD;
-        }
-    }
-
-    private static final Map<LivingEntity, Body> BODIES = new WeakHashMap<>();
-    private static final Body DRAWN = new Body(DRAWN_HEAD, 1.0F);
+    /** 터렛마다 다른, 머리가 돌아가는 높이 */
+    private static final Map<LivingEntity, Float> HEADS = new WeakHashMap<>();
 
     private DrinkPose() {}
 
-    static Body body(LivingEntity turret) {
-        return BODIES.getOrDefault(turret, DRAWN);
+    static float headY(LivingEntity turret) {
+        return HEADS.getOrDefault(turret, DRAWN_HEAD);
+    }
+
+    /** 도안을 그린 주민 터렛보다 머리가 얼마나 높은지 */
+    static float lift(LivingEntity turret) {
+        return headY(turret) - DRAWN_HEAD;
     }
 
     /** 병을 드는 손. 무기를 들지 않은 쪽이고, 양손에 다 들었으면 방패가 아닌 쪽입니다. 오른손이 1 */
@@ -104,9 +102,9 @@ public final class DrinkPose {
     public static void apply(LivingEntity turret, AnimationProcessor<?> bones, float partialTick) {
         TurretPotions.Dose dose = TurretPotions.dose(turret);
         if (dose == null) return;
-        IBone head = bones.getBone("head"), root = bones.getBone("root");
+        IBone head = bones.getBone("head");
         if (head == null) return;
-        BODIES.put(turret, new Body(head.getPivotY(), root == null ? 1.0F : root.getScaleX()));
+        HEADS.put(turret, head.getPivotY());
 
         float t = time(turret, partialTick);
         if (t < 0.0F) return;

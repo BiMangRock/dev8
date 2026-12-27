@@ -1,6 +1,8 @@
 package changmin.changmin_villager_turret.potions.client;
 
+import changmin.changmin_villager_turret.api.TurretLook;
 import changmin.changmin_villager_turret.changmin_villager_turret;
+import changmin.changmin_villager_turret.client.geo.UnitGeoRenderer;
 import changmin.changmin_villager_turret.feature.turret.common.AbstractTurretEntity;
 import changmin.changmin_villager_turret.potions.PotionKind;
 import changmin.changmin_villager_turret.potions.TurretPotions;
@@ -46,6 +48,10 @@ public final class PotionScenes {
     private static final int MOST_FACES = 25000;
     /** 모든 효과는 이 시간 안에 다 사라집니다. */
     private static final float LEAVE_SECONDS = 1.7F;
+    /** 머리와 이름표 맨 윗줄 사이(블록) */
+    private static final float NAME_TAG = 1.3F;
+    private static final float HALF_HEART = 16.0F;
+    private static final float DRAWN_HEART = 92.0F;
     private static final double SHOT_WAIT_SECONDS = 1.0D;
 
     private static final List<Scene> SCENES = new ArrayList<>();
@@ -103,7 +109,7 @@ public final class PotionScenes {
         for (Scene scene : SCENES) {
             double now = level.getGameTime() / 20.0D;
             if (scene.turret.getId() != cue.entityId() || now >= scene.leftAt) continue;
-            float k = UNITS / DrinkPose.body(scene.turret).scale();
+            float k = UNITS / TurretLook.scale(scene.turret);
             switch (cue.type()) {
                 case SHOT -> {
                     scene.fx.shot();
@@ -142,7 +148,7 @@ public final class PotionScenes {
             if (faces > MOST_FACES || scene.turret.isInvisible() || scene.turret.distanceToSqr(camera) > VIEW * VIEW) continue;
             Vec3 at = scene.turret.getPosition(partialTick).subtract(camera);
             int light = LevelRenderer.getLightColor(mc.level, new BlockPos(scene.turret.getEyePosition()));
-            float size = DrinkPose.body(scene.turret).scale() / UNITS;
+            float size = TurretLook.scale(scene.turret) / UNITS;
             stack.pushPose();
             stack.translate(at.x, at.y, at.z);
             stack.scale(size, size, size);
@@ -179,7 +185,8 @@ public final class PotionScenes {
         scene.last = now;
         PotionFx fx = scene.fx;
         LivingEntity turret = scene.turret;
-        fx.lift = DrinkPose.body(turret).lift();
+        fx.lift = DrinkPose.lift(turret);
+        fx.rise = rise(turret);
         fx.back.turnY = Mth.PI - Mth.rotLerp(partialTick, turret.yBodyRotO, turret.yBodyRot) * Mth.DEG_TO_RAD;
         fx.sparks.step(dt);
         float e = scene.age(now), q = now >= scene.leftAt ? (float) (now - scene.leftAt) : -1.0F;
@@ -199,12 +206,19 @@ public final class PotionScenes {
         if (dt > 0.0F) scene.flights.removeIf(flight -> !follow(flight, scene, level, now, partialTick, dt));
     }
 
+    /** 도안의 심장(가운데 92칸)이 이름표 바로 위에 오도록 올리는 높이 */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static float rise(LivingEntity turret) {
+        if (!(Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(turret) instanceof UnitGeoRenderer renderer)) return 0.0F;
+        return (renderer.modelHeight(turret) + NAME_TAG) * UNITS / TurretLook.scale(turret) + HALF_HEART - DRAWN_HEART;
+    }
+
     /** @return 계속 뒤쫓을지 */
     private static boolean follow(Flight flight, Scene scene, ClientLevel level, double now, float partialTick, float dt) {
         Entity shot = level.getEntity(flight.id);
         // 알림이 투사체보다 먼저 올 수 있습니다
         if (shot == null) return flight.last == null && now - flight.since < SHOT_WAIT_SECONDS;
-        float k = UNITS / DrinkPose.body(scene.turret).scale();
+        float k = UNITS / TurretLook.scale(scene.turret);
         Vec3 at = shot.getPosition(partialTick).add(0.0D, shot.getBbHeight() * 0.5D, 0.0D);
         Vec3 from = flight.last == null ? at : flight.last;
         flight.last = at;
@@ -222,7 +236,7 @@ public final class PotionScenes {
         boolean cork = PotionFx.passed(DrinkPose.CORK, t, dt), gone = PotionFx.passed(DrinkPose.GONE, t, dt);
         if (!cork && !gone) return;
         int side = DrinkPose.side(turret);
-        Vec3 grip = DrinkPose.grip(t, side, DrinkPose.body(turret).headY(), 8.0F).at();
+        Vec3 grip = DrinkPose.grip(t, side, DrinkPose.headY(turret), 8.0F).at();
         Vector3f p = fx.back.spot((float) grip.x, (float) grip.y + (cork ? 6.0F : 0.0F), (float) grip.z);
         for (int i = 0; i < (cork ? 4 : 9); i++) {
             int color = cork ? 0x17A550 : i % 3 == 0 ? 0xF7C93C : liquid(kind);

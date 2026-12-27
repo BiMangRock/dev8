@@ -24,8 +24,8 @@ abstract class PotionFx {
 
     /** 도안을 그린 주민 터렛보다 머리가 얼마나 높은지 */
     float lift;
-    /** 머리 위에 띄우는 것이 이름표를 가리지 않도록 더 올리는 높이 */
-    static final float ABOVE_NAME = 33.0F;
+    /** 머리 위에 띄우는 것이 모자와 이름표를 가리지 않도록 도안보다 더 올리는 높이 */
+    float rise;
     /** 싸우는 중인지 */
     boolean fighting;
     /** 다음 레벨까지 찬 정도 (0~1) */
