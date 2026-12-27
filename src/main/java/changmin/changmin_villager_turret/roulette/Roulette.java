@@ -149,7 +149,9 @@ public final class Roulette {
         for (Iterator<Map.Entry<UUID, Show>> it = SHOWS.entrySet().iterator(); it.hasNext(); ) {
             Map.Entry<UUID, Show> entry = it.next();
             if (entry.getValue().level != level) continue;
-            entry.getValue().tick();
+            Entity villager = level.getEntity(entry.getKey());
+            if (villager == null || !villager.isAlive()) entry.getValue().end();
+            else entry.getValue().tick();
             if (!entry.getValue().isOver()) continue;
             HELD.remove(entry.getKey());
             it.remove();

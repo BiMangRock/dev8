@@ -111,7 +111,7 @@ public class RouletteProp extends ClipEntity {
     @Override
     protected void defineSynchedData() {
         super.defineSynchedData();
-        this.entityData.define(MODEL, "devil_poof");
+        this.entityData.define(MODEL, "");
         this.entityData.define(SIZE, 1.0F);
         this.entityData.define(ROLE, 0);
         this.entityData.define(LABEL, TextComponent.EMPTY);

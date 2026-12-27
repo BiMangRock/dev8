@@ -28,7 +28,7 @@ import java.util.WeakHashMap;
 /** 싸움터에 벌어지는 일: 늪, 불덩이 비, 구경하는 악마, 항아리, 에메랄드를 줍는 작은 악마 */
 final class Field {
 
-    private static final int JAR_HEALTH = 30;
+    private static final int JAR_HEALTH = 60;
     private static final double SWAMP_RADIUS = 2.6D;
     private static final double SWAMP_SECONDS = 5.8D;
     private static final double WARN_SECONDS = 1.5D;

@@ -9,6 +9,7 @@ import changmin.changmin_villager_turret.roulette.scene.StampMove;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Vector3f;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.LightTexture;
@@ -33,8 +34,12 @@ import java.util.List;
  * 룰렛 장면의 물건들. 바퀴의 칸과 카드의 그림은 모델에 굽지 않았으므로 뼈의 자리에 맞춰 얹습니다.
  * 숫자의 단위는 모델과 같은 16칸 = 1블록입니다.
  */
-class PropRenderer extends FlyingGeoRenderer<RouletteProp> {
+public class PropRenderer extends FlyingGeoRenderer<RouletteProp> {
 
+    private static long sceneSeen;
+
+    /** 밤에도 카드와 글씨가 읽히도록 스스로 내는 빛 */
+    private static final int MIN_LIGHT = 12;
     private static final int CELLS = 12;
     private static final float CELL_RADIUS = 13.7F;
     private static final float CELL_DEPTH = 2.05F;
@@ -59,7 +64,10 @@ class PropRenderer extends FlyingGeoRenderer<RouletteProp> {
     @Override public float getHeightScale(RouletteProp prop) { return this.getWidthScale(prop); }
 
     @Override
-    public void render(RouletteProp prop, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
+    public void render(RouletteProp prop, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int worldLight) {
+        // 막 나타나 아직 무엇인지 전해지지 않은 순간
+        if (prop.model().isEmpty()) return;
+        int light = LightTexture.pack(Math.max(MIN_LIGHT, LightTexture.block(worldLight)), LightTexture.sky(worldLight));
         Role role = prop.role();
         pose.pushPose();
         if (role == Role.GIFT && !prop.item().isEmpty()) {
@@ -81,6 +89,7 @@ class PropRenderer extends FlyingGeoRenderer<RouletteProp> {
             }
         }
         pose.popPose();
+        if (role == Role.COFFER || role == Role.WHEEL) sceneSeen = Util.getMillis();
         if (role == Role.WHEEL) this.pour(prop, partialTick, pose, buffers);
         if (!prop.label().getString().isEmpty() && prop.size(partialTick) > 0.5F) this.label(prop, partialTick, pose, buffers);
     }
@@ -278,12 +287,17 @@ class PropRenderer extends FlyingGeoRenderer<RouletteProp> {
         FxModels.draw(Fx.byId(prop.extra().getInt("Fx")), pose, buffers, LightTexture.FULL_BRIGHT);
     }
 
+    /** 룰렛이나 악마의 궤짝을 보고 있는지. 카드와 보상을 가리지 않도록 위쪽 판이 비켜 줍니다. */
+    public static boolean isSceneSeen() {
+        return Util.getMillis() - sceneSeen < 300L;
+    }
+
     // ── 이름표 ──
 
     private void label(RouletteProp prop, float partialTick, PoseStack pose, MultiBufferSource buffers) {
         Font font = Minecraft.getInstance().font;
         double up = switch (prop.role()) {
-            case DEVIL -> 2.05D;
+            case DEVIL -> 1.95D;
             case STAMP -> 1.25D;
             case COFFER -> 1.75D;
             case GIFT -> -0.12D;
@@ -292,7 +306,7 @@ class PropRenderer extends FlyingGeoRenderer<RouletteProp> {
         pose.pushPose();
         pose.translate(0.0D, up, 0.0D);
         pose.mulPose(this.entityRenderDispatcher.cameraOrientation());
-        float scale = prop.role() == Role.GIFT ? 0.0125F : 0.018F;
+        float scale = prop.role() == Role.GIFT ? 0.0165F : 0.018F;
         if (prop.role() == Role.GIFT) pose.translate(0.0D, 0.0D, 0.25D);
         pose.scale(-scale, -scale, scale);
         String[] lines = prop.label().getString().split("\n");

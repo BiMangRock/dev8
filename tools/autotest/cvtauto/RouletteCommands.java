@@ -50,10 +50,12 @@ public class RouletteCommands {
         switch (a[0]) {
             case "deal" -> Roulette.start(villager(level), deal(a), player);
             case "force" -> System.out.println("SHOT force " + Roulette.show(villager(level)).force(player, deal(a)));
-            case "summon" -> System.out.println("SHOT summon " + Roulette.summon(villager(level)));
+            case "special" -> { Deal deal = new Roller(new Random(7), a[1].equals("hard"), Battlefield.scan(villager(level), player)).special(Fx.valueOf(a[3].toUpperCase(Locale.ROOT)), Integer.parseInt(a[2])); System.out.println("SHOT special " + deal + " " + Roulette.show(villager(level)).force(player, deal)); }
+            case "summon" -> { System.out.println("SHOT before " + Live.in(level).size() + " lives, show " + Roulette.show(villager(level)) + ", player " + player.isAlive() + " " + player.position() + " villager " + villager(level).position()); System.out.println("SHOT summon " + Roulette.summon(villager(level))); }
             case "sign" -> { for (var x : level.getAllEntities()) if (x instanceof RouletteProp p && p.role() == RouletteProp.Role.DEVIL) Roulette.sign(player, new changmin.changmin_villager_turret.roulette.net.SignContract(p.getId(), a[1].equals("hard"), Integer.parseInt(a[2]))); }
             case "best" -> Records.get(level).setBest(player.getUUID(), a[1].equals("hard"), Integer.parseInt(a[2]));
             case "click" -> { for (var x : com.google.common.collect.Lists.newArrayList(level.getAllEntities())) if (x instanceof RouletteProp p && p.role().name().equals(a[1]) && (a.length < 3 || p.model().contains(a[2]))) { p.interact(player, net.minecraft.world.InteractionHand.MAIN_HAND); break; } }
+            case "gifts" -> gifts(level, player);
             case "off" -> RouletteConfig.ENABLED.set(false);
             case "on" -> RouletteConfig.ENABLED.set(true);
             case "skip" -> villager(level).skipPhase();
@@ -77,6 +79,38 @@ public class RouletteCommands {
             default -> throw new IllegalArgumentException(a[0]);
         }
     }
+
+    /** 보상 48가지를 하나씩 꺼내 받고, 가진 것이 어떻게 바뀌는지 적습니다. */
+    static void gifts(ServerLevel level, ServerPlayer player) throws Exception {
+        var take = Class.forName("changmin.changmin_villager_turret.roulette.reward.Payday").getDeclaredMethod("take", ServerPlayer.class); take.setAccessible(true);
+        var type = Class.forName("changmin.changmin_villager_turret.roulette.reward.Gift");
+        var make = type.getDeclaredConstructors()[0]; make.setAccessible(true);
+        var save = type.getDeclaredMethod("save", List.class); save.setAccessible(true);
+        for (Fx fx : Fx.values()) {
+            if (!fx.isReward(true)) continue;
+            for (double amount : new double[]{1.0D, 3.0D}) {
+                try {
+                    player.getInventory().clearContent(); player.setExperienceLevels(0); player.setExperiencePoints(0); player.totalExperience = 0;
+                    var sword = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_SWORD); sword.enchant(net.minecraft.world.item.enchantment.Enchantments.SHARPNESS, 3); sword.setDamageValue(900);
+                    player.getInventory().add(sword);
+                    player.getInventory().add(net.minecraft.world.item.EnchantedBookItem.createForEnchantment(new net.minecraft.world.item.enchantment.EnchantmentInstance(net.minecraft.world.item.enchantment.Enchantments.POWER_ARROWS, 2)));
+                    player.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD, 50));
+                    player.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ROTTEN_FLESH, 64));
+                    player.getInventory().add(new net.minecraft.world.item.ItemStack(changmin.changmin_villager_turret.rewards.RewardsModule.UNIVERSAL_TOKEN_LOW.get(), 40));
+                    var tag = new net.minecraft.nbt.CompoundTag();
+                    tag.put("Gifts", (net.minecraft.nbt.Tag) save.invoke(null, List.of(make.newInstance(fx, fx.onlyGrade() == 0 ? 2 : fx.onlyGrade(), amount, 20))));
+                    Records.get(level).owe(player.getUUID(), tag);
+                    take.invoke(null, player);
+                    List<String> inv = new ArrayList<>();
+                    for (var s : player.getInventory().items) if (!s.isEmpty()) inv.add(s.getItem().getRegistryName().getPath() + (s.getCount() > 1 ? "*" + s.getCount() : "") + (s.isDamaged() ? "!" + s.getDamageValue() : "") + (s.isEnchanted() || s.is(net.minecraft.world.item.Items.ENCHANTED_BOOK) ? net.minecraft.world.item.enchantment.EnchantmentHelper.getEnchantments(s).entrySet().stream().map(x -> x.getKey().getRegistryName().getPath() + x.getValue()).toList() : ""));
+                    System.out.println("GIFT " + fx + " x" + amount + " " + inv + " xp " + player.totalExperience);
+                } catch (Exception x) { System.out.println("GIFT FAIL " + fx + " " + x + " " + x.getCause()); if (x.getCause() != null) x.getCause().printStackTrace(); }
+            }
+        }
+        System.out.println("GIFT world " + Lists(level));
+    }
+
+    static Map<String, Integer> Lists(ServerLevel level) { Map<String, Integer> n = new TreeMap<>(); for (var x : level.getAllEntities()) n.merge(x.getType().getRegistryName().getPath(), 1, Integer::sum); return n; }
 
     static double d(String s) { return Double.parseDouble(s); }
 }

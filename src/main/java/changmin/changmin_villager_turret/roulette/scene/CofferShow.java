@@ -31,8 +31,8 @@ public final class CofferShow extends Stage {
     public record Shown(@Nullable String model, ItemStack item, Component label) {}
 
     private static final int IN_ROW = 4;
-    private static final double STEP = 34.0D;
-    private static final double LOW = 66.0D;
+    private static final double STEP = 42.0D;
+    private static final double LOW = 74.0D;
     private static final double HIGH = 100.0D;
 
     private final ServerPlayer owner;
@@ -90,7 +90,7 @@ public final class CofferShow extends Stage {
         Vec3 to = this.pos(((inRow - 1) / 2.0D - index % IN_ROW) * STEP, rows > 1 && row == 0 ? HIGH : LOW, 0);
         RouletteProp prop = this.put(Role.GIFT, gift.model == null ? "candy" : gift.model, "idle", null, from, 0.0D, 0.1D).item(gift.item);
         prop.join();
-        prop.glide(to, 0.85F, 0.7D, 0.35D);
+        prop.glide(to, rows > 1 ? 0.7F : 0.85F, 0.7D, 0.35D);
         this.gifts.add(prop);
         this.sound(SoundEvents.NOTE_BLOCK_CHIME, from, 0.8F, 0.8F + 0.09F * index);
         this.at(0.7D, () -> {

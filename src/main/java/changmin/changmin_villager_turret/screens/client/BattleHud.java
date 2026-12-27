@@ -3,6 +3,7 @@ package changmin.changmin_villager_turret.screens.client;
 import changmin.changmin_villager_turret.api.WaveMutation;
 import changmin.changmin_villager_turret.roulette.Fx;
 import changmin.changmin_villager_turret.roulette.Live;
+import changmin.changmin_villager_turret.roulette.client.PropRenderer;
 import changmin.changmin_villager_turret.screens.ScreensClientConfig;
 import changmin.changmin_villager_turret.screens.net.HudState;
 import com.mojang.blaze3d.platform.Window;
@@ -160,8 +161,10 @@ public final class BattleHud {
     private void full() {
         boolean combat = state.combat();
         boolean late = combat && !isBoardHidden() && this.ticksLeft <= LATE_TICKS;
-        if (combat) zombieCount();
-        else restPanel();
+        if (!PropRenderer.isSceneSeen()) {
+            if (combat) zombieCount();
+            else restPanel();
+        }
         frame();
 
         if (combat) {

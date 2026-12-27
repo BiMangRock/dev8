@@ -313,7 +313,7 @@ public final class Show extends Stage {
         this.say(tr("red"));
         this.snap();
         this.at(0.6D, () -> this.turn(CELLS - 1, false, 3.0D, () -> {
-            this.specialCard = this.card(new Pick(special, 0), true, false, this.pos(0, HUB + 14, 4), 1.15D);
+            this.specialCard = this.card(new Pick(special, 0), true, false, this.pos(0, HUB, 4), 1.15D);
             this.burst(this.pos(0, HUB + 30, 6), 26, 0.7D);
             this.say(tr("special", special.title(), special.text(0)).withStyle(ChatFormatting.LIGHT_PURPLE));
             boolean shy = special == Fx.BLANK || special == Fx.DEVIL_MISTAKE;
@@ -390,7 +390,7 @@ public final class Show extends Stage {
         int[] cells = good ? this.goodCells : this.badCells;
         for (int k = 0; k < cells.length; k++) if (cells[k] == pick.fx().ordinal()) cell = k;
         this.turn(cell, good, i == 0 ? 2.6D : 1.5D, () -> {
-            RouletteProp card = this.card(pick, good, true, this.pos(0, HUB + 14, 4), 1.05D);
+            RouletteProp card = this.card(pick, good, true, this.pos(0, HUB, 4), 1.05D);
             (good ? this.goodCards : this.badCards).add(card);
             this.burst(this.pos(0, HUB + 30, 6), 14, 0.6D);
             this.say(this.deal.hidden() ? tr("hidden") : this.line(pick));
@@ -518,6 +518,7 @@ public final class Show extends Stage {
 
     /** 채팅에 걸린 것을 모두 적어 줍니다. 짧게 끝난 뒤에도 다시 볼 수 있습니다. */
     private void tellAll() {
+        if (this.deal.special() == Fx.BLANK) return;
         List<MutableComponent> lines = new ArrayList<>();
         lines.add(tr("signed", this.signer.getDisplayName(), tr(this.deal.hard() ? "hard" : "easy"), this.deal.stamps()).withStyle(ChatFormatting.GOLD));
         if (this.deal.hidden()) {
