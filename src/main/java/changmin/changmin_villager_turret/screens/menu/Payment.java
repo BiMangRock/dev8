@@ -38,6 +38,34 @@ public final class Payment {
         return true;
     }
 
+    /**
+     * 재료를 내고 받은 물건이 모두 가방에 들어가는 가장 많은 횟수 (limit까지). 재료를 다 내서 비는 칸도 셉니다.
+     * 가진 재료가 limit번만큼 있다고 보고 셉니다.
+     */
+    public static int fitting(Player player, List<ItemStack> cost, ItemStack result, int limit) {
+        for (int times = limit; times > 0; times--) if (fits(player, cost, result, times)) return times;
+        return 0;
+    }
+
+    private static boolean fits(Player player, List<ItemStack> cost, ItemStack result, int times) {
+        boolean free = player.getAbilities().instabuild;
+        int[] owed = cost.stream().mapToInt(stack -> free ? 0 : stack.getCount() * times).toArray();
+        long left = (long) result.getCount() * times;
+        for (ItemStack stack : player.getInventory().items) {
+            int count = stack.getCount();
+            for (int i = 0; i < owed.length; i++) {
+                if (!stack.is(cost.get(i).getItem())) continue;
+                int paid = Math.min(count, owed[i]);
+                owed[i] -= paid;
+                count -= paid;
+            }
+            if (count == 0) left -= result.getMaxStackSize();
+            else if (ItemStack.isSameItemSameTags(stack, result)) left -= Math.max(0, stack.getMaxStackSize() - count);
+            if (left <= 0) return true;
+        }
+        return false;
+    }
+
     /** 거래에 드는 재료 (한 가지 또는 두 가지) */
     public static List<ItemStack> costOf(MerchantOffer offer) {
         List<ItemStack> cost = new ArrayList<>();

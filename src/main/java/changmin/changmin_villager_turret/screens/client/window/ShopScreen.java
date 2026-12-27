@@ -2,6 +2,7 @@ package changmin.changmin_villager_turret.screens.client.window;
 
 import changmin.changmin_villager_turret.api.ShotUpgrades;
 import changmin.changmin_villager_turret.registry.ModItems;
+import changmin.changmin_villager_turret.screens.menu.Payment;
 import changmin.changmin_villager_turret.screens.menu.ShopMenu;
 import changmin.changmin_villager_turret.screens.net.ScreensNetwork;
 import changmin.changmin_villager_turret.screens.net.ShopAction;
@@ -45,6 +46,21 @@ public class ShopScreen extends TurretWindow<ShopMenu> {
         }
     }
 
+    /** 한 번 눌러 몇 번을 살지 */
+    private enum Bundle {
+        ONE(1, 12), TEN(10, 16), ALL(ShopMenu.MAX_AMOUNT, 22);
+
+        private final int times;
+        private final int width;
+
+        Bundle(int times, int width) {
+            this.times = times;
+            this.width = width;
+        }
+    }
+
+    private static final int BUNDLE_X = 208;
+    private static final int BUNDLE_Y = 5;
     // 터렛
     private static final int CARD_COLUMNS = 3;
     private static final int INFO_X = 205;
@@ -89,8 +105,7 @@ public class ShopScreen extends TurretWindow<ShopMenu> {
     /** 악마의 외상 장부로 공짜로 가져갈 수 있는 수 */
     private int free;
     private Tab tab = Tab.TURRETS;
-    /** 가진 만큼 모두 바꾸기 */
-    private boolean all;
+    private Bundle bundle = Bundle.ONE;
 
     private int egg;
     private int price;
@@ -141,9 +156,10 @@ public class ShopScreen extends TurretWindow<ShopMenu> {
         int x = 8;
         for (Tab each : Tab.values()) x = tab(x, 28, each.width, tr("shop.tab." + each.key()), each == this.tab, () -> show(each));
         drawPurse();
+        if (this.tab != Tab.SHOTS && this.tab != Tab.RARE) drawBundles();
         if (this.state == null) return;
-        if (this.free > 0) tag(WindowArt.TAG, tr("shop.free", this.free), 302, 7);
-        else if (this.sale.share() > 0.0D) tag(WindowArt.TAG, tr("shop.sale", (int) (this.sale.share() * 100.0D)), 302, 7);
+        if (this.free > 0) tag(WindowArt.TAG, tr("shop.free", this.free), 100, 7);
+        else if (this.sale.share() > 0.0D) tag(WindowArt.TAG, tr("shop.sale", (int) (this.sale.share() * 100.0D)), 100, 7);
         switch (this.tab) {
             case TURRETS -> drawTurrets();
             case SHOTS -> drawShots();
@@ -165,10 +181,22 @@ public class ShopScreen extends TurretWindow<ShopMenu> {
         item(money, 268, 28);
         text(String.valueOf(have(money.getItem())), 286, 33, WHITE, BROWN_SHADOW);
         area(268, 28, 36, 16, null, name(money));
-        if (this.tab != Tab.TOKENS && this.tab != Tab.BARTER) return;
-        boolean over = area(232, 30, 34, 13, click(() -> this.all = !this.all), tr("shop.all.tip"));
-        (this.all ? WindowArt.BOX_ON : WindowArt.BOX).draw(this.pose, 233, 31);
-        text(tr("shop.all"), 246, 33, over ? GOLD : CREAM, BROWN_SHADOW);
+    }
+
+    /** 한 번에 1개, 10개, 살 수 있는 만큼 */
+    private void drawBundles() {
+        int x = BUNDLE_X;
+        for (Bundle each : Bundle.values()) {
+            boolean on = each == this.bundle;
+            boolean all = each == Bundle.ALL;
+            boolean over = area(x, BUNDLE_Y, each.width, 15, on ? null : click(() -> {
+                this.bundle = each;
+                this.amount = each.times;
+            }), all ? new String[] {tr("shop.bundle.all"), tr("shop.bundle.limit", each.times)} : new String[] {tr("shop.bundle", each.times)});
+            (on ? WindowArt.TAB_ON : over ? WindowArt.TAB_HOVER : WindowArt.TAB).stretch(this.pose, x, BUNDLE_Y, each.width, 15, 3);
+            center(all ? tr("shop.all") : String.valueOf(each.times), x, each.width, BUNDLE_Y + 4, on ? INK : CREAM, on ? NONE : PLAIN_SHADOW);
+            x += each.width;
+        }
     }
 
     private static String shopName(String key) {
@@ -185,6 +213,12 @@ public class ShopScreen extends TurretWindow<ShopMenu> {
     private int times(List<ItemStack> cost) {
         if (this.minecraft.player.getAbilities().instabuild) return ShopMenu.MAX_AMOUNT;
         return Math.max(this.free > 0 ? 1 : 0, cost.stream().mapToInt(stack -> have(stack.getItem()) / stack.getCount()).min().orElse(0));
+    }
+
+    /** 한 번 눌러 살 수 있는 가장 많은 횟수. 재료, 남은 수량, 가방 자리를 봅니다. 가방이 가득 차도 하나는 살 수 있습니다. */
+    private int limit(List<ItemStack> cost, ItemStack result, int left) {
+        int times = Math.min(Math.min(ShopMenu.MAX_AMOUNT, left), times(cost));
+        return times < 1 ? 0 : Math.max(1, Payment.fitting(this.minecraft.player, cost, result, times));
     }
 
     private String haveText(Item item) {
@@ -220,7 +254,7 @@ public class ShopScreen extends TurretWindow<ShopMenu> {
         drawPrices(egg);
 
         List<ItemStack> cost = eggCost(this.egg, this.price);
-        int limit = Math.min(deal == null ? ShopMenu.MAX_AMOUNT : deal.left(), times(cost));
+        int limit = limit(cost, deal == null ? new ItemStack(egg.egg().get()) : deal.result(), deal == null ? ShopMenu.MAX_AMOUNT : deal.left());
         this.amount = Math.max(1, Math.min(this.amount, Math.max(1, limit)));
         center("-", INFO_X, 13, QUANTITY_Y + 5, plainButton(INFO_X, QUANTITY_Y, 13, 18, this.amount > 1 ? () -> this.amount -= hasShiftDown() ? 10 : 1 : null));
         center(String.valueOf(this.amount), INFO_X + 13, 13, QUANTITY_Y + 5, INK);
@@ -229,7 +263,7 @@ public class ShopScreen extends TurretWindow<ShopMenu> {
         String key = "egg" + this.egg;
         int color = buyButton(246, QUANTITY_Y, 55, 18, enough ? () -> {
             send(Kind.EGG, this.egg, this.price, this.amount, key);
-            this.amount = 1;
+            this.amount = this.bundle.times;
             cheer(model);
         } : null);
         center(tr(flashing(key) ? "shop.bought" : enough ? "shop.buy" : "shop.short"), 246, 55, QUANTITY_Y + 5, color, BUY_SHADOW);
@@ -241,7 +275,7 @@ public class ShopScreen extends TurretWindow<ShopMenu> {
         boolean over = area(x, y, 61, 42, click(() -> {
             this.egg = index;
             this.price = 0;
-            this.amount = 1;
+            this.amount = this.bundle.times;
             resetSpin();
         }));
         (on ? WindowArt.CARD_ON : over ? WindowArt.CARD_HOVER : WindowArt.CARD).draw(this.pose, x, y);
@@ -281,7 +315,10 @@ public class ShopScreen extends TurretWindow<ShopMenu> {
             }
             if (this.price == i) rect(left, COST_Y + 19, x - left - 1, 2, 0xB98322);
             int option = i;
-            area(left, COST_Y, x - left, 20, click(() -> this.price = option), cost.stream().map(TurretWindow::name).toArray(String[]::new));
+            area(left, COST_Y, x - left, 20, click(() -> {
+                this.price = option;
+                this.amount = this.bundle.times;
+            }), cost.stream().map(TurretWindow::name).toArray(String[]::new));
         }
     }
 
@@ -309,8 +346,8 @@ public class ShopScreen extends TurretWindow<ShopMenu> {
             return;
         }
         ItemStack cost = this.sale.of(new ItemStack(tokens.grade(step), step == 0 ? ShopCatalog.LOW_FOR_MID : ShopCatalog.MID_FOR_HIGH));
-        int possible = Math.min(ShopMenu.MAX_AMOUNT, times(List.of(cost)));
-        int times = this.all ? Math.max(1, possible) : 1;
+        int possible = limit(List.of(cost), new ItemStack(tokens.grade(step + 1)), ShopMenu.MAX_AMOUNT);
+        int times = Math.max(1, Math.min(this.bundle.times, possible));
         int color = plainButton(x, y + 1, 70, 17, possible > 0 ? () -> send(Kind.TOKEN, index, 0, times, key) : null);
         if (flashing(key)) {
             center(tr("shop.traded"), x, 70, y + 6, color, PLAIN_SHADOW);
@@ -335,9 +372,9 @@ public class ShopScreen extends TurretWindow<ShopMenu> {
         ItemStack cost = this.sale.of(ShopCatalog.BARTER.get(index));
         ItemStack result = ShopCatalog.BARTER.get(index).result().get();
         String key = "barter" + index;
-        int possible = Math.min(ShopMenu.MAX_AMOUNT, times(List.of(cost)));
+        int possible = limit(List.of(cost), result, ShopMenu.MAX_AMOUNT);
         boolean enough = possible > 0;
-        int times = this.all ? Math.max(1, possible) : 1;
+        int times = Math.max(1, Math.min(this.bundle.times, possible));
         if (area(x, y, 145, 24, enough ? () -> send(Kind.BARTER, index, 0, times, key) : null) && enough) rect(x, y, 145, 24, 0xFFF6D8);
         WindowArt.SLOT.draw(this.pose, x + 3, y + 3);
         stack(cost, cost.getCount() * times, x + 4, y + 4, !enough, false);
@@ -381,25 +418,29 @@ public class ShopScreen extends TurretWindow<ShopMenu> {
 
     private void drawDeal(ShopDeal deal, int index, int x, int y) {
         boolean gone = deal.left() < 1;
-        boolean enough = enough(List.of(deal.cost()), 1);
+        int possible = limit(List.of(deal.cost()), deal.result(), Math.max(1, deal.left()));
+        boolean enough = possible > 0;
+        int times = Math.max(1, Math.min(this.bundle.times, possible));
         String key = "deal" + index;
         text(fit(dealName(deal), 104), x + 6, y + 5, INK);
         tag(WindowArt.TAG, gone ? tr("shop.sold_out") : dealTag(deal), x + 143, y + 1);
 
         item(deal.result(), x + 9, y + 23, 32);
-        int count = deal.result().getCount();
+        int count = deal.result().getCount() * times;
         if (count > 1) outlined(String.valueOf(count), x + 42 - width(String.valueOf(count)), y + 49, WHITE);
         if (gone) veil(x + 8, y + 22, 34, 34, 0x9ECDB483);
         area(x + 6, y + 20, 38, 38, null, name(deal.result()));
 
-        item(deal.cost(), x + 51, y + 20);
+        if (times > 1) stack(deal.cost(), deal.cost().getCount() * times, x + 51, y + 20, false, false);
+        else item(deal.cost(), x + 51, y + 20);
         area(x + 51, y + 20, 16, 16, null, name(deal.cost()));
-        drawDealNumbers(deal, x + 70, y + 25, enough);
+        drawDealNumbers(deal, x + 74, y + 25, enough);
 
         text(tr("shop.left", deal.left()), x + 51, y + 42, gone ? RED : SOFT);
         text(haveText(deal.cost().getItem()), x + 7, y + 63, enough || gone ? SOFT : RED);
-        int color = buyButton(x + 82, y + 55, 60, 18, enough && !gone ? () -> send(Kind.DEAL, index, 0, 1, key) : null);
-        center(tr(flashing(key) ? "shop.bought" : gone ? "shop.sold_out" : enough ? "shop.buy" : "shop.short"), x + 82, 60, y + 60, color, BUY_SHADOW);
+        int color = buyButton(x + 82, y + 55, 60, 18, enough && !gone ? () -> send(Kind.DEAL, index, 0, times, key) : null);
+        String label = flashing(key) ? tr("shop.bought") : gone ? tr("shop.sold_out") : !enough ? tr("shop.short") : times > 1 ? tr("shop.buy_many", times) : tr("shop.buy");
+        center(label, x + 82, 60, y + 60, color, BUY_SHADOW);
     }
 
     /** 원래 값에 줄을 긋고 새 값을 옆에 씁니다. */

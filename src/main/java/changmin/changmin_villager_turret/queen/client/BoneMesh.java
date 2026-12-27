@@ -21,7 +21,7 @@ import java.util.WeakHashMap;
  * 뼈 하나에 붙은 상자들을 꼭짓점 목록으로 미리 펴 둔 것.
  * 여왕과 마차는 상자가 6천 개라서, 상자마다 행렬을 새로 만드는 기본 방식보다 훨씬 가볍게 그립니다.
  */
-final class BoneMesh {
+public final class BoneMesh {
 
     /** x y z u v nx ny nz */
     private static final int STRIDE = 8;
@@ -63,7 +63,7 @@ final class BoneMesh {
         }
     }
 
-    static void clear() {
+    public static void clear() {
         MESHES.clear();
     }
 
