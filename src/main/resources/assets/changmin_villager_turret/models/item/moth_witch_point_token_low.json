@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "changmin_villager_turret:item/moth_witch_point_token_low"
+  }
+}

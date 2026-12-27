@@ -4,6 +4,10 @@ import changmin.changmin_villager_turret.allies.AlliesConfig;
 import changmin.changmin_villager_turret.allies.AlliesItems;
 import changmin.changmin_villager_turret.allies.bat.BatUpgrade;
 import changmin.changmin_villager_turret.allies.bat.GoldenBatEntity;
+import changmin.changmin_villager_turret.moth.MothConfig;
+import changmin.changmin_villager_turret.moth.MothItems;
+import changmin.changmin_villager_turret.moth.MothUpgrade;
+import changmin.changmin_villager_turret.moth.MothWitchEntity;
 import changmin.changmin_villager_turret.queen.GoldenQueenEntity;
 import changmin.changmin_villager_turret.queen.QueenConfig;
 import changmin.changmin_villager_turret.queen.QueenItems;
@@ -81,6 +85,7 @@ final class UpgradeBook {
         if (turret instanceof BeeSummonerTurretEntity) return bee();
         if (turret instanceof GoldenBatEntity) return bat();
         if (turret instanceof GoldenQueenEntity) return queen();
+        if (turret instanceof MothWitchEntity) return moth();
         return EMPTY;
     }
 
@@ -269,6 +274,24 @@ final class UpgradeBook {
                 List.of(
                         queen(QueenUpgrade.HEALTH, unit("hp", 0, 6)),
                         queen(QueenUpgrade.GUARD, unit("damage", QueenConfig.GUARD_DAMAGE.get(), 1.5D)).icon("reduction").needs(QueenConfig.GUARD_LEVEL.get()))));
+    }
+
+    private static Page moth() {
+        return new Page(MothItems.TOKEN_LOW.get(), MothItems.TOKEN_MID.get(), MothItems.TOKEN_HIGH.get(), List.of(
+                List.of(
+                        moth(MothUpgrade.DAMAGE, unit("damage", MothConfig.MOTH_DAMAGE.get(), 0.75D)),
+                        moth(MothUpgrade.COUNT, unit("count", 3, 1)).icon("bee_count"),
+                        moth(MothUpgrade.HEALTH, unit("hp", 0, 6))),
+                List.of(
+                        moth(MothUpgrade.LANTERN, unit("damage", MothConfig.LANTERN_DAMAGE.get(), MothConfig.LANTERN_DAMAGE.get() * 0.2D)).icon("taunt"),
+                        moth(MothUpgrade.POWDER, unit("sec", MothConfig.POWDER_SECONDS.get(), 0.5D)).icon("stun"),
+                        moth(MothUpgrade.COCOON, unit("hp", MothConfig.COCOON_HEALTH.get(), 10)).icon("reduction")),
+                List.of(
+                        moth(MothUpgrade.MOON, unit("damage", MothConfig.MOON_BEAM_DAMAGE.get(), MothConfig.MOON_BEAM_DAMAGE.get() * 0.2D)).icon("storm"))));
+    }
+
+    private static Entry moth(MothUpgrade upgrade, IntFunction<String> value) {
+        return levels(upgrade.id, upgrade.max, (MothWitchEntity witch) -> witch.upgrade(upgrade), value).needs(upgrade.needLevel());
     }
 
     private static Entry queen(QueenUpgrade upgrade, IntFunction<String> value) {

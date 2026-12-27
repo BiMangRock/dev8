@@ -33,10 +33,10 @@ import java.util.function.BiConsumer;
 import java.util.function.Predicate;
 
 /** 엔티티에 묶이지 않은 도안 모델 하나(탈것, 금고, 금화, 쏟아지는 금). 시간을 직접 넣어 움직입니다. */
-final class Piece implements IAnimatable {
+public final class Piece implements IAnimatable {
 
     /** 도안은 32칸 = 1블록 */
-    static final float MODEL_SCALE = 0.5F;
+    public static final float MODEL_SCALE = 0.5F;
     /** 모델마다 뼈 목록을 하나씩 두어, 모델을 바꿔 그릴 때마다 뼈를 다시 등록하지 않게 합니다. */
     private static final Map<String, Model> MODELS = new HashMap<>();
 
@@ -51,7 +51,7 @@ final class Piece implements IAnimatable {
     private boolean loop;
     private double ticks;
 
-    Piece(String name, String animation, boolean loop) {
+    public Piece(String name, String animation, boolean loop) {
         this.model = MODELS.computeIfAbsent(name, Model::new);
         this.texture = file("textures/entity/", name, ".png");
         this.animation = animation;
@@ -62,19 +62,19 @@ final class Piece implements IAnimatable {
         return new ResourceLocation(changmin_villager_turret.MODID, folder + name + suffix);
     }
 
-    void play(String animation, boolean loop) {
+    public void play(String animation, boolean loop) {
         this.animation = animation;
         this.loop = loop;
     }
 
     /** ticks까지 시간이 흐른 자세를 잡습니다. ticks는 줄어들지 않아야 합니다. */
-    void pose(double ticks) {
+    public void pose(double ticks) {
         this.ticks = ticks;
         this.model.pose(this);
     }
 
     @Nullable
-    GeoBone bone(String name) {
+    public GeoBone bone(String name) {
         return (GeoBone) this.model.getAnimationProcessor().getBone(name);
     }
 
@@ -84,12 +84,12 @@ final class Piece implements IAnimatable {
      * @param shown 그릴 뼈. 빠진 뼈는 아래에 달린 뼈까지 그리지 않습니다
      * @param seen  지나간 뼈마다 그 뼈의 자리를 알려 줍니다
      */
-    void draw(PoseStack pose, MultiBufferSource buffer, int light, Predicate<GeoBone> shown, @Nullable BiConsumer<GeoBone, PoseStack> seen) {
+    public void draw(PoseStack pose, MultiBufferSource buffer, int light, Predicate<GeoBone> shown, @Nullable BiConsumer<GeoBone, PoseStack> seen) {
         pass(pose, buffer.getBuffer(RenderType.entityCutoutNoCull(this.texture)), light, shown, seen);
     }
 
     /** 빛나는 픽셀이 있는 뼈만 덧그립니다. */
-    void drawGlow(PoseStack pose, MultiBufferSource buffer, Predicate<GeoBone> shown) {
+    public void drawGlow(PoseStack pose, MultiBufferSource buffer, Predicate<GeoBone> shown) {
         pass(pose, buffer.getBuffer(GlowRenderType.glow(GlowRenderType.maskOf(this.texture))), LightTexture.FULL_BRIGHT, shown, null);
     }
 
@@ -101,7 +101,7 @@ final class Piece implements IAnimatable {
         pose.popPose();
     }
 
-    static void walk(GeoBone bone, PoseStack pose, VertexConsumer out, int light, int overlay, Predicate<GeoBone> shown, @Nullable BiConsumer<GeoBone, PoseStack> seen) {
+    public static void walk(GeoBone bone, PoseStack pose, VertexConsumer out, int light, int overlay, Predicate<GeoBone> shown, @Nullable BiConsumer<GeoBone, PoseStack> seen) {
         if (!shown.test(bone) || Math.abs(bone.getScaleX()) < 0.02F && Math.abs(bone.getScaleY()) < 0.02F) return;
         pose.pushPose();
         RenderUtils.prepMatrixForBone(pose, bone);
