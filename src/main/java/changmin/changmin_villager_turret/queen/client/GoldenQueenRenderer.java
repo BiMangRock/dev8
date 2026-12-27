@@ -22,6 +22,8 @@ import net.minecraft.network.chat.TextComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import software.bernie.geckolib3.core.IAnimatableModel;
+import software.bernie.geckolib3.core.controller.AnimationController;
 import software.bernie.geckolib3.geo.render.built.GeoBone;
 
 import javax.annotation.Nullable;
@@ -60,6 +62,8 @@ class GoldenQueenRenderer extends EntityRenderer<GoldenQueenEntity> {
     GoldenQueenRenderer(EntityRendererProvider.Context context) {
         super(context);
         this.body = new Body(context);
+        // 이 렌더러는 GeckoLib 렌더러가 아니어서, 동작을 찾을 모델을 직접 알려 줍니다.
+        AnimationController.addModelFetcher(animatable -> animatable instanceof GoldenQueenEntity ? (IAnimatableModel) this.body.getGeoModelProvider() : null);
         BoneMesh.clear();
     }
 
@@ -74,7 +78,7 @@ class GoldenQueenRenderer extends EntityRenderer<GoldenQueenEntity> {
         Show show = this.shows.computeIfAbsent(queen, key -> new Show());
         this.shadowRadius = queen.isRiding() ? 1.4F : new float[]{0.55F, 0.75F, 1.3F, 1.45F}[queen.tier()] * (queen.isAwake() ? 0.6F : 1.0F);
         pose.pushPose();
-        if (inWindow && queen.isRiding()) pose.scale(0.5F, 0.5F, 0.5F);
+        if (inWindow && queen.isRiding()) pose.scale(0.65F, 0.65F, 0.65F);
         else if (inWindow && (queen.isAwake() || queen.tier() == 3)) pose.scale(0.72F, 0.72F, 0.72F);
         if (queen.isRiding() && !queen.isDeadOrDying()) {
             drawRiding(queen, show, yaw, partialTick, pose, buffer, light);

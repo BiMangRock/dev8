@@ -21,6 +21,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Husk;
 import software.bernie.geckolib3.core.processor.IBone;
 import software.bernie.geckolib3.geo.render.built.GeoBone;
 import software.bernie.geckolib3.model.AnimatedGeoModel;
@@ -31,12 +32,17 @@ import javax.annotation.Nullable;
 /** 매수된 적: 원래 몹을 그대로 그리고, 그 위에 여왕의 근위대 옷을 관절마다 얹습니다. */
 class BribedRenderer extends EntityRenderer<BribedEntity> {
 
-    /** 옷 도안의 관절 자리(32칸 = 1블록). 바닐라 좀비의 관절과 같습니다. */
+    /** 옷 도안의 관절 자리(32칸 = 1블록). 바닐라 좀비의 관절과 같습니다. 그릴 때는 오른팔이 +x쪽입니다. */
     private static final float HEAD_Y = 48.0F;
     private static final float ARM_X = 10.0F;
     private static final float ARM_Y = 44.0F;
-    /** 바닐라는 사람 모양 몹을 이만큼 줄여 그립니다. */
-    private static final float HUMANOID_SCALE = 0.9375F;
+    /** 바닐라는 주민과 약탈자를 이만큼 줄여 그리고, 허스크는 이만큼 키워 그립니다. */
+    private static final float VILLAGER_SCALE = 0.9375F;
+    private static final float HUSK_SCALE = 1.0625F;
+    /** 옷이 몸에 파묻히지 않게 살짝 키웁니다. */
+    private static final float LOOSE = 1.06F;
+    /** 아기 몹은 몸은 절반이지만 머리는 덜 작습니다. */
+    private static final float BABY_HEAD = 1.5F;
 
     private final Piece outfit = new Piece("royal_guard", "idle", true);
 
@@ -63,25 +69,26 @@ class BribedRenderer extends EntityRenderer<BribedEntity> {
         float bodyYaw = Mth.rotLerp(partialTick, ally.yBodyRotO, ally.yBodyRot);
         pose.mulPose(Vector3f.YP.rotationDegrees(180.0F - bodyYaw));
         if (fall > 0.0F) pose.mulPose(Vector3f.ZP.rotationDegrees(fall * 90.0F));
-        dress(ally, renderer, partialTick, pose, buffer, light);
+        dress(ally, puppet, renderer, partialTick, pose, buffer, light);
         pose.popPose();
         super.render(ally, yaw, partialTick, pose, buffer, light);
     }
 
-    private void dress(BribedEntity ally, EntityRenderer<?> renderer, float partialTick, PoseStack pose, MultiBufferSource buffer, int light) {
+    private void dress(BribedEntity ally, LivingEntity puppet, EntityRenderer<?> renderer, float partialTick, PoseStack pose, MultiBufferSource buffer, int light) {
         float worn = ally.outfit(partialTick);
         if (worn < 0.02F) return;
         this.outfit.pose(ally.level.getGameTime() % 24000L + partialTick);
-        float scale = Piece.MODEL_SCALE * HUMANOID_SCALE * ally.getBbHeight() / 1.95F;
-        pose.scale(scale, scale, scale);
         VertexConsumer out = buffer.getBuffer(RenderType.entityCutoutNoCull(getTextureLocation(ally)));
         EntityModel<?> model = renderer instanceof LivingEntityRenderer<?, ?> living ? living.getModel() : null;
         HumanoidModel<?> human = model instanceof HumanoidModel<?> h ? h : null;
+        float body = human == null && model != null ? VILLAGER_SCALE : puppet instanceof Husk ? HUSK_SCALE : 1.0F;
+        float scale = Piece.MODEL_SCALE * body * ally.getBbHeight() / 1.95F;
+        pose.scale(scale, scale, scale);
         AnimatedGeoModel<?> geo = renderer instanceof GeoEntityRenderer<?> g && g.getGeoModelProvider() instanceof AnimatedGeoModel<?> a ? a : null;
         part("body", 0.0F, HEAD_Y, human == null ? null : human.body, geo, worn, pose, out, light);
-        part("head", 0.0F, HEAD_Y, human == null ? null : human.head, geo, worn, pose, out, light);
-        part("right_arm", -ARM_X, ARM_Y, human == null ? null : human.rightArm, geo, worn, pose, out, light);
-        part("left_arm", ARM_X, ARM_Y, human == null ? null : human.leftArm, geo, worn, pose, out, light);
+        part("head", 0.0F, HEAD_Y, human == null ? null : human.head, geo, human != null && puppet.isBaby() ? worn * BABY_HEAD : worn, pose, out, light);
+        part("right_arm", ARM_X, ARM_Y, human == null ? null : human.rightArm, geo, worn, pose, out, light);
+        part("left_arm", -ARM_X, ARM_Y, human == null ? null : human.leftArm, geo, worn, pose, out, light);
     }
 
     private void part(String name, float x, float y, @Nullable ModelPart joint, @Nullable AnimatedGeoModel<?> geo, float worn, PoseStack pose, VertexConsumer out, int light) {
@@ -105,7 +112,7 @@ class BribedRenderer extends EntityRenderer<BribedEntity> {
         if (rz != 0.0F) pose.mulPose(Vector3f.ZP.rotation(rz));
         if (ry != 0.0F) pose.mulPose(Vector3f.YP.rotation(ry));
         if (rx != 0.0F) pose.mulPose(Vector3f.XP.rotation(rx));
-        pose.scale(worn, worn, worn);
+        pose.scale(worn * LOOSE, worn * LOOSE, worn * LOOSE);
         pose.translate(-x / 16.0D, -y / 16.0D, 0.0D);
         Piece.walk(bone, pose, out, light, OverlayTexture.NO_OVERLAY, each -> true, null);
         pose.popPose();
