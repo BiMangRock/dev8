@@ -68,7 +68,7 @@ public final class BoneMesh {
     }
 
     /** 지금 자세(pose)로 이 뼈의 상자들을 그립니다. */
-    static void draw(GeoBone bone, PoseStack pose, VertexConsumer out, int light, int overlay, float red, float green, float blue, float alpha) {
+    public static void draw(GeoBone bone, PoseStack pose, VertexConsumer out, int light, int overlay, float red, float green, float blue, float alpha) {
         if (bone.childCubes.isEmpty()) return;
         float[] data = MESHES.computeIfAbsent(bone, BoneMesh::new).data;
         float a, b, c, d, e, f, g, h, i, j, k, l;
