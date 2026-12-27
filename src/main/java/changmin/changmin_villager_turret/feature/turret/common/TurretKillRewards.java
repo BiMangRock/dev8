@@ -114,6 +114,7 @@ public final class TurretKillRewards {
         if (turret instanceof changmin.changmin_villager_turret.queen.GoldenQueenEntity t) return t.lowToken();
         if (turret instanceof changmin.changmin_villager_turret.moth.MothWitchEntity t) return t.lowToken();
         if (turret instanceof changmin.changmin_villager_turret.swallow.NightSwallowEntity t) return t.lowToken();
+        if (turret instanceof changmin.changmin_villager_turret.crane.CloudCraneEntity t) return t.lowToken();
         return ItemStack.EMPTY;
     }
 }

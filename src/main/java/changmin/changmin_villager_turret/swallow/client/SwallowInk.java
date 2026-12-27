@@ -25,36 +25,36 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 밤제비의 빛 그림. 좌표는 16칸 = 1블록이고 원점은 효과의 한가운데입니다.
+ * 밤제비의 빛 그림. 구름학도 함께 씁니다. 좌표는 16칸 = 1블록이고 원점은 효과의 한가운데입니다.
  * 반투명한 면은 모아 두었다가 몹과 물이 모두 그려진 뒤에, 정해진 그림 차례대로 한 번에 그립니다.
  */
 @Mod.EventBusSubscriber(modid = changmin_villager_turret.MODID, value = Dist.CLIENT)
-final class SwallowInk {
+public final class SwallowInk {
 
     /** 그리는 차례대로 */
-    enum Sheet {
+    public enum Sheet {
         ZONE("zone"), WAVE("wave"), RING_SKY("ring_sky"), RING_RUST("ring_rust"), DOT("dot"), SLIT_SKY("slit_sky"), SLIT_RUST("slit_rust"),
         BIRD_SKY_OPEN("bird_sky_open"), BIRD_SKY_FOLD("bird_sky_fold"), BIRD_RUST_OPEN("bird_rust_open"), BIRD_RUST_FOLD("bird_rust_fold"), RESET("reset");
 
         final RenderType type;
 
         Sheet(String name) {
-            this.type = Type.of(name, false);
+            this.type = Type.of("swallow/" + name, false);
         }
     }
 
     /** 지나간 자리에 남는 잔상 */
-    static final RenderType GHOST = Type.of("ghost", true);
+    static final RenderType GHOST = ghost("swallow/ghost");
 
-    interface Painter {
+    public interface Painter {
         void paint(SwallowInk light);
     }
 
-    static final float[] SKY = {0.55F, 0.85F, 1.0F};
+    public static final float[] SKY = {0.55F, 0.85F, 1.0F};
     static final float[] RUST = {0.95F, 0.42F, 0.16F};
-    static final float[] CREAM = {1.0F, 0.9F, 0.72F};
-    static final float[] WHITE = {1.0F, 1.0F, 1.0F};
-    static final float[] ALL = {0.0F, 0.0F, 1.0F, 1.0F};
+    public static final float[] CREAM = {1.0F, 0.9F, 0.72F};
+    public static final float[] WHITE = {1.0F, 1.0F, 1.0F};
+    public static final float[] ALL = {0.0F, 0.0F, 1.0F, 1.0F};
 
     /** 꼭짓점 하나: x y z u v r g b a */
     private static final int CORNER = 9;
@@ -74,6 +74,11 @@ final class SwallowInk {
         this.eye = scene.eye;
     }
 
+    /** textures/entity 아래의 그림으로 잔상을 그리는 방식. 한 번만 만들어 두고 씁니다. */
+    public static RenderType ghost(String texture) {
+        return Type.of(texture, true);
+    }
+
     /**
      * 이번 화면에 그릴 빛을 맡깁니다.
      *
@@ -81,7 +86,7 @@ final class SwallowInk {
      * @param where 효과가 있는 월드의 자리
      * @param turn  세로축으로 돌릴 각도(도)
      */
-    static void add(PoseStack pose, Vec3 where, float turn, float size, Painter painter) {
+    public static void add(PoseStack pose, Vec3 where, float turn, float size, Painter painter) {
         float scale = size / 16.0F;
         pose.pushPose();
         pose.mulPose(Vector3f.YP.rotationDegrees(turn));
@@ -146,7 +151,7 @@ final class SwallowInk {
     }
 
     /** 늘 보는 쪽을 향하는 그림. back만큼 뒤로 물려 그립니다. */
-    void board(Sheet sheet, double px, double py, double pz, double wide, double tall, double turn, double alpha, double back) {
+    public void board(Sheet sheet, double px, double py, double pz, double wide, double tall, double turn, double alpha, double back) {
         double x = this.eye[0] - px, y = this.eye[1] - py, z = this.eye[2] - pz;
         double h = Math.max(1.0E-4D, Math.hypot(x, z)), l = Math.max(1.0E-4D, Math.hypot(h, y));
         double[] right = {z / h, 0.0D, -x / h}, up = {-x * y / h / l, h / l, -z * y / h / l}, front = {x / l, y / l, z / l}, at = {px, py, pz};
@@ -173,9 +178,9 @@ final class SwallowInk {
 
     // ── 식 ──
 
-    static float clamp(double x) { return (float) Math.min(1.0D, Math.max(0.0D, x)); }
-    static double ease(double k) { k = clamp(k); return k * k * (3.0D - 2.0D * k); }
-    static double out(double k) { k = 1.0D - clamp(k); return 1.0D - k * k * k; }
+    public static float clamp(double x) { return (float) Math.min(1.0D, Math.max(0.0D, x)); }
+    public static double ease(double k) { k = clamp(k); return k * k * (3.0D - 2.0D * k); }
+    public static double out(double k) { k = 1.0D - clamp(k); return 1.0D - k * k * k; }
 
     private static final class Type extends RenderType {
 
@@ -184,7 +189,7 @@ final class SwallowInk {
         }
 
         static RenderType of(String name, boolean solid) {
-            ResourceLocation texture = new ResourceLocation(changmin_villager_turret.MODID, "textures/entity/swallow/" + name + ".png");
+            ResourceLocation texture = new ResourceLocation(changmin_villager_turret.MODID, "textures/entity/" + name + ".png");
             // 잔상은 깊이도 적어, 겹친 팔다리가 비쳐 보이지 않고 한 겹으로 보입니다
             return create("changmin_villager_turret_swallow_ink", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, solid ? 65536 : 4096, false, false,
                     CompositeState.builder()

@@ -1,5 +1,9 @@
 package changmin.changmin_villager_turret.screens.client.window;
 
+import changmin.changmin_villager_turret.crane.CloudCraneEntity;
+import changmin.changmin_villager_turret.crane.CraneConfig;
+import changmin.changmin_villager_turret.crane.CraneItems;
+import changmin.changmin_villager_turret.crane.CraneUpgrade;
 import changmin.changmin_villager_turret.allies.AlliesConfig;
 import changmin.changmin_villager_turret.allies.AlliesItems;
 import changmin.changmin_villager_turret.allies.bat.BatUpgrade;
@@ -91,6 +95,7 @@ final class UpgradeBook {
         if (turret instanceof GoldenQueenEntity) return queen();
         if (turret instanceof MothWitchEntity) return moth();
         if (turret instanceof NightSwallowEntity) return swallow();
+        if (turret instanceof CloudCraneEntity) return crane();
         return EMPTY;
     }
 
@@ -316,6 +321,27 @@ final class UpgradeBook {
 
     private static Entry swallow(SwallowUpgrade upgrade, IntFunction<String> value) {
         return levels(upgrade.id, upgrade.max, (NightSwallowEntity hero) -> hero.upgrade(upgrade), value).needs(upgrade.needLevel());
+    }
+
+    // ── 구름학 ──
+
+    private static Page crane() {
+        return new Page(CraneItems.TOKEN_LOW.get(), CraneItems.TOKEN_MID.get(), CraneItems.TOKEN_HIGH.get(), List.of(
+                List.of(
+                        crane(CraneUpgrade.THRUST, unit("damage", CraneConfig.THRUST_DAMAGE.get(), 1)).icon("damage"),
+                        crane(CraneUpgrade.FEATHER, unit("damage", CraneConfig.FEATHER_DAMAGE.get(), 2)).icon("storm"),
+                        crane(CraneUpgrade.HEALTH, unit("hp", 0, 6))),
+                List.of(
+                        crane(CraneUpgrade.DASH, unit("damage", CraneConfig.DASH_DAMAGE.get(), CraneConfig.DASH_DAMAGE.get() * 0.2D)).icon("move_speed"),
+                        crane(CraneUpgrade.RIPOSTE, unit("damage", CraneConfig.RIPOSTE_DAMAGE.get(), CraneConfig.RIPOSTE_DAMAGE.get() * 0.25D)).icon("stun"),
+                        crane(CraneUpgrade.FALL, unit("damage", CraneConfig.FALL_DAMAGE.get(), CraneConfig.FALL_DAMAGE.get() * 0.2D)).icon("knockback"),
+                        crane(CraneUpgrade.EVADE, unit("sec", CraneConfig.EVADE_COOLDOWN.get(), -1)).icon("reload")),
+                List.of(
+                        crane(CraneUpgrade.VITAL, unit("damage", CraneConfig.VITAL_DAMAGE.get(), CraneConfig.VITAL_DAMAGE.get() * 0.2D)).icon("golden_heart"))));
+    }
+
+    private static Entry crane(CraneUpgrade upgrade, IntFunction<String> value) {
+        return levels(upgrade.id, upgrade.max, (CloudCraneEntity hero) -> hero.upgrade(upgrade), value).needs(upgrade.needLevel());
     }
 
     private static Entry queen(QueenUpgrade upgrade, IntFunction<String> value) {

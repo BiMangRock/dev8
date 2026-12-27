@@ -23,6 +23,7 @@ import net.minecraft.world.phys.Vec3;
 import software.bernie.geckolib3.geo.render.built.GeoBone;
 import software.bernie.geckolib3.util.RenderUtils;
 
+import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -32,8 +33,11 @@ class NightSwallowRenderer extends UnitGeoRenderer<NightSwallowEntity> {
     private static final float BAR_WIDTH = 50.0F;
     private static final int LAST_BIRDS = 12;
 
+    private static final List<SwallowTrail.Blade> DAGGERS = List.of(new SwallowTrail.Blade("dagger_r", 8.0F, 21.0F, SwallowInk.SKY, SwallowInk.WHITE),
+            new SwallowTrail.Blade("dagger_l", 8.0F, 21.0F, SwallowInk.RUST, SwallowInk.CREAM));
+
     private final Map<NightSwallowEntity, SwallowTrail> trails = new WeakHashMap<>();
-    private SwallowTrail trail = new SwallowTrail();
+    private SwallowTrail trail = new SwallowTrail(SwallowInk.GHOST, DAGGERS);
     /** 밤사냥 동안 그림자처럼 어두워진 몸 */
     private boolean shadow;
 
@@ -51,7 +55,7 @@ class NightSwallowRenderer extends UnitGeoRenderer<NightSwallowEntity> {
         boolean rushing = leap != null && leap.isRushing(hero.leapTick(partialTick) + 0.5D);
         this.shadow = hero.show.isShadow();
         this.shadowRadius = 0.45F * left;
-        this.trail = this.trails.computeIfAbsent(hero, key -> new SwallowTrail());
+        this.trail = this.trails.computeIfAbsent(hero, key -> new SwallowTrail(SwallowInk.GHOST, DAGGERS));
         this.trail.begin(pose, at, now, rushing, rushing || now - hero.show.spinAt < 13.0D || hero.show.isHunting());
         if (left > 0.0F) {
             pose.pushPose();

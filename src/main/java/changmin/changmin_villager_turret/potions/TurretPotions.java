@@ -1,6 +1,7 @@
 package changmin.changmin_villager_turret.potions;
 
 import changmin.changmin_villager_turret.allies.bat.GoldenBatEntity;
+import changmin.changmin_villager_turret.crane.CloudCraneEntity;
 import changmin.changmin_villager_turret.moth.MothWitchEntity;
 import changmin.changmin_villager_turret.queen.GoldenQueenEntity;
 import changmin.changmin_villager_turret.feature.turret.common.AbstractResourceVillagerEntity;
@@ -52,7 +53,7 @@ public final class TurretPotions {
 
     /** 이 물약을 마실 수 있는 몸인지 */
     public static boolean canDrink(Entity entity, PotionKind kind) {
-        return entity instanceof AbstractTurretEntity && !(entity instanceof GoldenBatEntity) && !(entity instanceof GoldenQueenEntity) && !(entity instanceof MothWitchEntity) && !(entity instanceof NightSwallowEntity)
+        return entity instanceof AbstractTurretEntity && !(entity instanceof GoldenBatEntity) && !(entity instanceof GoldenQueenEntity) && !(entity instanceof MothWitchEntity) && !(entity instanceof NightSwallowEntity) && !(entity instanceof CloudCraneEntity)
                 || entity instanceof AbstractResourceVillagerEntity && kind.suitsHarvester();
     }
 

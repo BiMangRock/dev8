@@ -11,7 +11,7 @@ import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.util.Mth;
 
 /** 좌우로 흔들리며 내려앉는 깃털 */
-final class SwallowFeatherParticle extends TextureSheetParticle {
+public final class SwallowFeatherParticle extends TextureSheetParticle {
 
     private final float sway;
     private final float size;
@@ -50,7 +50,7 @@ final class SwallowFeatherParticle extends TextureSheetParticle {
 
     @Override public ParticleRenderType getRenderType() { return ParticleRenderType.PARTICLE_SHEET_OPAQUE; }
 
-    static ParticleProvider<SimpleParticleType> of(SpriteSet sprites) {
+    public static ParticleProvider<SimpleParticleType> of(SpriteSet sprites) {
         return (type, level, x, y, z, dx, dy, dz) -> new SwallowFeatherParticle(level, x, y, z, dx, dy, dz, sprites);
     }
 }
