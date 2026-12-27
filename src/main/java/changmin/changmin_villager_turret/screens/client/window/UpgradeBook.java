@@ -8,6 +8,10 @@ import changmin.changmin_villager_turret.moth.MothConfig;
 import changmin.changmin_villager_turret.moth.MothItems;
 import changmin.changmin_villager_turret.moth.MothUpgrade;
 import changmin.changmin_villager_turret.moth.MothWitchEntity;
+import changmin.changmin_villager_turret.swallow.NightSwallowEntity;
+import changmin.changmin_villager_turret.swallow.SwallowConfig;
+import changmin.changmin_villager_turret.swallow.SwallowItems;
+import changmin.changmin_villager_turret.swallow.SwallowUpgrade;
 import changmin.changmin_villager_turret.queen.GoldenQueenEntity;
 import changmin.changmin_villager_turret.queen.QueenConfig;
 import changmin.changmin_villager_turret.queen.QueenItems;
@@ -86,6 +90,7 @@ final class UpgradeBook {
         if (turret instanceof GoldenBatEntity) return bat();
         if (turret instanceof GoldenQueenEntity) return queen();
         if (turret instanceof MothWitchEntity) return moth();
+        if (turret instanceof NightSwallowEntity) return swallow();
         return EMPTY;
     }
 
@@ -293,6 +298,24 @@ final class UpgradeBook {
 
     private static Entry moth(MothUpgrade upgrade, IntFunction<String> value) {
         return levels(upgrade.id, upgrade.max, (MothWitchEntity witch) -> witch.upgrade(upgrade), value).needs(upgrade.needLevel());
+    }
+
+    private static Page swallow() {
+        return new Page(SwallowItems.TOKEN_LOW.get(), SwallowItems.TOKEN_MID.get(), SwallowItems.TOKEN_HIGH.get(), List.of(
+                List.of(
+                        swallow(SwallowUpgrade.KNIFE, unit("damage", SwallowConfig.KNIFE_DAMAGE.get(), 1)).icon("damage"),
+                        swallow(SwallowUpgrade.SPEED, unit("sec", SwallowConfig.KNIFE_TICKS.get() / 20.0D, SwallowConfig.KNIFE_TICKS.get() * -0.003D)).icon("reload"),
+                        swallow(SwallowUpgrade.HEALTH, unit("hp", 0, 6))),
+                List.of(
+                        swallow(SwallowUpgrade.DASH, unit("damage", SwallowConfig.DASH_DAMAGE.get(), SwallowConfig.DASH_DAMAGE.get() * 0.2D)).icon("move_speed"),
+                        swallow(SwallowUpgrade.FLIP, unit("damage", SwallowConfig.FLIP_DAMAGE.get(), SwallowConfig.FLIP_DAMAGE.get() * 0.25D)).icon("knockback"),
+                        swallow(SwallowUpgrade.SPIN, unit("damage", SwallowConfig.SPIN_DAMAGE.get(), SwallowConfig.SPIN_DAMAGE.get() * 0.2D)).icon("range")),
+                List.of(
+                        swallow(SwallowUpgrade.HUNT, unit("damage", SwallowConfig.HUNT_CUT_DAMAGE.get(), SwallowConfig.HUNT_CUT_DAMAGE.get() * 0.2D)).icon("storm"))));
+    }
+
+    private static Entry swallow(SwallowUpgrade upgrade, IntFunction<String> value) {
+        return levels(upgrade.id, upgrade.max, (NightSwallowEntity hero) -> hero.upgrade(upgrade), value).needs(upgrade.needLevel());
     }
 
     private static Entry queen(QueenUpgrade upgrade, IntFunction<String> value) {

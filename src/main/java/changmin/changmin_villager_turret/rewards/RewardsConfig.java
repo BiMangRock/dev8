@@ -68,7 +68,7 @@ public final class RewardsConfig {
                 "carved_gold_block 4 4", "gold_coin_pile 1 4", "gold_lantern 2 4", "gold_guardian_statue 1 2", "statue 1 6", "hero_ticket_healer 1 2", "banner 1 9");
         chest(b, ChestTier.AMETHYST, "universal_token_high 1", "condensed_emerald 3",
                 "carved_diamond_block 4 4", "diamond_cluster 1 4", "diamond_throne 1 2", "brilliant_diamond 1 2", "statue 1 8",
-                "hero_ticket_healer 1 2", "hero_ticket_goddess 1 2", "revival_bell 1 3", "golden_bat_egg 1 1", "golden_queen_egg 1 1", "moth_witch_egg 1 1", "genie_lamp 1 1", "banner 1 14");
+                "hero_ticket_healer 1 2", "hero_ticket_goddess 1 2", "revival_bell 1 3", "golden_bat_egg 1 1", "golden_queen_egg 1 1", "moth_witch_egg 1 1", "night_swallow_egg 1 1", "genie_lamp 1 1", "banner 1 14");
         MEDALS_PER_UPGRADE = b.comment("상자를 한 단계 올리는 데 드는 용기 훈장").defineInRange("medalsPerUpgrade", 3, 1, 64);
         STREAK_BONUS = b.comment("이어서 깰 때마다 첫째, 둘째 칸의 개수가 늘어나는 비율 (0.1 = 10%)").defineInRange("streakBonus", 0.1D, 0.0D, 10.0D);
         STREAK_BONUS_MAX = b.comment("이어서 깬 보너스의 한도 (1.0 = 두 배까지)").defineInRange("streakBonusMax", 1.0D, 0.0D, 10.0D);
