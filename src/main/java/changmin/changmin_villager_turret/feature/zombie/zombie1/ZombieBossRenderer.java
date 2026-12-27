@@ -1,6 +1,6 @@
 package changmin.changmin_villager_turret.feature.zombie.zombie1;
 
-import changmin.changmin_villager_turret.changmin_villager_turret;
+import changmin.changmin_villager_turret.client.geo.UnitGeoRenderer;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -11,25 +11,17 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextComponent;
-import net.minecraft.resources.ResourceLocation;
-import software.bernie.geckolib3.renderers.geo.GeoEntityRenderer;
 
-public class ZombieBossRenderer extends GeoEntityRenderer<ZombieBossEntity> {
+public class ZombieBossRenderer extends UnitGeoRenderer<ZombieBossEntity> {
 
     public ZombieBossRenderer(EntityRendererProvider.Context context) {
-        super(context, new ZombieBossModel());
-        this.shadowRadius = 0.5F;
-    }
-
-    @Override
-    public ResourceLocation getTextureLocation(ZombieBossEntity instance) {
-        return ResourceLocation.fromNamespaceAndPath(changmin_villager_turret.MODID, "textures/entity/zombie1.png");
+        super(context, "zombie_boss", 0.7F);
     }
 
     // 🆕 접근 제어자를 protected에서 public으로 수정하여 컴파일 충돌을 해결했습니다.
     @Override
     public boolean shouldShowName(ZombieBossEntity entity) {
-        return true;
+        return entity.isAlive();
     }
 
     @Override

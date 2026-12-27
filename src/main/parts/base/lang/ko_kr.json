@@ -209,6 +209,8 @@
   "advancements.changmin_villager_turret.veteran_turret.description": "근처의 터렛이 10레벨에 도달하세요",
   "advancements.changmin_villager_turret.first_boss.title": "보스 사냥",
   "advancements.changmin_villager_turret.first_boss.description": "좀비 보스나 종말의 사도를 쓰러뜨리세요",
+  "advancements.changmin_villager_turret.treasure_hunter.title": "보물 사냥꾼",
+  "advancements.changmin_villager_turret.treasure_hunter.description": "보물 좀비가 도망가기 전에 잡으세요",
   "advancements.changmin_villager_turret.all_turrets.title": "완벽한 방어 체계",
   "advancements.changmin_villager_turret.all_turrets.description": "전투 터렛 7종을 모두 설치하세요",
   "tooltip.changmin_villager_turret.token.low": "%s 전용 하급 강화 토큰",

@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.feature.turret.common;
 
+import changmin.changmin_villager_turret.effects.ModParticles;
 import changmin.changmin_villager_turret.api.ModSounds;
 import changmin.changmin_villager_turret.combat.carry.CarryUnit;
 import changmin.changmin_villager_turret.screens.menu.UpgradeMenu;
@@ -16,7 +17,6 @@ import net.minecraft.world.entity.ai.control.BodyRotationControl;
 import changmin.changmin_villager_turret.ally.IAlly;
 import changmin.changmin_villager_turret.guide.TurretAdvancements;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TranslatableComponent;
 import net.minecraft.server.level.ServerLevel;
@@ -167,9 +167,8 @@ public abstract class AbstractTurretEntity extends PathfinderMob implements IAll
         if (!(this.level instanceof ServerLevel serverLevel)) return;
         this.animator.playIfFree(UnitAnimationSet.CHEER);
 
-        double y = this.getY() + this.getBbHeight() * 0.6D;
-        serverLevel.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, this.getX(), y, this.getZ(), 30, 0.4D, 0.6D, 0.4D, 0.3D);
-        serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER, this.getX(), y, this.getZ(), 12, 0.5D, 0.5D, 0.5D, 0.0D);
+        ModParticles.fountain(serverLevel, this, ModParticles.LEVELUP_STAR.get(), 12, 0.22D);
+        ModParticles.fountain(serverLevel, this, ModParticles.LEVELUP_EMERALD.get(), 7, 0.16D);
 
         Component message = new TranslatableComponent("changmin_villager_turret.levelup",
                 this.getType().getDescription(), newLevel).withStyle(ChatFormatting.GOLD);

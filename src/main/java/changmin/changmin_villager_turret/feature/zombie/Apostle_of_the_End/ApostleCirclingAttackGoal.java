@@ -1,9 +1,7 @@
 package changmin.changmin_villager_turret.feature.zombie.Apostle_of_the_End;
 
-import changmin.changmin_villager_turret.feature.zombie.angel_zombie.AngelZombieArrow;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
-import net.minecraft.world.phys.Vec3;
 import java.util.EnumSet;
 
 public class ApostleCirclingAttackGoal extends Goal {
@@ -38,9 +36,7 @@ public class ApostleCirclingAttackGoal extends Goal {
 
         // 1. 공격 로직
         if (attackDelay > 0) attackDelay--;
-        if (attackDelay <= 0) {
-            entity.attackTimer = 20;
-            performAttack(target);
+        if (attackDelay <= 0 && entity.startAttack()) {
             attackDelay = 60 + entity.getRandom().nextInt(20);
         }
 
@@ -61,23 +57,6 @@ public class ApostleCirclingAttackGoal extends Goal {
         } else {
             // 사거리 안이라면 타겟 주위의 계산된 좌표로 이동 (맴돌기)
             entity.getNavigation().moveTo(targetX, target.getY(), targetZ, 1.0D);
-        }
-    }
-
-    private void performAttack(LivingEntity target) {
-        Vec3 lookVec = entity.getViewVector(1.0F);
-        Vec3 startPos = entity.position().add(0, 1.5, 0).subtract(lookVec.scale(0.5D));
-        int arrowCount = entity.getSummonedAngelsCount() + 1;
-
-        for (int i = 0; i < arrowCount; i++) {
-            AngelZombieArrow arrow = new AngelZombieArrow(entity.level, entity);
-            arrow.setPos(startPos.x, startPos.y, startPos.z);
-            double d0 = target.getX() - startPos.x;
-            double d1 = target.getY(0.33D) - startPos.y;
-            double d2 = target.getZ() - startPos.z;
-            double d3 = Math.sqrt(d0 * d0 + d2 * d2);
-            arrow.shoot(d0, d1 + d3 * 0.15D, d2, 1.6F, 3.0F); // 조금 더 퍼지게
-            entity.level.addFreshEntity(arrow);
         }
     }
 }

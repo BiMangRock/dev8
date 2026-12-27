@@ -10,8 +10,9 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
-import software.bernie.geckolib3.model.AnimatedGeoModel;
 import software.bernie.geckolib3.renderers.geo.GeoEntityRenderer;
+
+import java.util.function.Function;
 
 /**
  * 새 모습의 터렛·소환수 공통 렌더러. 이름표가 필요한 터렛은 이 클래스를 상속해 renderNameTag만 채웁니다.
@@ -21,19 +22,20 @@ public class UnitGeoRenderer<T extends LivingEntity & AnimatedUnit> extends GeoE
     /** 도안은 바닐라보다 두 배 촘촘하게 그려져 있어 절반으로 줄여 그립니다. */
     private static final float MODEL_SCALE = 0.5F;
 
-    private final String name;
+    private final Function<T, String> name;
 
     public UnitGeoRenderer(EntityRendererProvider.Context context, String name, float shadowRadius) {
-        this(context, name, new UnitGeoModel<>(name), shadowRadius);
+        this(context, entity -> name, shadowRadius);
     }
 
-    private UnitGeoRenderer(EntityRendererProvider.Context context, String name, AnimatedGeoModel<T> model, float shadowRadius) {
-        super(context, model);
+    /** 한 몹이 여러 모습 가운데 하나를 고를 때 */
+    public UnitGeoRenderer(EntityRendererProvider.Context context, Function<T, String> name, float shadowRadius) {
+        super(context, new UnitGeoModel<>(name));
         this.name = name;
         this.shadowRadius = shadowRadius;
         this.widthScale = MODEL_SCALE;
         this.heightScale = MODEL_SCALE;
-        this.addLayer(new UnitGlowLayer<>(this, model));
+        this.addLayer(new UnitGlowLayer<>(this, this.modelProvider));
     }
 
     @Override
@@ -44,7 +46,7 @@ public class UnitGeoRenderer<T extends LivingEntity & AnimatedUnit> extends GeoE
 
     /** 레벨에 따라 커진 몸집과 높은 장식까지 더한 키(블록) */
     public float modelHeight(T entity) {
-        return entity.getBbHeight() * TurretLook.scale(entity) + StageScales.headgear(this.name, entity);
+        return entity.getBbHeight() * TurretLook.scale(entity) + StageScales.headgear(this.name.apply(entity), entity);
     }
 
     protected float nameTagHeight(T entity) {
