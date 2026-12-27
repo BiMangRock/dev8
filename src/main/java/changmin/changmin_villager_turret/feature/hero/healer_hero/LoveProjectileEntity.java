@@ -1,10 +1,10 @@
 package changmin.changmin_villager_turret.feature.hero.healer_hero;
 
+import changmin.changmin_villager_turret.effects.ModParticles;
 import changmin.changmin_villager_turret.api.ModSounds;
 import changmin.changmin_villager_turret.ally.IAlly;
 import changmin.changmin_villager_turret.zombieTribe.IZombieTribe;
 import changmin.changmin_villager_turret.registry.ModEntityTypes;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
@@ -94,7 +94,7 @@ public class LoveProjectileEntity extends ThrowableProjectile implements IAnimat
                 }
 
                 if (this.level instanceof ServerLevel serverLevel) {
-                    serverLevel.sendParticles(ParticleTypes.HEART, living.getX(), living.getY() + 0.5D, living.getZ(), 5, 0.2D, 0.2D, 0.2D, 0.02D);
+                    serverLevel.sendParticles(ModParticles.HEAL_HEART.get(), living.getX(), living.getY() + 0.5D, living.getZ(), 5, 0.2D, 0.2D, 0.2D, 0.02D);
                 }
                 this.playSound(ModSounds.HERO_HEALER_HEART_HIT.get(), 0.7F, 1.1F);
                 this.discard(); // 아군 타격 시 소멸
