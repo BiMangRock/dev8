@@ -10,6 +10,8 @@ import changmin.changmin_villager_turret.roulette.Fx;
 public record Look(float scale, int stars, int icons) {
 
     public static final Look PLAIN = new Look(1.0F, 0, 0);
+    /** 증표를 가진 사람의 작은 뿔. 머리 위의 그림이 아니라 머리에 붙습니다. */
+    private static final int PROUD = 1 << 30;
 
     /** 머리 위에 떠서 무엇이 걸렸는지 알려 주는 그림 */
     public enum Badge {
@@ -31,6 +33,19 @@ public record Look(float scale, int stars, int icons) {
 
     public boolean has(Badge badge) {
         return (this.icons & badge.bit()) != 0;
+    }
+
+    /** 머리 위에 뜨는 그림의 수 */
+    public int badges() {
+        return Integer.bitCount(this.icons & ~PROUD);
+    }
+
+    public boolean isProud() {
+        return (this.icons & PROUD) != 0;
+    }
+
+    Look proud(boolean on) {
+        return new Look(this.scale, this.stars, on ? this.icons | PROUD : this.icons & ~PROUD);
     }
 
     public boolean isPlain() {

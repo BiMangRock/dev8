@@ -86,6 +86,8 @@ public class ShopScreen extends TurretWindow<ShopMenu> {
     private ShopStock stock = new ShopStock();
     /** 할인 배너 */
     private ShopSale sale = ShopSale.NONE;
+    /** 악마의 외상 장부로 공짜로 가져갈 수 있는 수 */
+    private int free;
     private Tab tab = Tab.TURRETS;
     /** 가진 만큼 모두 바꾸기 */
     private boolean all;
@@ -110,6 +112,7 @@ public class ShopScreen extends TurretWindow<ShopMenu> {
         screen.state = state;
         screen.stock = state.stock();
         screen.sale = state.sale();
+        screen.free = state.free();
         if (first) screen.pickShot(0, screen.nextStage(0));
     }
 
@@ -139,7 +142,8 @@ public class ShopScreen extends TurretWindow<ShopMenu> {
         for (Tab each : Tab.values()) x = tab(x, 28, each.width, tr("shop.tab." + each.key()), each == this.tab, () -> show(each));
         drawPurse();
         if (this.state == null) return;
-        if (this.sale.share() > 0.0D) tag(WindowArt.TAG, tr("shop.sale", (int) (this.sale.share() * 100.0D)), 302, 7);
+        if (this.free > 0) tag(WindowArt.TAG, tr("shop.free", this.free), 302, 7);
+        else if (this.sale.share() > 0.0D) tag(WindowArt.TAG, tr("shop.sale", (int) (this.sale.share() * 100.0D)), 302, 7);
         switch (this.tab) {
             case TURRETS -> drawTurrets();
             case SHOTS -> drawShots();
@@ -171,10 +175,16 @@ public class ShopScreen extends TurretWindow<ShopMenu> {
         return plain("changmin_villager_turret.shop." + key);
     }
 
+    /** 외상 장부가 있으면 하나는 값을 치르지 않아도 됩니다. */
+    @Override
+    protected boolean enough(List<ItemStack> cost, int times) {
+        return this.free > 0 && times == 1 || super.enough(cost, times);
+    }
+
     /** 지금 재료로 몇 번 바꿀 수 있는지 */
     private int times(List<ItemStack> cost) {
         if (this.minecraft.player.getAbilities().instabuild) return ShopMenu.MAX_AMOUNT;
-        return cost.stream().mapToInt(stack -> have(stack.getItem()) / stack.getCount()).min().orElse(0);
+        return Math.max(this.free > 0 ? 1 : 0, cost.stream().mapToInt(stack -> have(stack.getItem()) / stack.getCount()).min().orElse(0));
     }
 
     private String haveText(Item item) {

@@ -21,11 +21,14 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.item.Items;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingDropsEvent;
 import net.minecraftforge.event.entity.living.LivingHealEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -179,6 +182,23 @@ public final class FightEvents {
             foe.doHurtTarget(unit);
             extraHit = false;
         });
+    }
+
+    /** 에메랄드 증가: 적이 떨어뜨리는 것도 늘어납니다. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onDrops(LivingDropsEvent event) {
+        LivingEntity dead = event.getEntityLiving();
+        Battle battle = dead.level.isClientSide || !FoePower.isMet(dead) ? null : Roulette.battle(dead);
+        if (battle == null || !battle.has(Fx.MORE_EMERALDS)) return;
+        event.getDrops().stream().filter(item -> item.getItem().is(Items.EMERALD)).forEach(item -> item.setItem(Rules.more(dead, battle.live, item.getItem())));
+    }
+
+    /** 비싼 고기: 도장을 찍은 사람이 이번에 모은 썩은 고기를 셉니다. */
+    @SubscribeEvent
+    public static void onPickup(PlayerEvent.ItemPickupEvent event) {
+        if (!(event.getPlayer() instanceof ServerPlayer player) || !event.getStack().is(Items.ROTTEN_FLESH)) return;
+        Battle battle = Roulette.battle(player);
+        if (battle != null && battle.live.signer() == player) battle.live.add("Meat", event.getStack().getCount());
     }
 
     // ── 낫기 ──

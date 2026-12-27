@@ -17,7 +17,16 @@ import java.util.UUID;
 public final class Records extends SavedData {
 
     /** 다음 쉬는 시간 동안의 혜택 */
-    public enum Perk { SALE, FREE, RARE, THRONE }
+    public enum Perk {
+        SALE(3), FREE(Integer.MAX_VALUE), RARE(1), THRONE(Integer.MAX_VALUE);
+
+        /** 겹쳐도 이만큼까지만 듣습니다. */
+        private final int most;
+
+        Perk(int most) {
+            this.most = most;
+        }
+    }
 
     private final Map<UUID, CompoundTag> players = new HashMap<>();
 
@@ -41,7 +50,7 @@ public final class Records extends SavedData {
     }
 
     /** 앞 번호를 모두 깬 바로 다음 번호를 깼을 때만 기록이 오릅니다. */
-    boolean cleared(UUID player, boolean hard, int stamps) {
+    public boolean cleared(UUID player, boolean hard, int stamps) {
         CompoundTag tag = this.of(player);
         tag.putInt("Clears" + mode(hard), tag.getInt("Clears" + mode(hard)) + 1);
         this.setDirty();
@@ -81,15 +90,15 @@ public final class Records extends SavedData {
     // ── 맡긴 보상 ──
 
     /** 맡긴 보상 묶음들. 묶음마다 배수가 다릅니다. */
-    ListTag kept(UUID player) {
+    public ListTag kept(UUID player) {
         return this.of(player).getList("Kept", Tag.TAG_COMPOUND).copy();
     }
 
-    int keptTimes(UUID player) {
+    public int keptTimes(UUID player) {
         return this.of(player).getInt("KeptTimes");
     }
 
-    void keep(UUID player, ListTag kept, int times) {
+    public void keep(UUID player, ListTag kept, int times) {
         CompoundTag tag = this.of(player);
         tag.put("Kept", kept);
         tag.putInt("KeptTimes", times);
@@ -98,7 +107,7 @@ public final class Records extends SavedData {
 
     // ── 자리에 없어서 못 받은 보상 ──
 
-    void owe(UUID player, CompoundTag gifts) {
+    public void owe(UUID player, CompoundTag gifts) {
         CompoundTag tag = this.of(player);
         ListTag list = tag.getList("Owed", Tag.TAG_COMPOUND);
         list.add(gifts);
@@ -106,7 +115,11 @@ public final class Records extends SavedData {
         this.setDirty();
     }
 
-    ListTag takeOwed(UUID player) {
+    public boolean isOwed(UUID player) {
+        return !this.of(player).getList("Owed", Tag.TAG_COMPOUND).isEmpty();
+    }
+
+    public ListTag takeOwed(UUID player) {
         CompoundTag tag = this.of(player);
         ListTag list = tag.getList("Owed", Tag.TAG_COMPOUND).copy();
         if (!list.isEmpty()) {
@@ -118,17 +131,19 @@ public final class Records extends SavedData {
 
     // ── 혜택 ──
 
-    public void grant(UUID player, Perk perk, long until, int amount) {
+    /** 아직 남은 혜택이 있으면 보탭니다. */
+    public void grant(UUID player, Perk perk, long now, int ticks, int amount) {
         CompoundTag tag = this.of(player);
-        tag.putLong("Perk" + perk, until);
-        tag.putInt("Left" + perk, amount);
+        int left = tag.getLong("Perk" + perk) > now ? tag.getInt("Left" + perk) : 0;
+        tag.putLong("Perk" + perk, now + ticks);
+        tag.putInt("Left" + perk, left + amount);
         this.setDirty();
     }
 
     /** 지금 쓸 수 있는 횟수 (할인은 겹친 수) */
     public int left(UUID player, Perk perk, long now) {
         CompoundTag tag = this.of(player);
-        return tag.getLong("Perk" + perk) > now ? tag.getInt("Left" + perk) : 0;
+        return tag.getLong("Perk" + perk) > now ? Math.min(perk.most, tag.getInt("Left" + perk)) : 0;
     }
 
     public boolean use(UUID player, Perk perk, long now) {
@@ -141,11 +156,11 @@ public final class Records extends SavedData {
 
     // ── 받은 적 있는 마법부여 책 ──
 
-    boolean hasBook(UUID player, String enchantment) {
+    public boolean hasBook(UUID player, String enchantment) {
         return this.of(player).getCompound("Books").contains(enchantment);
     }
 
-    void addBook(UUID player, String enchantment) {
+    public void addBook(UUID player, String enchantment) {
         CompoundTag tag = this.of(player);
         CompoundTag books = tag.getCompound("Books");
         books.putBoolean(enchantment, true);

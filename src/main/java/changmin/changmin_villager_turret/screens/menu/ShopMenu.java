@@ -4,6 +4,7 @@ import changmin.changmin_villager_turret.api.ModSounds;
 import changmin.changmin_villager_turret.api.BannerPower;
 import changmin.changmin_villager_turret.api.ShotUpgrades;
 import changmin.changmin_villager_turret.feature.turret.store.TurretStoreEntity;
+import changmin.changmin_villager_turret.roulette.Records;
 import changmin.changmin_villager_turret.screens.ScreensModule;
 import changmin.changmin_villager_turret.screens.net.ScreensNetwork;
 import changmin.changmin_villager_turret.screens.net.ShopAction;
@@ -32,6 +33,8 @@ public class ShopMenu extends WindowMenu {
     private static final double MAX_DISTANCE = 8.0D;
     /** 한 번에 되풀이할 수 있는 거래 수 */
     public static final int MAX_AMOUNT = 64;
+    /** 단골 도장 하나가 깎아 주는 비율 */
+    private static final double REGULAR_SALE = 0.2D;
 
     @Nullable
     private final TurretStoreEntity store;
@@ -84,8 +87,21 @@ public class ShopMenu extends WindowMenu {
         return this.store.stock();
     }
 
+    /** 할인 배너와 단골 도장이 깎아 주는 값 */
     private ShopSale sale() {
-        return new ShopSale(BannerPower.sale(this.store.level, this.store.blockPosition()));
+        double paid = 1.0D - BannerPower.sale(this.store.level, this.store.blockPosition());
+        return new ShopSale(1.0D - paid * (1.0D - REGULAR_SALE * this.perk(Records.Perk.SALE)));
+    }
+
+    /** 악마의 룰렛에서 받은 혜택이 남은 횟수 */
+    private int perk(Records.Perk perk) {
+        return Records.get((ServerLevel) this.player.level).left(this.player.getUUID(), perk, this.player.level.getGameTime());
+    }
+
+    /** 외상 장부가 있으면 하나를 공짜로 가져갑니다. */
+    private boolean pay(List<ItemStack> cost, int amount) {
+        if (amount == 1 && this.perk(Records.Perk.FREE) > 0) return Records.get((ServerLevel) this.player.level).use(this.player.getUUID(), Records.Perk.FREE, this.player.level.getGameTime());
+        return Payment.pay(this.player, cost, amount);
     }
 
     private boolean buyEgg(int index, int option, int amount) {
@@ -120,7 +136,7 @@ public class ShopMenu extends WindowMenu {
     }
 
     private boolean trade(List<ItemStack> cost, ItemStack result, int amount) {
-        if (!Payment.pay(this.player, cost, amount)) return false;
+        if (!this.pay(cost, amount)) return false;
         this.sold = result.copy();
         this.paid = cost.isEmpty() ? ItemStack.EMPTY : cost.get(0).copy();
         int left = result.getCount() * amount;
@@ -137,7 +153,7 @@ public class ShopMenu extends WindowMenu {
     private boolean buyShot(String shot) {
         ServerLevel level = (ServerLevel) this.player.level;
         int next = ShotUpgrades.bought(level, this.player.getUUID(), shot) + 1;
-        if (next > ShotUpgrades.maxLevel(shot) || !Payment.pay(this.player, sale().of(ShopCatalog.shotPrice(next)), 1)) return false;
+        if (next > ShotUpgrades.maxLevel(shot) || !this.pay(sale().of(ShopCatalog.shotPrice(next)), 1)) return false;
         ShotUpgrades.setLevel(level, this.player.getUUID(), shot, next);
         this.store.playSound(ModSounds.SHOP_TRADE.get(), 1.0F, 1.0F);
         return true;
@@ -157,7 +173,8 @@ public class ShopMenu extends WindowMenu {
         super.broadcastChanges();
         if (this.store == null || this.player.level.isClientSide) return;
         this.store.refreshStock();
-        CompoundTag state = ShopState.of(stock(), sale(), (ServerLevel) this.player.level, this.player.getUUID());
+        if (this.perk(Records.Perk.RARE) > 0) stock().openRare();
+        CompoundTag state = ShopState.of(stock(), sale(), this.perk(Records.Perk.FREE), (ServerLevel) this.player.level, this.player.getUUID());
         if (state.equals(this.sent)) return;
         this.sent = state;
         ScreensNetwork.send((ServerPlayer) this.player, new ShopState(this.containerId, state));

@@ -21,6 +21,11 @@ public class PropItem extends Item {
         super(properties);
     }
 
+    /** 도안의 이름 */
+    public String model() {
+        return this.getRegistryName().getPath();
+    }
+
     @Override
     public void initializeClient(Consumer<IItemRenderProperties> consumer) {
         consumer.accept(PropItemRenderer.properties());

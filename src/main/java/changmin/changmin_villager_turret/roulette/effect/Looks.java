@@ -50,6 +50,15 @@ public final class Looks {
         RouletteNetwork.sendToWatchers(entity, new LookSync(entity.getId(), look));
     }
 
+    public static void proud(LivingEntity entity, boolean on) {
+        set(entity, of(entity).proud(on));
+    }
+
+    /** 다시 들어온 사람의 화면은 자기 모습을 모르므로, 지우고 새로 알립니다. */
+    public static void forget(LivingEntity entity) {
+        entity.getPersistentData().remove(TAG);
+    }
+
     static void scale(LivingEntity entity, double scale) {
         Look look = of(entity);
         set(entity, new Look((float) scale, look.stars(), look.icons()));

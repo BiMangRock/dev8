@@ -16,7 +16,7 @@ enum SoundPick {
     TICK(SoundEvents.NOTE_BLOCK_HAT, 0.8F, 1.6F),
     STOP(SoundEvents.NOTE_BLOCK_BELL, 1.0F, 1.0F),
     GOOD(SoundEvents.PLAYER_LEVELUP, 0.5F, 1.5F),
-    FLIP(SoundEvents.TRAPDOOR_OPEN, 0.9F, 0.7F),
+    FLIP(SoundEvents.WOODEN_TRAPDOOR_OPEN, 0.9F, 0.7F),
     COFFER(SoundEvents.CHEST_OPEN, 0.8F, 0.8F),
     GULP(SoundEvents.PLAYER_BURP, 0.9F, 0.7F);
 

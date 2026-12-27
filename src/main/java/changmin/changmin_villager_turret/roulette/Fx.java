@@ -293,6 +293,10 @@ public enum Fx {
         return VALUES[Math.floorMod(id, VALUES.length)];
     }
 
+    public static Fx byName(String id) {
+        return Arrays.stream(VALUES).filter(fx -> fx.id().equals(id)).findFirst().orElse(BLANK);
+    }
+
     public static List<Fx> in(Section... sections) {
         List<Section> wanted = List.of(sections);
         return Arrays.stream(VALUES).filter(fx -> wanted.contains(fx.section)).toList();

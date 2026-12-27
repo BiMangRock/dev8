@@ -27,6 +27,7 @@ import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraftforge.api.distmarker.Dist;
@@ -73,6 +74,8 @@ public class RewardChestEntity extends Entity {
 
     /** 이어서 깬 보너스 */
     private double multiplier = 1.0D;
+    /** 악마의 룰렛: 에메랄드에만 곱하는 수 */
+    private double emeralds = 1.0D;
     /** 평범한 보상이 드문 보상으로 바뀔 확률 */
     private double luck;
     /** 주인이 없을 때 떨어진 열쇠, 훈장, 깃발. 상자를 열 때 함께 줍니다. */
@@ -150,10 +153,12 @@ public class RewardChestEntity extends Entity {
      * @param wider   칸이 넷인지
      * @param redraws 다시 뽑을 수 있는 횟수
      * @param picks   더 고를 수 있는 개수
+     * @param emeralds 에메랄드가 나온 칸의 개수에 곱하는 수
      */
-    public void bless(int tiers, boolean wider, int redraws, int picks) {
+    public void bless(int tiers, boolean wider, int redraws, int picks, double emeralds) {
         this.entityData.set(TIER, ChestTier.byId(this.entityData.get(TIER) + tiers).ordinal());
         if (wider) this.entityData.set(COUNT, MOST_GIFTS);
+        this.emeralds = emeralds;
         this.entityData.set(REDRAWS, redraws);
         this.entityData.set(PICKS, Math.min(this.gifts(), this.picksLeft() + picks));
     }
@@ -189,7 +194,11 @@ public class RewardChestEntity extends Entity {
 
     private void fill() {
         List<ItemStack> gifts = RewardLoot.roll(this.tier(), this.gifts(), this.multiplier, this.luck, this.random);
-        for (int i = 0; i < gifts.size(); i++) this.entityData.set(GIFT.get(i), gifts.get(i));
+        for (int i = 0; i < gifts.size(); i++) {
+            ItemStack gift = gifts.get(i);
+            if (gift.is(Items.EMERALD)) gift.setCount(Math.min(gift.getMaxStackSize(), RewardLoot.randomRound(gift.getCount() * this.emeralds, this.random)));
+            this.entityData.set(GIFT.get(i), gift);
+        }
     }
 
     private void redraw() {
@@ -328,6 +337,7 @@ public class RewardChestEntity extends Entity {
         tag.putInt("Count", this.gifts());
         tag.putInt("Redraws", this.redrawsLeft());
         tag.putDouble("Multiplier", this.multiplier);
+        tag.putDouble("Emeralds", this.emeralds);
         tag.putDouble("Luck", this.luck);
         this.entityData.get(OWNER).ifPresent(id -> tag.putUUID("Owner", id));
         ListTag gifts = new ListTag();
@@ -348,6 +358,7 @@ public class RewardChestEntity extends Entity {
         this.entityData.set(COUNT, tag.contains("Count") ? Math.max(GIFTS, Math.min(MOST_GIFTS, tag.getInt("Count"))) : GIFTS);
         this.entityData.set(REDRAWS, tag.getInt("Redraws"));
         this.multiplier = tag.contains("Multiplier") ? tag.getDouble("Multiplier") : 1.0D;
+        this.emeralds = tag.contains("Emeralds") ? tag.getDouble("Emeralds") : 1.0D;
         this.luck = tag.getDouble("Luck");
         this.entityData.set(OWNER, tag.hasUUID("Owner") ? Optional.of(tag.getUUID("Owner")) : Optional.empty());
         ListTag gifts = tag.getList("Gifts", Tag.TAG_COMPOUND);

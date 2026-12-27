@@ -54,6 +54,10 @@ final class RewardProgress extends SavedData {
         return true;
     }
 
+    boolean hasCollected(UUID player, StatueKind kind) {
+        return (this.of(player).getInt(STATUES) & 1 << kind.ordinal()) != 0;
+    }
+
     boolean usedThroneOn(UUID player, long day) {
         CompoundTag tag = this.of(player);
         return tag.contains(THRONE_DAY) && tag.getLong(THRONE_DAY) == day;

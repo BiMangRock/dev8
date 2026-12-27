@@ -76,7 +76,7 @@ public final class RewardLoot {
     }
 
     /** 2.3이면 70%는 2, 30%는 3 */
-    static int randomRound(double value, Random random) {
+    public static int randomRound(double value, Random random) {
         int whole = Mth.floor(value);
         return random.nextDouble() < value - whole ? whole + 1 : whole;
     }
@@ -108,6 +108,14 @@ public final class RewardLoot {
     private static Item item(String name) {
         ResourceLocation id = ResourceLocation.tryParse(name.contains(":") ? name : changmin_villager_turret.MODID + ":" + name);
         return id != null && ForgeRegistries.ITEMS.containsKey(id) ? ForgeRegistries.ITEMS.getValue(id) : null;
+    }
+
+    /** 아직 모으지 못한 조각상 하나. 다 모았으면 아무거나 하나 */
+    public static ItemStack newStatue(ServerPlayer player) {
+        RewardProgress progress = RewardProgress.get(player.getLevel());
+        List<StatueKind> kinds = new ArrayList<>(List.of(StatueKind.values()));
+        if (!kinds.stream().allMatch(kind -> progress.hasCollected(player.getUUID(), kind))) kinds.removeIf(kind -> progress.hasCollected(player.getUUID(), kind));
+        return new ItemStack(kinds.get(player.getRandom().nextInt(kinds.size())).item());
     }
 
     /** 인벤토리에 넣고, 자리가 없으면 발밑에 떨어뜨립니다. */

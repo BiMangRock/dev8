@@ -5,6 +5,9 @@ import changmin.changmin_villager_turret.roulette.Fx;
 import changmin.changmin_villager_turret.roulette.RouletteModule;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.ClientRegistry;
 import net.minecraftforge.client.event.EntityRenderersEvent;
@@ -30,6 +33,15 @@ public final class RouletteClient {
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(RouletteModule.PROP.get(), PropRenderer::new);
+        event.registerEntityRenderer(RouletteModule.COPY.get(), CopyRenderer::new);
+    }
+
+    @SubscribeEvent
+    public static void addLayers(EntityRenderersEvent.AddLayers event) {
+        for (String skin : event.getSkins()) {
+            LivingEntityRenderer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> renderer = event.getSkin(skin);
+            if (renderer != null) renderer.addLayer(new HornsLayer(renderer));
+        }
     }
 
     @SubscribeEvent

@@ -69,7 +69,7 @@ public final class ClientLooks {
         for (Int2ObjectMap.Entry<Look> entry : Looks.seen().int2ObjectEntrySet()) {
             Entity entity = mc.level.getEntity(entry.getIntKey());
             Look look = entry.getValue();
-            if (entity == null || !entity.isAlive() || look.stars() == 0 && look.icons() == 0 || entity.distanceToSqr(mc.player) > SEEN * SEEN) continue;
+            if (entity == null || !entity.isAlive() || look.stars() == 0 && look.badges() == 0 || entity.distanceToSqr(mc.player) > SEEN * SEEN) continue;
             // 똑같은 얼굴: 누가 위험한지 보이지 않습니다
             if (Live.has(entity, Fx.SAME_FACE)) continue;
             Vec3 at = entity.getPosition(partialTick).subtract(camera);
@@ -93,7 +93,7 @@ public final class ClientLooks {
             font.drawInBatch(stars, -font.width(stars) / 2.0F, 0.0F, color, false, pose.last().pose(), buffers, false, 0x60000000, LightTexture.FULL_BRIGHT);
             pose.popPose();
         }
-        int count = Integer.bitCount(look.icons());
+        int count = look.badges();
         int index = 0;
         for (Look.Badge badge : Look.Badge.values()) {
             if (!look.has(badge)) continue;

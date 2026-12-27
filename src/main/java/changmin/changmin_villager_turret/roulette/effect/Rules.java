@@ -2,6 +2,7 @@ package changmin.changmin_villager_turret.roulette.effect;
 
 import changmin.changmin_villager_turret.banners.BannerKind;
 import changmin.changmin_villager_turret.feature.turret.common.AbstractTurretEntity;
+import changmin.changmin_villager_turret.rewards.RewardLoot;
 import changmin.changmin_villager_turret.roulette.Fx;
 import changmin.changmin_villager_turret.roulette.Live;
 import changmin.changmin_villager_turret.roulette.Roulette;
@@ -69,9 +70,21 @@ public final class Rules {
     /** 노다지: 가끔 한 단계 위의 자원으로 바뀝니다. */
     public static ItemStack harvested(Entity villager, ItemStack stack) {
         Live live = Live.near(villager);
+        if (live != null && stack.is(Items.EMERALD)) stack = more(villager, live, stack);
         Item richer = RICHER.get(stack.getItem());
         if (live == null || richer == null || !live.has(Fx.BONANZA) || villager.level.random.nextDouble() > 0.35D) return stack;
         return new ItemStack(richer, Math.max(1, stack.getCount() / 2));
+    }
+
+    /** 이지에서 에메랄드 증가가 걸렸을 때의 배수 */
+    public static double emeralds(Live live) {
+        return live.deal().hard() ? 1.0D : 1.0D + live.deal().sum(Fx.MORE_EMERALDS, 0.3D, 1.0D, 2.0D);
+    }
+
+    static ItemStack more(Entity near, Live live, ItemStack emeralds) {
+        ItemStack stack = emeralds.copy();
+        stack.setCount(Math.min(stack.getMaxStackSize(), RewardLoot.randomRound(stack.getCount() * emeralds(live), near.level.random)));
+        return stack;
     }
 
     // ── 배너와 조각상 ──
