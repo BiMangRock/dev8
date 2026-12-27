@@ -11,6 +11,7 @@ public final class MothConfig {
 
     public static final IntValue POWDER_LEVEL;
     public static final IntValue COCOON_LEVEL;
+    public static final IntValue CHAIN_LEVEL;
     public static final IntValue MOON_LEVEL;
 
     public static final DoubleValue RANGE;
@@ -27,6 +28,12 @@ public final class MothConfig {
     static final IntValue COCOON_SECONDS;
     public static final DoubleValue COCOON_HEALTH;
     static final DoubleValue COCOON_DAMAGE;
+    static final IntValue CHAIN_COOLDOWN;
+    static final DoubleValue CHAIN_SECONDS;
+    static final DoubleValue CHAIN_RANGE;
+    static final DoubleValue CHAIN_DAMAGE;
+    public static final DoubleValue CHAIN_ECHO_DAMAGE;
+    static final DoubleValue CHAIN_PULL_DAMAGE;
     static final IntValue MOON_COOLDOWN;
     static final DoubleValue MOON_SWARM_DAMAGE;
     public static final DoubleValue MOON_BEAM_DAMAGE;
@@ -36,6 +43,7 @@ public final class MothConfig {
         b.push("growth");
         POWDER_LEVEL = b.comment("잠가루를 배우는 레벨").defineInRange("powderLevel", 2, 1, 1000);
         COCOON_LEVEL = b.comment("고치 보호막을 배우는 레벨").defineInRange("cocoonLevel", 3, 1, 1000);
+        CHAIN_LEVEL = b.comment("달실 사슬을 배우는 레벨").defineInRange("chainLevel", 4, 1, 1000);
         MOON_LEVEL = b.comment("궁극기 보름달을 배우는 레벨").defineInRange("moonLevel", 5, 1, 1000);
         b.pop();
         b.push("skills");
@@ -53,6 +61,12 @@ public final class MothConfig {
         COCOON_SECONDS = b.comment("고치가 남아 있는 시간(초)").defineInRange("cocoonSeconds", 5, 1, 600);
         COCOON_HEALTH = b.comment("고치가 대신 막아 주는 피해").defineInRange("cocoonHealth", 40.0D, 1.0D, 10000.0D);
         COCOON_DAMAGE = b.comment("고치가 터질 때 둘레의 적이 받는 피해").defineInRange("cocoonDamage", 8.0D, 0.0D, 10000.0D);
+        CHAIN_COOLDOWN = b.comment("달실 사슬을 다시 던지기까지 걸리는 시간(초)").defineInRange("chainCooldown", 14, 6, 3600);
+        CHAIN_SECONDS = b.comment("사슬이 적을 묶어 두는 시간(초). 보스는 묶이지 않고 느려집니다").defineInRange("chainSeconds", 5.0D, 1.0D, 600.0D);
+        CHAIN_RANGE = b.comment("사슬이 닿는 거리(칸)").defineInRange("chainRange", 10.0D, 2.0D, 32.0D);
+        CHAIN_DAMAGE = b.comment("사슬이 처음 감길 때의 피해").defineInRange("chainDamage", 6.0D, 0.0D, 10000.0D);
+        CHAIN_ECHO_DAMAGE = b.comment("묶인 적이 나방에 맞을 때마다 더 꽂히는 사슬의 피해").defineInRange("chainEchoDamage", 4.0D, 0.0D, 10000.0D);
+        CHAIN_PULL_DAMAGE = b.comment("마지막에 잡아당길 때 꽂힌 사슬 하나마다의 피해").defineInRange("chainPullDamage", 2.0D, 0.0D, 10000.0D);
         MOON_COOLDOWN = b.comment("보름달을 다시 부르기까지 걸리는 시간(초)").defineInRange("moonCooldown", 40, 8, 3600);
         MOON_SWARM_DAMAGE = b.comment("쏟아지는 나방 떼의 피해(0.25초마다 여섯 번)").defineInRange("moonSwarmDamage", 2.0D, 0.0D, 1000.0D);
         MOON_BEAM_DAMAGE = b.comment("달빛 기둥의 피해. 가장자리에서는 60%까지 줄어듭니다").defineInRange("moonBeamDamage", 32.0D, 0.0D, 10000.0D);

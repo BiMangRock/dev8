@@ -285,7 +285,8 @@ final class UpgradeBook {
                 List.of(
                         moth(MothUpgrade.LANTERN, unit("damage", MothConfig.LANTERN_DAMAGE.get(), MothConfig.LANTERN_DAMAGE.get() * 0.2D)).icon("taunt"),
                         moth(MothUpgrade.POWDER, unit("sec", MothConfig.POWDER_SECONDS.get(), 0.5D)).icon("stun"),
-                        moth(MothUpgrade.COCOON, unit("hp", MothConfig.COCOON_HEALTH.get(), 10)).icon("reduction")),
+                        moth(MothUpgrade.COCOON, unit("hp", MothConfig.COCOON_HEALTH.get(), 10)).icon("reduction"),
+                        moth(MothUpgrade.CHAIN, unit("damage", MothConfig.CHAIN_ECHO_DAMAGE.get(), MothConfig.CHAIN_ECHO_DAMAGE.get() * 0.2D)).icon("arrow_count")),
                 List.of(
                         moth(MothUpgrade.MOON, unit("damage", MothConfig.MOON_BEAM_DAMAGE.get(), MothConfig.MOON_BEAM_DAMAGE.get() * 0.2D)).icon("storm"))));
     }

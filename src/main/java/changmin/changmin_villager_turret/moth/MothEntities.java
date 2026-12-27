@@ -33,6 +33,19 @@ public final class MothEntities {
             EntityType.Builder.<MothMoonEntity>of(MothMoonEntity::new, MobCategory.MISC)
                     .sized(2.0F, 2.0F).clientTrackingRange(10).noSave().noSummon().fireImmune());
 
+    public static final RegistryObject<EntityType<MothChainEntity>> CHAIN = register("moth_chain",
+            EntityType.Builder.<MothChainEntity>of(MothChainEntity::new, MobCategory.MISC)
+                    .sized(0.8F, 1.8F).clientTrackingRange(8).updateInterval(1).noSave().noSummon().fireImmune());
+
+    /** 잠가루가 퍼지는 모습과, 잠든 적 위의 초승달 */
+    public static final RegistryObject<EntityType<MothPowderEntity>> POWDER = register("moth_powder",
+            EntityType.Builder.<MothPowderEntity>of(MothPowderEntity::new, MobCategory.MISC)
+                    .sized(1.0F, 1.0F).clientTrackingRange(8).noSave().noSummon().fireImmune());
+
+    public static final RegistryObject<EntityType<MothDreamEntity>> DREAM = register("moth_dream",
+            EntityType.Builder.<MothDreamEntity>of(MothDreamEntity::new, MobCategory.MISC)
+                    .sized(0.6F, 0.6F).clientTrackingRange(8).updateInterval(1).noSave().noSummon().fireImmune());
+
     private MothEntities() {}
 
     private static <T extends Entity> RegistryObject<EntityType<T>> register(String name, EntityType.Builder<T> builder) {

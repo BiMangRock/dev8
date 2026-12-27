@@ -2,6 +2,7 @@ package changmin.changmin_villager_turret.moth;
 
 import changmin.changmin_villager_turret.combat.Foes;
 import changmin.changmin_villager_turret.combat.carry.CarryMode;
+import changmin.changmin_villager_turret.feature.animation.UnitAnimator;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -25,6 +26,8 @@ final class MothBrain {
     private static final int FLIGHT_LIMIT = 200;
     private static final double LANTERN_REACH = 6.0D;
     private static final double POWDER_REACH = 7.5D;
+    /** 사슬이 이만큼(틱) 남으면 다른 기술을 시작하지 않고 잡아당길 때를 기다립니다. */
+    private static final int PULL_WAIT = 30;
 
     private final MothWitchEntity witch;
 
@@ -37,6 +40,7 @@ final class MothBrain {
     private int lanternIn = 60;
     private int powderIn = 40;
     private int cocoonIn = 60;
+    private int chainIn = 60;
     private int moonIn = 60;
     /** 다음에 자리를 옮길 때까지 */
     private int flitIn = 200;
@@ -48,6 +52,12 @@ final class MothBrain {
     private Vec3 spot;
     @Nullable
     private LivingEntity ward;
+    /** 지금 쥐고 있는 사슬 */
+    @Nullable
+    private MothChainEntity chain;
+    /** 사슬을 던질 적 */
+    @Nullable
+    private LivingEntity prey;
 
     MothBrain(MothWitchEntity witch) {
         this.witch = witch;
@@ -60,6 +70,7 @@ final class MothBrain {
         this.lanternIn--;
         this.powderIn--;
         this.cocoonIn--;
+        this.chainIn--;
         this.moonIn--;
         this.flitIn--;
         LivingEntity target = this.witch.getTarget();
@@ -79,6 +90,7 @@ final class MothBrain {
 
     private void act(ServerLevel level, @Nullable LivingEntity target) {
         int beat = this.move.beat(++this.moveTick);
+        if (this.move == MothMove.POWDER && this.moveTick == UnitAnimator.TRANSITION_TICKS) MothPowderEntity.spread(this.witch);
         if (beat >= 0) release(level, target, beat);
         if (this.moveTick < this.move.ticks()) return;
         if (this.move == MothMove.LAND) this.flitIn = 160 + this.witch.getRandom().nextInt(120);
@@ -95,6 +107,11 @@ final class MothBrain {
             case LANTERN -> { if (this.spot != null) MothLanternEntity.raise(this.witch, this.spot); }
             case POWDER -> powder(level, beat);
             case COCOON -> { if (this.ward != null && this.ward.isAlive()) MothCocoonEntity.wrap(this.witch, this.ward); }
+            case CHAIN -> {
+                if (this.prey == null || !this.prey.isAlive()) return;
+                this.chain = MothChainEntity.cast(this.witch, this.prey);
+                this.mothsIn = 0;
+            }
             case MOON -> {
                 // 주문을 외는 동안 적이 걸어온 만큼 자리를 다시 잡습니다
                 List<LivingEntity> near = foes(level, this.witch.range());
@@ -119,6 +136,13 @@ final class MothBrain {
             if (this.flitIn <= 0) flit(level, null);
             return;
         }
+        if (this.chain != null && this.chain.bound() == null) this.chain = null;
+        // 사슬이 풀릴 때에 맞춰 잡아당깁니다
+        if (this.chain != null && this.chain.left() <= MothMove.PULL_BEAT + 2 && this.chain.left() > 4) {
+            begin(MothMove.PULL);
+            return;
+        }
+        if (this.chain != null && this.chain.left() <= PULL_WAIT) return;
         List<LivingEntity> near = foes(level, this.witch.range());
         if (this.moonIn <= 0 && turretLevel >= MothConfig.MOON_LEVEL.get() && (near.size() >= 4 || near.stream().anyMatch(Foes::isBoss))) {
             this.spot = Foes.ground(level, crowd(near, MothMoonEntity.RADIUS * 0.8D), this.witch);
@@ -134,6 +158,16 @@ final class MothBrain {
                 return;
             }
             this.cocoonIn = 10;
+        }
+        if (this.chainIn <= 0 && turretLevel >= MothConfig.CHAIN_LEVEL.get()) {
+            this.prey = worthBinding(near);
+            if (this.prey != null) {
+                this.chainIn = MothConfig.CHAIN_COOLDOWN.get() * 20;
+                this.witch.getLookControl().setLookAt(this.prey, 60.0F, 30.0F);
+                begin(MothMove.CHAIN);
+                return;
+            }
+            this.chainIn = 10;
         }
         if (this.powderIn <= 0 && turretLevel >= MothConfig.POWDER_LEVEL.get()) {
             long close = near.stream().filter(foe -> this.witch.distanceTo(foe) < POWDER_REACH - 1.0F && !MothSleep.isAsleep(foe)).count();
@@ -152,7 +186,7 @@ final class MothBrain {
             return;
         }
         // 적이 바짝 붙으면 일찍, 아니면 가끔 자리를 옮깁니다
-        if ((this.flitIn <= 0 || this.flitIn < 100 && this.witch.distanceTo(target) < 3.0F) && flit(level, target)) return;
+        if (this.chain == null && (this.flitIn <= 0 || this.flitIn < 100 && this.witch.distanceTo(target) < 3.0F) && flit(level, target)) return;
         if (this.mothsIn <= 0 && this.witch.distanceTo(target) <= this.witch.range() + 3.0D && this.witch.getSensing().hasLineOfSight(target)) {
             this.mothsIn = MothConfig.MOTH_TICKS.get();
             begin(MothMove.MOTHS);
@@ -167,6 +201,9 @@ final class MothBrain {
         prey.sort(Comparator.comparingDouble(this.witch::distanceToSqr));
         if (target != null && prey.remove(target)) prey.add(0, target);
         if (prey.isEmpty()) return;
+        // 묶인 적이 있으면 모두 그 적에게 보냅니다
+        LivingEntity bound = this.chain == null ? null : this.chain.bound();
+        if (bound != null && prey.contains(bound)) prey = List.of(bound);
         int count = this.witch.mothCount();
         for (int i = beat; i < count; i += 3) {
             MothShotEntity.small(this.witch, front(0.7D, 1.4D), prey.get(i % prey.size()), (i - (count - 1) / 2.0D) * 0.7D);
@@ -175,6 +212,7 @@ final class MothBrain {
     }
 
     private void bigMoth(@Nullable LivingEntity target) {
+        if (this.chain != null && this.chain.bound() != null) target = this.chain.bound();
         Vec3 from = front(0.6D, 1.3D);
         // 바짝 붙은 적에게도 엉뚱한 쪽으로 날지 않게 몸 한가운데에서 겨눕니다
         Vec3 way = target == null ? front(2.0D, 1.3D).subtract(from) : MothShotEntity.chest(target).subtract(this.witch.position().add(0.0D, 1.3D, 0.0D));
@@ -193,15 +231,18 @@ final class MothBrain {
             Vec3 way = foe.position().subtract(this.witch.position()).multiply(1.0D, 0.0D, 1.0D);
             if (way.length() < 1.5D || way.normalize().dot(forward) > 0.35D) MothSleep.lull(foe, this.witch.sleepSeconds());
         }
-        for (int i = 0; i < 90; i++) {
-            double turn = (this.witch.getRandom().nextDouble() - 0.5D) * 2.2D, far = 1.0D + this.witch.getRandom().nextDouble() * (POWDER_REACH - 1.0D);
-            double c = Math.cos(turn), s = Math.sin(turn);
-            level.sendParticles(i % 3 == 0 ? MothDust.GOLD.get() : i % 3 == 1 ? MothDust.LILAC.get() : MothDust.SLEEPY.get(),
-                    this.witch.getX() + (forward.x * c - forward.z * s) * far, this.witch.getY() + 0.4D + this.witch.getRandom().nextDouble() * 1.7D,
-                    this.witch.getZ() + (forward.x * s + forward.z * c) * far, 1, 0.15D, 0.1D, 0.15D, 0.0D);
-        }
         this.witch.playSound(SoundEvents.PHANTOM_FLAP, 1.6F, 0.8F + beat * 0.15F);
         if (beat == 1) this.witch.playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.6F, 0.6F);
+    }
+
+    // ── 달실 사슬 ──
+
+    /** 묶을 만한 적: 보스, 아니면 닿는 거리에서 체력이 가장 많이 남은 적 */
+    @Nullable
+    private LivingEntity worthBinding(List<LivingEntity> near) {
+        return near.stream().filter(foe -> this.witch.distanceTo(foe) <= MothConfig.CHAIN_RANGE.get() && (Foes.isBoss(foe) || foe.getHealth() >= 15.0F))
+                .filter(foe -> !MothChainEntity.isBound(foe) && this.witch.getSensing().hasLineOfSight(foe))
+                .max(Comparator.comparingDouble(foe -> (Foes.isBoss(foe) ? 1.0E6D : 0.0D) + foe.getHealth())).orElse(null);
     }
 
     // ── 고치 ──

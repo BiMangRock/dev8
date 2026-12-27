@@ -2,10 +2,12 @@ package changmin.changmin_villager_turret.moth.client;
 
 import changmin.changmin_villager_turret.changmin_villager_turret;
 import changmin.changmin_villager_turret.moth.MothCocoonEntity;
+import changmin.changmin_villager_turret.moth.MothDreamEntity;
 import changmin.changmin_villager_turret.moth.MothDust;
 import changmin.changmin_villager_turret.moth.MothEntities;
 import changmin.changmin_villager_turret.moth.MothLanternEntity;
 import changmin.changmin_villager_turret.moth.MothMoonEntity;
+import changmin.changmin_villager_turret.moth.MothPowderEntity;
 import changmin.changmin_villager_turret.moth.MothShotEntity;
 import changmin.changmin_villager_turret.moth.client.MothLight.Sheet;
 import changmin.changmin_villager_turret.queen.client.Piece;
@@ -42,6 +44,9 @@ public final class MothClient {
         event.registerEntityRenderer(MothEntities.LANTERN.get(), Lantern::new);
         event.registerEntityRenderer(MothEntities.COCOON.get(), Cocoon::new);
         event.registerEntityRenderer(MothEntities.MOON.get(), Moon::new);
+        event.registerEntityRenderer(MothEntities.CHAIN.get(), ChainRenderer::new);
+        event.registerEntityRenderer(MothEntities.POWDER.get(), Powder::new);
+        event.registerEntityRenderer(MothEntities.DREAM.get(), Dream::new);
     }
 
     @SubscribeEvent
@@ -49,7 +54,6 @@ public final class MothClient {
         ParticleEngine engine = Minecraft.getInstance().particleEngine;
         engine.register(MothDust.GOLD.get(), sprites -> MothDustParticle.of(sprites, 0xFFE8A0, 0.10F));
         engine.register(MothDust.LILAC.get(), sprites -> MothDustParticle.of(sprites, 0xC79CFF, 0.10F));
-        engine.register(MothDust.SLEEPY.get(), sprites -> MothDustParticle.of(sprites, 0xF0E0FF, 0.16F));
     }
 
     private abstract static class Prop<T extends Entity> extends EntityRenderer<T> {
@@ -196,6 +200,11 @@ public final class MothClient {
     private static final class Moon extends Prop<MothMoonEntity> {
 
         private static final float MOON_SIZE = 2.1F;
+        /** 제단은 도안의 두 배 크기로 놓고, 다 가라앉으면 그리지 않습니다. */
+        private static final float ALTAR_SIZE = 2.0F;
+        private static final double ALTAR_GONE = 5.75D;
+
+        private final Map<MothMoonEntity, Piece> altars = new WeakHashMap<>();
 
         Moon(EntityRendererProvider.Context context) {
             super(context, "moth_moon");
@@ -212,6 +221,15 @@ public final class MothClient {
             piece.pose(ticks);
             pose.pushPose();
             pose.mulPose(Vector3f.YP.rotationDegrees(turn));
+            if (a < ALTAR_GONE) {
+                Piece altar = this.altars.computeIfAbsent(moon, key -> new Piece("moth_altar", "show", false));
+                altar.pose(ticks);
+                pose.pushPose();
+                pose.scale(ALTAR_SIZE, ALTAR_SIZE, ALTAR_SIZE);
+                altar.draw(pose, buffer, LightTexture.pack(Math.max(9, LightTexture.block(light)), LightTexture.sky(light)), bone -> true, null);
+                altar.drawGlow(pose, buffer, bone -> true);
+                pose.popPose();
+            }
             if (a < MoonShow.GONE + 0.6D) {
                 pose.pushPose();
                 pose.translate(0.0D, (MoonShow.HIGH - 12.0D * MOON_SIZE) / 16.0D, 0.0D);
@@ -233,6 +251,41 @@ public final class MothClient {
             }
             pose.popPose();
             MothLight.add(pose, moon.getPosition(partialTick), turn, 1.0F, sheet -> MoonShow.paint(sheet, a));
+        }
+    }
+
+    private static final class Powder extends Prop<MothPowderEntity> {
+
+        Powder(EntityRendererProvider.Context context) {
+            super(context, "moth_witch");
+        }
+
+        @Override
+        public void render(MothPowderEntity powder, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffer, int light) {
+            double t = (powder.tickCount + partialTick) / 20.0D;
+            MothLight.add(pose, powder.getPosition(partialTick), 180.0F - powder.getYRot(), 1.0F, sheet -> PowderShow.paint(sheet, t));
+        }
+    }
+
+    private static final class Dream extends Prop<MothDreamEntity> {
+
+        Dream(EntityRendererProvider.Context context) {
+            super(context, "moth_witch");
+        }
+
+        @Override
+        public void render(MothDreamEntity dream, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffer, int light) {
+            Entity host = dream.host();
+            if (host == null) return;
+            float ticks = dream.tickCount + partialTick;
+            double on = MothLight.clamp(ticks / 12.0D) * (1.0D - MothLight.ease((ticks - dream.endAt()) / MothDreamEntity.FADE_TICKS));
+            // 잠든 몸을 끊김 없이 따라갑니다
+            Vec3 here = dream.getPosition(partialTick), there = host.getPosition(partialTick);
+            pose.pushPose();
+            pose.translate(there.x - here.x, there.y - here.y, there.z - here.z);
+            double head = host.getBbHeight() * 16.0D - 4.0D, wide = Math.max(1.0D, host.getBbWidth() / 0.9D);
+            MothLight.add(pose, there, 0.0F, 1.0F, sheet -> PowderShow.dream(sheet, ticks / 20.0D, on, head, wide, dream.getId()));
+            pose.popPose();
         }
     }
 }

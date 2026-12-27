@@ -70,6 +70,7 @@ public class MothMoonEntity extends Entity {
                 Vec3 speed = foe.getDeltaMovement();
                 Foes.hurt(foe, this, this.witch, MothConfig.MOON_SWARM_DAMAGE.get() * this.power);
                 foe.setDeltaMovement(speed);
+                MothChainEntity.echo(foe);
                 MothDust.burst(server, MothShotEntity.chest(foe), 8, 0.25D);
             }
             sound(SoundEvents.AMETHYST_BLOCK_HIT, 1.4F, 1.3F);

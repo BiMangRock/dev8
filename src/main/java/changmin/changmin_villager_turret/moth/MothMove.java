@@ -14,6 +14,8 @@ enum MothMove {
     LANTERN("lantern", 2.4D, 0.86D),
     POWDER("powder", 2.4D, 0.72D, 1.16D),
     COCOON("cocoon", 2.0D, 0.95D),
+    CHAIN("throw", 1.7D, 0.62D),
+    PULL("tug", 1.6D),
     MOON("moon", 5.0D, 0.95D),
     TAKEOFF("takeoff", 1.3D, 0.9D),
     LAND("land", 1.2D, 0.5D),
@@ -32,6 +34,9 @@ enum MothMove {
     private static int tick(double seconds) {
         return UnitAnimator.TRANSITION_TICKS + (int) Math.round(seconds * 20.0D);
     }
+
+    /** 당기는 동작에서 사슬이 팽팽해지는 틱 */
+    static final int PULL_BEAT = tick(0.45D);
 
     int ticks() { return tick(this.action.seconds()); }
 

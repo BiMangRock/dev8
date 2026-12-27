@@ -43,7 +43,7 @@ import net.minecraft.world.phys.Vec3;
 import javax.annotation.Nullable;
 
 /**
- * 영웅 나방 마녀. 빛나방으로 싸우고, 자랄수록 잠가루, 고치 보호막, 궁극기 보름달을 배웁니다.
+ * 영웅 나방 마녀. 빛나방으로 싸우고, 자랄수록 잠가루, 고치 보호막, 달실 사슬, 궁극기 보름달을 배웁니다.
  * 자리를 옮길 때는 지팡이에 옆으로 앉아 날아갑니다. 무엇을 할지는 {@link MothBrain}이 정합니다.
  */
 public class MothWitchEntity extends AbstractTurretEntity {
@@ -109,6 +109,7 @@ public class MothWitchEntity extends AbstractTurretEntity {
     double lanternDamage() { return MothConfig.LANTERN_DAMAGE.get() * (1.0D + upgrade(MothUpgrade.LANTERN) * 0.2D); }
     double sleepSeconds() { return MothConfig.POWDER_SECONDS.get() + upgrade(MothUpgrade.POWDER) * 0.5D; }
     double cocoonHealth() { return MothConfig.COCOON_HEALTH.get() + upgrade(MothUpgrade.COCOON) * 10.0D; }
+    double chainPower() { return 1.0D + upgrade(MothUpgrade.CHAIN) * 0.2D; }
     double moonPower() { return 1.0D + upgrade(MothUpgrade.MOON) * 0.2D; }
 
     private void refreshAttributes() {

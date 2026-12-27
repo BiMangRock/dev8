@@ -33,9 +33,10 @@ final class MothLight {
 
     /** 그리는 차례대로. _ADD는 뒤의 색에 더해지는 빛입니다. */
     enum Sheet {
-        DIAL("moon_dial", false), DIAL_ADD("moon_dial", true), PHASE("moon_phase", false), HALO("moon_halo", true),
+        DIAL("moon_dial", false), PUFF("dust_puff", false), WAVE("dust_wave", false), HALO("moon_halo", true),
         HIND("moon_wing_hind", false), HIND_ADD("moon_wing_hind", true), FORE("moon_wing_fore", false), FORE_ADD("moon_wing_fore", true),
-        BEAM("moon_beam", true), RING("moon_ring", true), DOT("moon_dot", true);
+        BEAM("moon_beam", true), RING("moon_ring", true), DOT("moon_dot", true),
+        MOTE("dust_mote", false), MOTE_ADD("dust_mote", true), ZED("dust_z", false);
 
         final RenderType type;
 
@@ -137,6 +138,11 @@ final class MothLight {
 
     /** 늘 보는 쪽을 향하는 그림. back만큼 뒤로 물려 그립니다. */
     void board(Sheet sheet, double px, double py, double pz, double size, double turn, float[] color, double alpha, double back) {
+        board(sheet, px, py, pz, size, turn, ALL, color, alpha, back);
+    }
+
+    void board(Sheet sheet, double px, double py, double pz, double size, double turn, float[] uv, float[] color, double alpha, double back) {
+        if (alpha < 0.01D) return;
         double x = this.eye[0] - px, y = this.eye[1] - py, z = this.eye[2] - pz;
         double h = Math.max(1.0E-4D, Math.hypot(x, z)), l = Math.max(1.0E-4D, Math.hypot(h, y));
         double[] right = {z / h, 0.0D, -x / h}, up = {-x * y / h / l, h / l, -z * y / h / l}, front = {x / l, y / l, z / l}, at = {px, py, pz};
@@ -147,12 +153,15 @@ final class MothLight {
             double a = (i * c - j * s) * w, b = (i * s + j * c) * w;
             for (int n = 0; n < 3; n++) p[v][n] = at[n] + right[n] * a + up[n] * b - front[n] * back;
         }
-        quad(sheet, p, ALL, color, alpha);
+        quad(sheet, p, uv, color, alpha);
     }
 
     /** 위아래로 선 빛기둥. scroll은 빛줄기가 흐른 정도 */
     void tube(double low, double high, double lowRadius, double highRadius, double turn, double scroll, double wrap, float[] color, double lowAlpha, double highAlpha) {
-        int sides = 10;
+        tube(low, high, lowRadius, highRadius, turn, scroll, wrap, color, lowAlpha, highAlpha, 10);
+    }
+
+    void tube(double low, double high, double lowRadius, double highRadius, double turn, double scroll, double wrap, float[] color, double lowAlpha, double highAlpha, int sides) {
         double tall = (high - low) / 90.0D;
         for (int i = 0; i < sides; i++) {
             double a = turn + i * Math.PI * 2.0D / sides, b = turn + (i + 1) * Math.PI * 2.0D / sides, u = i * wrap / sides;

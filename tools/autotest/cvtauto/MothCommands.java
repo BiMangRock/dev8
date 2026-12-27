@@ -27,7 +27,7 @@ public class MothCommands {
             try {
                 for (var x : c.getSource().getLevel().getAllEntities()) if (x instanceof MothWitchEntity w) {
                     var b = MothWitchEntity.class.getDeclaredField("brain"); b.setAccessible(true); Object brain = b.get(w);
-                    for (String k : List.of("moths", "lantern", "powder", "cocoon", "moon", "flit")) { var f = brain.getClass().getDeclaredField(k + "In"); f.setAccessible(true); f.setInt(brain, k.equals(StringArgumentType.getString(c, "skill")) ? 0 : 100000); }
+                    for (String k : List.of("moths", "lantern", "powder", "cocoon", "chain", "moon", "flit")) { var f = brain.getClass().getDeclaredField(k + "In"); f.setAccessible(true); f.setInt(brain, k.equals(StringArgumentType.getString(c, "skill")) ? 0 : 100000); }
                 }
             } catch (ReflectiveOperationException x) { throw new RuntimeException(x); }
             return 1; })));

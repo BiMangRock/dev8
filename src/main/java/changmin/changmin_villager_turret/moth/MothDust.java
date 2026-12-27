@@ -11,7 +11,6 @@ public final class MothDust {
 
     public static final RegistryObject<SimpleParticleType> GOLD = dust("gold");
     public static final RegistryObject<SimpleParticleType> LILAC = dust("lilac");
-    public static final RegistryObject<SimpleParticleType> SLEEPY = dust("sleepy");
 
     private MothDust() {}
 

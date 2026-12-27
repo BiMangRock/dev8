@@ -9,6 +9,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Matrix4f;
 import com.mojang.math.Vector3f;
+import com.mojang.math.Vector4f;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -16,13 +17,22 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextComponent;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 import software.bernie.geckolib3.geo.render.built.GeoBone;
+
+import java.util.Map;
+import java.util.WeakHashMap;
 
 /** 나방 마녀. 쓰러지면 몸이 작아지며 나방 떼로 바뀝니다. */
 class MothWitchRenderer extends UnitGeoRenderer<MothWitchEntity> {
 
     private static final float BAR_WIDTH = 50.0F;
     private static final int LAST_MOTHS = 22;
+    /** 마녀마다 발밑에서 본 오른손의 자리. 사슬이 손에서 나가도록 그릴 때 적어 둡니다. */
+    private static final Map<MothWitchEntity, Vec3> HANDS = new WeakHashMap<>();
+
+    private MothWitchEntity witch;
+    private Matrix4f toFeet;
 
     MothWitchRenderer(EntityRendererProvider.Context context) {
         super(context, "moth_witch", 0.5F);
@@ -33,6 +43,9 @@ class MothWitchRenderer extends UnitGeoRenderer<MothWitchEntity> {
     public void render(MothWitchEntity witch, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffer, int light) {
         float gone = witch.scattered(partialTick);
         this.shadowRadius = 0.5F * (1.0F - gone);
+        this.witch = witch;
+        this.toFeet = pose.last().pose().copy();
+        this.toFeet.invert();
         if (gone < 1.0F) {
             float left = 1.0F - (float) MothLight.ease(gone);
             pose.pushPose();
@@ -63,9 +76,22 @@ class MothWitchRenderer extends UnitGeoRenderer<MothWitchEntity> {
         return new double[]{Math.cos(w) * r, (14.0D + i * 5 % 13 + 58.0D * k * k + 10.0D * k) / 16.0D, Math.sin(w) * r};
     }
 
+    /** 사슬을 쥔 손의 자리(월드) */
+    static Vec3 hand(MothWitchEntity witch, float partialTick) {
+        return witch.getPosition(partialTick).add(HANDS.getOrDefault(witch, new Vec3(0.0D, 1.3D, 0.0D)));
+    }
+
+    private void watchHand(GeoBone bone, PoseStack pose) {
+        if (!bone.name.equals("right_hand")) return;
+        Vector4f at = new Vector4f(bone.rotationPointX / 16.0F, (bone.rotationPointY - 4.0F) / 16.0F, (bone.rotationPointZ - 4.0F) / 16.0F, 1.0F);
+        at.transform(pose.last().pose());
+        at.transform(this.toFeet);
+        HANDS.put(this.witch, new Vec3(at.x(), at.y(), at.z()));
+    }
+
     @Override
     public void renderRecursively(GeoBone bone, PoseStack pose, VertexConsumer out, int light, int overlay, float red, float green, float blue, float alpha) {
-        Piece.walk(bone, pose, out, light, overlay, each -> true, null);
+        Piece.walk(bone, pose, out, light, overlay, each -> true, this::watchHand);
     }
 
     /** 날 때는 도는 쪽으로 몸을 눕힙니다. */

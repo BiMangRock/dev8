@@ -108,6 +108,7 @@ public class MothShotEntity extends Entity {
         if (along < 1.0D) return;
         if (this.target != null && Foes.isEnemy(this.target)) {
             Foes.hurt(this.target, this, this.witch, this.damage);
+            MothChainEntity.echo(this.target);
             this.playSound(SoundEvents.AMETHYST_BLOCK_HIT, 0.8F, 1.7F);
         }
         MothDust.burst(level, this.position(), 12, 0.2D);
@@ -121,7 +122,8 @@ public class MothShotEntity extends Entity {
         for (LivingEntity foe : Foes.around(level, next.add(0.0D, -1.6D, 0.0D), BIG_REACH, 3.2D, true)) {
             if (!this.touched.add(foe)) continue;
             Foes.hurt(foe, this, this.witch, this.damage);
-            if (!Foes.isBoss(foe)) Foes.fling(foe, next.subtract(this.way.scale(2.0D)), 0.3D, 0.2D);
+            MothChainEntity.echo(foe);
+            if (!Foes.isBoss(foe) && !MothChainEntity.isBound(foe)) Foes.fling(foe, next.subtract(this.way.scale(2.0D)), 0.3D, 0.2D);
             MothDust.burst(level, chest(foe), 16, 0.3D);
             this.playSound(SoundEvents.AMETHYST_BLOCK_BREAK, 1.0F, 1.2F);
         }

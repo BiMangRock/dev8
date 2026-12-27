@@ -29,13 +29,15 @@ final class MothSleep {
             foe.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ticks, 1));
             return;
         }
+        boolean fresh = !isAsleep(foe);
         foe.getPersistentData().putLong(UNTIL, Math.max(foe.getPersistentData().getLong(UNTIL), foe.level.getGameTime() + ticks));
+        if (fresh && ticks > 0) MothDreamEntity.over(foe);
     }
 
     @SubscribeEvent
     public static void onTick(LivingEvent.LivingUpdateEvent event) {
         LivingEntity foe = event.getEntityLiving();
-        if (!(foe.level instanceof ServerLevel level) || !foe.getPersistentData().contains(UNTIL)) return;
+        if (!(foe.level instanceof ServerLevel) || !foe.getPersistentData().contains(UNTIL)) return;
         if (!isAsleep(foe)) {
             foe.getPersistentData().remove(UNTIL);
             return;
@@ -43,6 +45,5 @@ final class MothSleep {
         Foes.hold(foe);
         Vec3 speed = foe.getDeltaMovement();
         foe.setDeltaMovement(speed.x * 0.5D, speed.y, speed.z * 0.5D);
-        if (foe.tickCount % 6 == 0) level.sendParticles(MothDust.SLEEPY.get(), foe.getX(), foe.getY() + foe.getBbHeight() + 0.2D, foe.getZ(), 2, 0.2D, 0.1D, 0.2D, 0.0D);
     }
 }

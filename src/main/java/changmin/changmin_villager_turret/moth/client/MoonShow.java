@@ -30,7 +30,8 @@ final class MoonShow {
     static final int MOTHS = 40;
 
     private static final double TAU = PI * 2.0D;
-    private static final double RADIUS = MothMoonEntity.RADIUS * 16.0D;
+    /** 제단 한가운데에서 받침대까지 */
+    private static final double POST = 71.0D;
     /** 날개 그림 한 도트의 크기, 한 번에 움직이는 조각의 도트 수 */
     private static final double DOT = 1.05D;
     private static final int TILE = 8;
@@ -118,8 +119,8 @@ final class MoonShow {
     // ── 모두 ──
 
     static void paint(MothLight light, double a) {
-        double fade = 1.0D - ease((a - 4.5D) / 1.0D), b = a - BEAM, turn = 0.12D * a;
-        dial(light, a, b, fade, turn);
+        double b = a - BEAM;
+        posts(light, a, 1.0D - ease((a - 4.5D) / 1.0D));
 
         double halo = clamp((a - 0.1D) / 0.7D) * (1.0D - ease((a - GONE - 0.1D) / 0.6D));
         double swell = halo * (1.0D + 0.06D * sin(a * 5.0D) + 0.35D * clamp((a - 2.0D) / 0.5D) * (1.0D - clamp(b / 0.8D)));
@@ -127,32 +128,26 @@ final class MoonShow {
         light.board(Sheet.HALO, 0.0D, HIGH, 0.0D, 105.0D * swell, -a * 0.4D, LILAC, 0.4D * halo, 33.0D);
         wings(light, a);
         if (b > 0.0D && b < 1.05D) beam(light, a, b);
-        double[] late = {0.0D, 0.13D, 0.3D};
-        for (int i = 0; i < 3; i++) {
-            double k = (b - 0.04D - late[i]) / 0.75D;
-            if (k > 0.0D && k < 1.0D) light.flat(Sheet.RING, (50.0D + 190.0D * out(k)) * (1.0D - i * 0.12D), 0.0D, 1.3D + i * 0.2D, 0.0D, i, ALL, i == 1 ? LILAC : WHITE, (1.0D - k) * 0.8D);
+        // 바닥을 훑고 나가는 빛의 벽 두 겹
+        for (int i = 0; i < 2; i++) {
+            double k = (b - 0.04D - i * 0.16D) / 0.7D;
+            if (k <= 0.0D || k >= 1.0D) continue;
+            double r = 24.0D + 92.0D * out(k), high = (26.0D - i * 8.0D) * sin(PI * min(1.0D, k * 1.15D + 0.12D));
+            light.tube(0.0D, high, r, r + 7.0D, i, 0.0D, 8.0D, i == 0 ? GOLD : LILAC, 0.75D * (1.0D - k), 0.0D, 24);
         }
         sparkles(light, a);
     }
 
-    /** 바닥의 문양과, 차례로 켜지는 달의 위상 여덟 개 */
-    private static void dial(MothLight light, double a, double b, double fade, double turn) {
-        double full = clamp(a / 0.85D) * 8.0D, flash = clamp(b * 14.0D) * (1.0D - ease((b - 0.5D) / 0.5D));
-        light.flat(Sheet.DIAL, 2.0D * RADIUS * out(a / 0.45D), 0.0D, 0.3D, 0.0D, turn, ALL, WHITE, fade * 0.95D);
-        light.flat(Sheet.DIAL_ADD, 2.0D * RADIUS, 0.0D, 0.5D, 0.0D, turn, ALL, GOLD, flash * 0.45D);
+    /** 달 제단의 받침대 위 달 여덟 개에서 하늘의 달로 모이는 빛줄기. 바닥은 입체 모델(moth_altar)입니다. */
+    private static void posts(MothLight light, double a, double fade) {
         for (int i = 0; i < 8; i++) {
-            double k = clamp((full - i) * 1.3D);
-            if (k <= 0.0D) continue;
-            double w = turn + i / 8.0D * TAU - PI / 2.0D, r = 90.0D / 128.0D * RADIUS, x = cos(w) * r, z = sin(w) * r;
-            double pop = 1.0D + 0.5D * sin(PI * clamp((full - i) / 1.6D));
-            light.flat(Sheet.PHASE, 21.5D * k * pop, x, 0.7D, z, 0.0D, new float[]{i / 8.0F, 0.0F, (i + 1) / 8.0F, 1.0F}, WHITE, fade);
-            // 위상에서 달로 모이는 빛줄기
-            double c = clamp((a - 1.95D - i * 0.035D) / 0.3D) * (1.0D - ease((b - 0.05D) / 0.25D));
+            double w = i / 8.0D * TAU, x = -sin(w) * POST, z = -cos(w) * POST;
+            double on = clamp((a - 0.4D - i * 0.09D) / 0.3D) * fade, c = clamp((a - 1.95D - i * 0.035D) / 0.3D) * (1.0D - ease((a - BEAM - 0.05D) / 0.25D)), y = 29.0D + 3.0D * c;
+            light.board(Sheet.HALO, x, y, z, 30.0D * on + 16.0D * c, a + i, GOLD, 0.4D * on + 0.5D * c, 9.0D);
             if (c <= 0.0D) continue;
-            double[] from = {x, 1.0D, z}, to = {x * (1.0D - c), 2.0D + (HIGH - 2.0D) * c, z * (1.0D - c)};
+            double[] from = {x, y, z}, to = {x * (1.0D - c), y + (HIGH - y) * c, z * (1.0D - c)};
             light.string(from, to, 5.0D, LILAC, 0.45D * c);
             light.string(from, to, 1.4D, GOLD, 0.9D * c);
-            light.flat(Sheet.HALO, 34.0D * c, x, 0.9D, z, a * 3.0D, ALL, GOLD, c);
         }
     }
 

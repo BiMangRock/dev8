@@ -18,6 +18,7 @@ public enum MothUpgrade {
     LANTERN("lantern", 0, MothItems.TOKEN_MID, Items.GOLD_INGOT),
     POWDER("powder", 6, MothItems.TOKEN_MID, Items.GOLD_INGOT),
     COCOON("cocoon", 0, MothItems.TOKEN_MID, Items.GOLD_INGOT),
+    CHAIN("chain", 0, MothItems.TOKEN_MID, Items.GOLD_INGOT),
     MOON("moon", 0, MothItems.TOKEN_HIGH, Items.EMERALD);
 
     private static final String KEY = "changmin_villager_turret.upgrade.moth_witch.";
@@ -47,6 +48,7 @@ public enum MothUpgrade {
         return switch (this) {
             case POWDER -> MothConfig.POWDER_LEVEL.get();
             case COCOON -> MothConfig.COCOON_LEVEL.get();
+            case CHAIN -> MothConfig.CHAIN_LEVEL.get();
             case MOON -> MothConfig.MOON_LEVEL.get();
             default -> 0;
         };
