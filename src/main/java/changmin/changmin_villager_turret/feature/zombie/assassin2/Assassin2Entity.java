@@ -1,11 +1,11 @@
 package changmin.changmin_villager_turret.feature.zombie.assassin2;
 
+import changmin.changmin_villager_turret.effects.ModParticles;
 import changmin.changmin_villager_turret.api.ModSounds;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.sounds.SoundEvent;
 import changmin.changmin_villager_turret.ally.IAlly;
 import changmin.changmin_villager_turret.zombieTribe.IZombieTribe;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag; // 🆕 추가
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -178,7 +178,7 @@ public class Assassin2Entity extends Monster implements IAnimatable, IZombieTrib
 
         // 이단 점프 시 소리와 파티클 효과 (닌자 느낌)
         if (!this.level.isClientSide) {
-            ((ServerLevel)this.level).sendParticles(ParticleTypes.CLOUD, this.getX(), this.getY(), this.getZ(), 5, 0.2, 0, 0.2, 0.05);
+            ((ServerLevel)this.level).sendParticles(ModParticles.SHADOW_PUFF.get(), this.getX(), this.getY() + 0.2, this.getZ(), 3, 0.3, 0.05, 0.3, 0.03);
             this.level.playSound(null, this.getX(), this.getY(), this.getZ(), ModSounds.ZOMBIE_ASSASSIN_JUMP.get(), this.getSoundSource(), 1.0F, 1.0F);
         }
     }

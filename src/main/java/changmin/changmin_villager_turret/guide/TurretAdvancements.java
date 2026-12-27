@@ -34,6 +34,7 @@ import java.util.List;
  *   first_upgrade : 터렛 업그레이드를 처음 구매 (AbstractTurretEntity.notifyTrade)
  *   veteran_turret: 근처 터렛이 Lv.10 달성 (AbstractTurretEntity.celebrateLevelUp)
  *   first_boss    : 근처에서 보스(좀비 보스·종말의 사도) 처치
+ *   treasure_hunter: 근처에서 보물 좀비 처치 (WaveRewards)
  *   all_turrets   : 전투 터렛 7종을 모두 설치
  */
 @Mod.EventBusSubscriber(modid = changmin_villager_turret.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
@@ -44,6 +45,7 @@ public final class TurretAdvancements {
     public static final String FIRST_UPGRADE = "first_upgrade";
     public static final String VETERAN = "veteran_turret";
     public static final String FIRST_BOSS = "first_boss";
+    public static final String TREASURE_HUNTER = "treasure_hunter";
     public static final String ALL_TURRETS = "all_turrets";
 
     public static final int VETERAN_LEVEL = 10;
@@ -122,12 +124,17 @@ public final class TurretAdvancements {
     public static void onBossDeath(LivingDeathEvent event) {
         LivingEntity dead = event.getEntityLiving();
         if (!(dead instanceof ZombieBossEntity) && !(dead instanceof ApostleOfTheEndEntity)) return;
+        awardNearby(dead, FIRST_BOSS);
+    }
+
+    /** 쓰러진 몹 근처의 플레이어 모두에게 지급합니다. */
+    public static void awardNearby(LivingEntity dead, String id) {
         if (!(dead.level instanceof ServerLevel serverLevel)) return;
 
         double rangeSqr = BOSS_CREDIT_RANGE * BOSS_CREDIT_RANGE;
         for (ServerPlayer player : serverLevel.players()) {
             if (player.distanceToSqr(dead) <= rangeSqr) {
-                award(player, FIRST_BOSS);
+                award(player, id);
             }
         }
     }

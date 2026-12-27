@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.feature.turret.villager_turret;
 
+import changmin.changmin_villager_turret.effects.ModParticles;
 import changmin.changmin_villager_turret.api.ModSounds;
 import net.minecraft.sounds.SoundEvent;
 import changmin.changmin_villager_turret.registry.ModEntityTypes;
@@ -55,6 +56,9 @@ public class TurretArrow extends Arrow implements IAnimatable {
     @Override
     public void tick() {
         super.tick();
+        if (this.level.isClientSide && !this.inGround && this.tickCount > 1) {
+            this.level.addParticle(ModParticles.ARROW_SPARK.get(), this.getX(), this.getY(), this.getZ(), 0.0D, 0.0D, 0.0D);
+        }
         // 수명 초과 시 자동 소멸 (서버 전용)
         if (!this.level.isClientSide && this.tickCount > this.maxLifeTicks) {
             this.discard();

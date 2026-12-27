@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.rewards;
 
+import changmin.changmin_villager_turret.effects.ModParticles;
 import changmin.changmin_villager_turret.ally.IAlly;
 import changmin.changmin_villager_turret.api.WaveEvent;
 import changmin.changmin_villager_turret.changmin_villager_turret;
@@ -112,7 +113,7 @@ public final class StatueEffects {
             StatueBlockEntity apple = find(level, StatueKind.GOLDEN_APPLE, turret.position());
             if (apple == null || turret.getHealth() >= turret.getMaxHealth()) continue;
             turret.heal((float) (turret.getMaxHealth() * RewardsConfig.APPLE_HEAL.get()));
-            level.sendParticles(ParticleTypes.HEART, turret.getX(), turret.getY() + 1.8D, turret.getZ(), 5, 0.4D, 0.3D, 0.4D, 0.0D);
+            level.sendParticles(ModParticles.HEAL_HEART.get(), turret.getX(), turret.getY() + 1.8D, turret.getZ(), 5, 0.4D, 0.3D, 0.4D, 0.0D);
             if (used.add(apple)) apple.play(PropBlockEntity.CLIP_GET);
         }
     }

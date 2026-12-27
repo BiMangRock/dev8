@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.feature.turret.lightning_wizard;
 
+import changmin.changmin_villager_turret.effects.ModParticles;
 import changmin.changmin_villager_turret.api.ModSounds;
 import software.bernie.geckolib3.util.GeckoLibUtil;
 import software.bernie.geckolib3.core.manager.AnimationFactory;
@@ -11,7 +12,6 @@ import software.bernie.geckolib3.core.IAnimatable;
 import changmin.changmin_villager_turret.ally.IAlly;
 import changmin.changmin_villager_turret.registry.ModEffects;
 import changmin.changmin_villager_turret.registry.ModEntityTypes;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -50,7 +50,7 @@ public class LightningProjectileEntity extends AbstractArrow implements IAnimata
         super.tick();
         if (this.level.isClientSide) {
             // 전기 불꽃 꼬리
-            this.level.addParticle(ParticleTypes.ELECTRIC_SPARK, this.getX(), this.getY(), this.getZ(), 0.0D, 0.0D, 0.0D);
+            this.level.addParticle((this.tickCount % 2 == 0 ? ModParticles.LIGHTNING_SPARK : ModParticles.LIGHTNING_GLOW).get(), this.getX(), this.getY() + 0.1D, this.getZ(), 0.0D, 0.0D, 0.0D);
         }
     }
 
@@ -84,8 +84,7 @@ public class LightningProjectileEntity extends AbstractArrow implements IAnimata
 
                 // 적중 이펙트 터뜨리기
                 if (this.level instanceof ServerLevel serverLevel) {
-                    serverLevel.sendParticles(ParticleTypes.FLASH, livingTarget.getX(), livingTarget.getY(0.5D), livingTarget.getZ(), 1, 0.0D, 0.0D, 0.0D, 0.0D);
-                    serverLevel.sendParticles(ParticleTypes.EXPLOSION, livingTarget.getX(), livingTarget.getY(0.5D), livingTarget.getZ(), 3, 0.1D, 0.1D, 0.1D, 0.1D);
+                    serverLevel.sendParticles(ModParticles.LIGHTNING_BURST.get(), livingTarget.getX(), livingTarget.getY(0.6D), livingTarget.getZ(), 1, 0.0D, 0.0D, 0.0D, 0.0D);
                 }
                 this.playSound(ModSounds.PROJECTILE_LIGHTNING_HIT.get(), 1.0F, 1.0F);
             }
@@ -97,7 +96,7 @@ public class LightningProjectileEntity extends AbstractArrow implements IAnimata
     @Override
     protected void onHitBlock(BlockHitResult result) {
         if (this.level instanceof ServerLevel serverLevel) {
-            serverLevel.sendParticles(ParticleTypes.ELECTRIC_SPARK, result.getLocation().x, result.getLocation().y, result.getLocation().z, 8, 0.1D, 0.1D, 0.1D, 0.1D);
+            serverLevel.sendParticles(ModParticles.LIGHTNING_SPARK.get(), result.getLocation().x, result.getLocation().y, result.getLocation().z, 5, 0.2D, 0.2D, 0.2D, 0.05D);
             this.discard();
         }
     }
