@@ -5,6 +5,11 @@ import changmin.changmin_villager_turret.api.ModSounds;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.sounds.SoundEvent;
 import changmin.changmin_villager_turret.ally.IAlly;
+import changmin.changmin_villager_turret.feature.animation.AnimatedUnit;
+import changmin.changmin_villager_turret.feature.animation.FoeBodyControl;
+import changmin.changmin_villager_turret.feature.animation.UnitAction;
+import changmin.changmin_villager_turret.feature.animation.UnitAnimationSet;
+import changmin.changmin_villager_turret.feature.animation.UnitAnimator;
 import changmin.changmin_villager_turret.zombieTribe.IZombieTribe;
 import net.minecraft.nbt.CompoundTag; // 🆕 추가
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -13,6 +18,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.control.BodyRotationControl;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.*;
@@ -22,22 +28,30 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib3.core.IAnimatable;
-import software.bernie.geckolib3.core.PlayState;
-import software.bernie.geckolib3.core.builder.AnimationBuilder;
-import software.bernie.geckolib3.core.controller.AnimationController;
-import software.bernie.geckolib3.core.event.predicate.AnimationEvent;
-import software.bernie.geckolib3.core.manager.AnimationData;
-import software.bernie.geckolib3.core.manager.AnimationFactory;
-import software.bernie.geckolib3.util.GeckoLibUtil;
 
-public class Assassin2Entity extends Monster implements IAnimatable, IZombieTribe {
-    private static final EntityDataAccessor<Boolean> DATA_IS_ATTACKING = SynchedEntityData.defineId(Assassin2Entity.class, EntityDataSerializers.BOOLEAN);
+public class Assassin2Entity extends Monster implements AnimatedUnit, IZombieTribe {
+    private static final EntityDataAccessor<Integer> DATA_ANIMATION = SynchedEntityData.defineId(Assassin2Entity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_ASSASSIN_LEVEL = SynchedEntityData.defineId(Assassin2Entity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_CURRENT_XP = SynchedEntityData.defineId(Assassin2Entity.class, EntityDataSerializers.INT);
 
-    private final AnimationFactory factory = GeckoLibUtil.createFactory(this);
-    public int attackTimer = 0;
+    /** 두 번째 칼을 휘두르는 순간에 검귀가 나갑니다. */
+    static final UnitAction ATTACK = new UnitAction("attack", 1.15D, 0.56D);
+    /** 웅크렸다가 0.2초에 뛰어오릅니다. */
+    static final UnitAction JUMP = new UnitAction("jump", 1.75D, 0.2D);
+    private static final UnitAction HURT = new UnitAction("hurt", 0.8D);
+    private static final UnitAnimationSet ANIMATIONS = UnitAnimationSet.of(ATTACK, JUMP, HURT);
+    private static final int DEATH_TICKS = 106;
+    private static final int HURT_REST_TICKS = 50;
+    /** 이어지는 자세 3틱 + 착지(1.33초)까지 */
+    private static final int FLIP_TICKS = 30;
+    private static final int AIR_JUMP_DELAY = 7;
+
+    private final UnitAnimator animator = new UnitAnimator(this, DATA_ANIMATION);
+    private int hurtRest = 0;
+    /** 공중제비가 끝날 때까지 남은 틱 */
+    private int flipTicks = 0;
+    /** 공중에서 한 번 더 뛸 때까지 남은 틱 */
+    private int airJumpDelay = 0;
 
     public Assassin2Entity(EntityType<? extends Monster> entityType, Level level) {
         super(entityType, level);
@@ -61,7 +75,7 @@ public class Assassin2Entity extends Monster implements IAnimatable, IZombieTrib
     @Override
     protected void defineSynchedData() {
         super.defineSynchedData();
-        this.entityData.define(DATA_IS_ATTACKING, false);
+        this.entityData.define(DATA_ANIMATION, 0);
         this.entityData.define(DATA_ASSASSIN_LEVEL, 1);
         this.entityData.define(DATA_CURRENT_XP, 0);
     }
@@ -116,13 +130,14 @@ public class Assassin2Entity extends Monster implements IAnimatable, IZombieTrib
 
     @Override
     public void aiStep() {
-        super.aiStep();
-        if (this.attackTimer > 0) {
-            this.attackTimer--;
-            if (!this.level.isClientSide) this.setAttacking(true);
-        } else {
-            if (!this.level.isClientSide) this.setAttacking(false);
+        // 목표 판단(goal)보다 먼저 세어야 놓는 순간이 어긋나지 않습니다
+        if (!this.level.isClientSide && this.isAlive()) {
+            this.animator.tickServer();
+            if (this.hurtRest > 0) this.hurtRest--;
+            if (this.animator.released(ATTACK)) this.shootSwordGhoul();
+            this.tickFlip();
         }
+        super.aiStep();
     }
 
     // 레벨업 로직 (기존 유지)
@@ -143,34 +158,105 @@ public class Assassin2Entity extends Monster implements IAnimatable, IZombieTrib
         this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(d);
     }
 
-    public boolean isAttacking() { return this.entityData.get(DATA_IS_ATTACKING); }
-    public void setAttacking(boolean attacking) { this.entityData.set(DATA_IS_ATTACKING, attacking); }
     public int getAssassinLevel() { return this.entityData.get(DATA_ASSASSIN_LEVEL); }
     public void setAssassinLevel(int level) { this.entityData.set(DATA_ASSASSIN_LEVEL, level); }
     public int getCurrentXp() { return this.entityData.get(DATA_CURRENT_XP); }
     public void setCurrentXp(int xp) { this.entityData.set(DATA_CURRENT_XP, xp); }
 
-    private <E extends IAnimatable> PlayState predicate(AnimationEvent<E> event) {
-        if (this.isAttacking()) {
-            event.getController().setAnimation(new AnimationBuilder().playOnce("attack"));
-            return PlayState.CONTINUE;
-        }
-        if (event.isMoving()) {
-            event.getController().setAnimation(new AnimationBuilder().loop("walk"));
-            return PlayState.CONTINUE;
-        }
-        return PlayState.STOP;
+    // ── 새 모습의 동작 ──
+    @Override
+    public UnitAnimator getAnimator() {
+        return this.animator;
     }
 
     @Override
-    public void registerControllers(AnimationData data) {
-        data.addAnimationController(new AnimationController<>(this, "controller", 4, this::predicate));
+    public UnitAnimationSet animationSet() {
+        return ANIMATIONS;
     }
 
     @Override
-    public AnimationFactory getFactory() { return this.factory; }
+    public String baseAnimation() {
+        return this.animationSpeed > 0.1F ? "walk" : "idle";
+    }
 
-    // Assassin2Entity 클래스 안에 추가
+    @Override
+    protected BodyRotationControl createBodyControl() {
+        return new FoeBodyControl(this, () -> this.animator.isShowingAction());
+    }
+
+    @Override
+    protected void tickDeath() {
+        this.deathTime++;
+        if (this.deathTime >= DEATH_TICKS && !this.level.isClientSide) {
+            this.level.broadcastEntityEvent(this, (byte) 60); // 연기
+            this.remove(RemovalReason.KILLED);
+        }
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        boolean damaged = super.hurt(source, amount);
+        if (damaged && !this.level.isClientSide && this.isAlive() && this.hurtRest <= 0) {
+            this.animator.playIfFree(HURT);
+            this.hurtRest = HURT_REST_TICKS;
+        }
+        return damaged;
+    }
+
+    // ── 공격과 점프 ──
+    /** 베기를 시작합니다. 공중제비를 도는 중이면 베는 동작 없이 바로 날립니다. 이미 베는 중이면 false */
+    boolean startAttack() {
+        if (this.isFlipping()) {
+            this.shootSwordGhoul();
+            return true;
+        }
+        if (this.animator.isWindingUp()) return false;
+        this.animator.begin(ATTACK, 1.0D);
+        return true;
+    }
+
+    private void shootSwordGhoul() {
+        LivingEntity target = this.getTarget();
+        if (target == null) return;
+        // 3D 조준 벡터 계산 (눈 높이 기준)
+        Vec3 start = this.position().add(0, this.getEyeHeight(), 0);
+        Vec3 end = target.position().add(0, target.getEyeHeight() * 0.8, 0);
+        Vec3 move = end.subtract(start).normalize().scale(0.9D);
+        this.level.addFreshEntity(new SwordGhoulEntity(this.level, this, move.x, move.y, move.z));
+    }
+
+    boolean isFlipping() {
+        return this.flipTicks > 0;
+    }
+
+    /** 웅크렸다가 두 번 뛰며 공중제비를 돕니다. 베는 중이면 false */
+    boolean startFlip() {
+        if (this.animator.isWindingUp()) return false;
+        this.animator.begin(JUMP, 1.0D);
+        this.flipTicks = FLIP_TICKS;
+        return true;
+    }
+
+    private void tickFlip() {
+        if (this.flipTicks > 0) this.flipTicks--;
+        if (this.animator.released(JUMP)) {
+            this.leap();
+            this.airJumpDelay = AIR_JUMP_DELAY;
+        } else if (this.airJumpDelay > 0 && --this.airJumpDelay == 0 && !this.onGround) {
+            this.performAirJump();
+            // 이단 점프 시 더 강력한 공중 대쉬 효과
+            Vec3 dash = this.getLookAngle().scale(0.8);
+            this.setDeltaMovement(this.getDeltaMovement().add(dash.x, 0.1, dash.z));
+        }
+    }
+
+    /** 보는 쪽으로 살짝 나아가며 뛰어오릅니다. */
+    void leap() {
+        this.performAssassinJump();
+        Vec3 dash = this.getLookAngle().scale(0.5);
+        this.setDeltaMovement(this.getDeltaMovement().add(dash.x, 0.2, dash.z));
+    }
+
     public void performAirJump() {
         // 현재 속도를 가져와서 Y값(높이)만 위로 다시 설정 (0.5D 정도가 적당함)
         Vec3 currentMove = this.getDeltaMovement();

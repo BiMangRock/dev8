@@ -4,21 +4,30 @@ import changmin.changmin_villager_turret.api.ModSounds;
 import net.minecraft.sounds.SoundEvent;
 import changmin.changmin_villager_turret.feature.turret.common.TurretTradeUtil;
 
+import changmin.changmin_villager_turret.feature.animation.AnimatedUnit;
+import changmin.changmin_villager_turret.feature.animation.FoeBodyControl;
+import changmin.changmin_villager_turret.feature.animation.UnitAction;
+import changmin.changmin_villager_turret.feature.animation.UnitAnimationSet;
+import changmin.changmin_villager_turret.feature.animation.UnitAnimator;
+import changmin.changmin_villager_turret.feature.zombie.angel_zombie.AngelZombieArrow;
 import changmin.changmin_villager_turret.feature.zombie.angel_zombie.AngelZombieEntity;
 import changmin.changmin_villager_turret.feature.zombie.raged_angel_zombie.RagedAngelZombieEntity;
 import changmin.changmin_villager_turret.registry.ModEntityTypes;
 import changmin.changmin_villager_turret.zombieTribe.IZombieTribe;
 import changmin.changmin_villager_turret.ally.IAlly;
+import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.TextComponent;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.ai.control.BodyRotationControl;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.*;
@@ -27,23 +36,33 @@ import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import software.bernie.geckolib3.core.IAnimatable;
-import software.bernie.geckolib3.core.PlayState;
-import software.bernie.geckolib3.core.builder.AnimationBuilder;
-import software.bernie.geckolib3.core.controller.AnimationController;
-import software.bernie.geckolib3.core.event.predicate.AnimationEvent;
-import software.bernie.geckolib3.core.manager.AnimationData;
-import software.bernie.geckolib3.core.manager.AnimationFactory;
-import software.bernie.geckolib3.util.GeckoLibUtil;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.List;
 
-public class ApostleOfTheEndEntity extends Monster implements IAnimatable, IZombieTribe {
-    private final AnimationFactory factory = GeckoLibUtil.createFactory(this);
+public class ApostleOfTheEndEntity extends Monster implements AnimatedUnit, IZombieTribe {
     private static final EntityDataAccessor<Integer> DATA_SUMMON_TIME = SynchedEntityData.defineId(ApostleOfTheEndEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_ANGEL_COUNT = SynchedEntityData.defineId(ApostleOfTheEndEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_ANIMATION = SynchedEntityData.defineId(ApostleOfTheEndEntity.class, EntityDataSerializers.INT);
     public static final int MAX_SUMMON_COOLDOWN = 600;
+
+    /** 등 뒤 고리의 화살이 나가는 순간 */
+    static final UnitAction ATTACK = new UnitAction("attack", 1.6D, 0.56D);
+    /** 하늘로 올린 고리가 내려앉아 문이 열리는 순간에 천사가 나옵니다. */
+    private static final UnitAction SUMMON = new UnitAction("summon", 2.6D, 1.5D);
+    private static final UnitAction HURT = new UnitAction("hurt", 0.95D);
+    private static final UnitAnimationSet ANIMATIONS = UnitAnimationSet.of(ATTACK, SUMMON, HURT);
+    private static final int DEATH_TICKS = 130;
+    private static final int HURT_REST_TICKS = 60;
+    /** 고리에 박힌 화살의 자리: 옆으로, 위로 (블록) */
+    private static final double[][] ARROW_SPOTS = {{0.28D, 2.25D}, {-0.28D, 2.25D}, {0.59D, 1.94D}, {-0.59D, 1.94D}};
+
+    private final UnitAnimator animator = new UnitAnimator(this, DATA_ANIMATION);
+    private int hurtRest = 0;
+    /** 고리가 내려앉으면 부를 천사 수. 분노한 순간의 세 마리는 나올 때까지 무적이 이어집니다. */
+    private int pendingAngels = 0;
+    private boolean rageSummon = false;
 
     // 일반 천사와 분노한 천사를 공통으로 관리하기 위해 Generic 타입을 Monster로 변경합니다.
     // 메모리 목록은 저장되지 않으므로, 주기적으로 주변에서 "리더가 나인 천사"를 다시 찾아 채웁니다. (refreshAngels)
@@ -56,8 +75,6 @@ public class ApostleOfTheEndEntity extends Monster implements IAnimatable, IZomb
     // 💡 체력이 처음으로 50% 이하가 되었는지 기록할 감지 플래그
     private boolean hasRaged = false;
 
-    public int attackTimer = 0;
-
     public ApostleOfTheEndEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
         this.xpReward = 150; // 처치 경험치 (플레이어가 잡았을 때 드롭, 바닐라 몬스터 기본값 5)
@@ -68,6 +85,7 @@ public class ApostleOfTheEndEntity extends Monster implements IAnimatable, IZomb
         super.defineSynchedData();
         this.entityData.define(DATA_SUMMON_TIME, MAX_SUMMON_COOLDOWN);
         this.entityData.define(DATA_ANGEL_COUNT, 0);
+        this.entityData.define(DATA_ANIMATION, 0);
     }
 
     // 💡 게임 저장/로드 시 체력 50% 이하 달성 상태(hasRaged)가 보존되도록 NBT 입출력을 추가합니다.
@@ -105,8 +123,17 @@ public class ApostleOfTheEndEntity extends Monster implements IAnimatable, IZomb
 
     @Override
     public void aiStep() {
+        // 목표 판단(goal)보다 먼저 세어야 놓는 순간이 어긋나지 않습니다
+        if (!this.level.isClientSide && this.isAlive()) {
+            this.animator.tickServer();
+            if (this.hurtRest > 0) this.hurtRest--;
+            if (this.animator.released(ATTACK)) this.shootArrows();
+            if (this.animator.released(SUMMON)) this.openGates();
+            if (this.pendingAngels > 0 && !this.animator.isWindingUp()) this.animator.begin(SUMMON, 1.0D);
+        }
         super.aiStep();
-        if (!this.level.isClientSide) {
+        // 쓰러지는 동작이 길어졌으니, 쓰러지는 동안에는 부르지 않습니다
+        if (!this.level.isClientSide && this.isAlive()) {
             if (this.tickCount % ANGEL_SCAN_INTERVAL == 0) {
                 refreshAngels();
             } else {
@@ -127,10 +154,10 @@ public class ApostleOfTheEndEntity extends Monster implements IAnimatable, IZomb
                 }
                 this.summonedAngels.clear();
 
-                // 즉시 최대 수치(3마리)만큼 분노한 천사(Raged Angel)를 강제 소환합니다.
-                for (int i = 0; i < 3; i++) {
-                    summonRagedAngel();
-                }
+                // 최대 수치(3마리)만큼 분노한 천사(Raged Angel)를 부르기 시작합니다. 나올 때까지는 무적입니다.
+                this.pendingAngels = 3;
+                this.rageSummon = true;
+                this.animator.begin(SUMMON, 1.0D);
 
                 // 기믹 발동 후 소환 쿨타임을 초기화합니다.
                 this.entityData.set(DATA_SUMMON_TIME, MAX_SUMMON_COOLDOWN);
@@ -142,24 +169,67 @@ public class ApostleOfTheEndEntity extends Monster implements IAnimatable, IZomb
                 this.entityData.set(DATA_SUMMON_TIME, currentTimer - 1);
             } else {
                 if (this.getSummonedAngelsCount() < 3) {
-                    // 💡 분노 모드가 활성화되었다면 Raged Angel을 소환하고, 아니라면 일반 Angel을 소환합니다.
-                    if (this.hasRaged) {
-                        summonRagedAngel();
-                    } else {
-                        summonAngel();
-                    }
+                    this.pendingAngels = Math.max(this.pendingAngels, 1);
                 }
                 this.entityData.set(DATA_SUMMON_TIME, MAX_SUMMON_COOLDOWN);
             }
         }
-        if (this.attackTimer > 0) this.attackTimer--;
+    }
+
+    /** 고리가 내려앉은 자리에서 천사가 나옵니다. 분노했다면 분노한 천사가 나옵니다. */
+    private void openGates() {
+        int count = this.pendingAngels;
+        this.pendingAngels = 0;
+        this.rageSummon = false;
+        for (int i = 0; i < count; i++) {
+            BlockPos gate = this.gate(count == 1 ? this.random.nextInt(3) : i);
+            if (this.hasRaged) {
+                summonRagedAngel(gate);
+            } else {
+                summonAngel(gate);
+            }
+        }
+    }
+
+    /** 고리 셋이 내려앉는 자리: 앞, 앞의 왼쪽과 오른쪽. 막혀 있으면 사도의 머리 위 */
+    private BlockPos gate(int index) {
+        double yaw = Math.toRadians(this.yBodyRot + (index - 1) * 68.0F);
+        BlockPos pos = new BlockPos(this.getX() - Math.sin(yaw) * 1.4D, this.getY() + 0.5D, this.getZ() + Math.cos(yaw) * 1.4D);
+        boolean open = this.level.getBlockState(pos).getCollisionShape(this.level, pos).isEmpty()
+                && this.level.getBlockState(pos.above()).getCollisionShape(this.level, pos.above()).isEmpty();
+        return open ? pos : this.blockPosition().above();
+    }
+
+    /** 화살 쏘기를 시작합니다. 부르는 중이면 false */
+    boolean startAttack() {
+        if (this.animator.isWindingUp()) return false;
+        this.animator.begin(ATTACK, 1.0D);
+        return true;
+    }
+
+    /** 살아 있는 천사 수 + 1발. 등 뒤 고리에 박힌 화살의 자리에서 나갑니다. */
+    private void shootArrows() {
+        LivingEntity target = this.getTarget();
+        if (target == null) return;
+        int arrowCount = this.getSummonedAngelsCount() + 1;
+        for (int i = 0; i < arrowCount; i++) {
+            double[] spot = ARROW_SPOTS[i % ARROW_SPOTS.length];
+            Vec3 from = this.position().add(new Vec3(spot[0], spot[1], -0.5D).yRot(-this.yBodyRot * Mth.DEG_TO_RAD));
+            AngelZombieArrow arrow = new AngelZombieArrow(this.level, this);
+            arrow.setPos(from.x, from.y, from.z);
+            double dx = target.getX() - from.x;
+            double dy = target.getY(0.33D) - from.y;
+            double dz = target.getZ() - from.z;
+            arrow.shoot(dx, dy + Math.sqrt(dx * dx + dz * dz) * 0.15D, dz, 1.6F, 3.0F); // 조금 더 퍼지게
+            this.level.addFreshEntity(arrow);
+        }
     }
 
     // 일반 천사 소환
-    private void summonAngel() {
+    private void summonAngel(BlockPos pos) {
         if (this.level instanceof ServerLevel serverLevel) {
             AngelZombieEntity angel = (AngelZombieEntity) ModEntityTypes.ANGEL_ZOMBIE.get().spawn(
-                    serverLevel, null, null, this.blockPosition().above(),
+                    serverLevel, null, null, pos,
                     MobSpawnType.MOB_SUMMONED, true, false
             );
 
@@ -173,11 +243,11 @@ public class ApostleOfTheEndEntity extends Monster implements IAnimatable, IZomb
     }
 
     // 💡 분노한 천사(Raged Angel) 소환 신규 메서드
-    private void summonRagedAngel() {
+    private void summonRagedAngel(BlockPos pos) {
         if (this.level instanceof ServerLevel serverLevel) {
             // ※ ModEntityTypes.RAGED_ANGEL_ZOMBIE 명칭이 모드 프로젝트 내 등록된 명칭과 일치하는지 확인해 주세요.
             RagedAngelZombieEntity ragedAngel = (RagedAngelZombieEntity) ModEntityTypes.RAGED_ANGEL_ZOMBIE.get().spawn(
-                    serverLevel, null, null, this.blockPosition().above(),
+                    serverLevel, null, null, pos,
                     MobSpawnType.MOB_SUMMONED, true, false
             );
 
@@ -226,7 +296,7 @@ public class ApostleOfTheEndEntity extends Monster implements IAnimatable, IZomb
             }
 
             // 무적 상태 체크
-            if (this.getSummonedAngelsCount() > 0) {
+            if (this.getSummonedAngelsCount() > 0 || this.rageSummon) {
                 if (source.getEntity() instanceof Player player) {
                     player.displayClientMessage(TurretTradeUtil.tr("changmin_villager_turret.text.misc.7"), true);
                     this.level.playSound(null, this.getX(), this.getY(), this.getZ(), ModSounds.ZOMBIE_APOSTLE_IMMUNE.get(), this.getSoundSource(), 1.0F, 1.0F);
@@ -234,30 +304,46 @@ public class ApostleOfTheEndEntity extends Monster implements IAnimatable, IZomb
                 return false;
             }
         }
-        return super.hurt(source, amount);
+        boolean damaged = super.hurt(source, amount);
+        if (damaged && !this.level.isClientSide && this.isAlive() && this.hurtRest <= 0) {
+            this.animator.playIfFree(HURT);
+            this.hurtRest = HURT_REST_TICKS;
+        }
+        return damaged;
     }
 
     public int getSummonTimer() { return this.entityData.get(DATA_SUMMON_TIME); }
     public int getSummonedAngelsCount() { return this.entityData.get(DATA_ANGEL_COUNT); }
 
-    private <E extends IAnimatable> PlayState predicate(AnimationEvent<E> event) {
-        if (this.attackTimer > 0) {
-            event.getController().setAnimation(new AnimationBuilder().playOnce("attack"));
-        } else if (event.isMoving()) {
-            event.getController().setAnimation(new AnimationBuilder().loop("walk"));
-        } else {
-            event.getController().setAnimation(new AnimationBuilder().loop("idle"));
+    // ── 새 모습의 동작 ──
+    @Override
+    public UnitAnimator getAnimator() {
+        return this.animator;
+    }
+
+    @Override
+    public UnitAnimationSet animationSet() {
+        return ANIMATIONS;
+    }
+
+    @Override
+    public String baseAnimation() {
+        return this.animationSpeed > 0.1F ? "walk" : "idle";
+    }
+
+    @Override
+    protected BodyRotationControl createBodyControl() {
+        return new FoeBodyControl(this, () -> this.animator.isShowingAction());
+    }
+
+    @Override
+    protected void tickDeath() {
+        this.deathTime++;
+        if (this.deathTime >= DEATH_TICKS && !this.level.isClientSide) {
+            this.level.broadcastEntityEvent(this, (byte) 60); // 연기
+            this.remove(RemovalReason.KILLED);
         }
-        return PlayState.CONTINUE;
     }
-
-    @Override
-    public void registerControllers(AnimationData data) {
-        data.addAnimationController(new AnimationController<>(this, "controller", 2, this::predicate));
-    }
-
-    @Override
-    public AnimationFactory getFactory() { return factory; }
 
     // ── 목소리 ──
     @Override protected SoundEvent getAmbientSound() { return ModSounds.ZOMBIE_COMMON_IDLE.get(); }
