@@ -1,6 +1,6 @@
 package changmin.changmin_villager_turret.feature.hero.healer_hero;
 
-import changmin.changmin_villager_turret.client.geo.UnitGeoRenderer;
+import changmin.changmin_villager_turret.mounts.client.MountedHeroRenderer;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -12,7 +12,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextComponent;
 
-public class HealerHeroRenderer extends UnitGeoRenderer<HealerHeroEntity> {
+public class HealerHeroRenderer extends MountedHeroRenderer<HealerHeroEntity> {
     public HealerHeroRenderer(EntityRendererProvider.Context context) {
         super(context, "healer_hero", 0.5F);
     }
@@ -21,11 +21,6 @@ public class HealerHeroRenderer extends UnitGeoRenderer<HealerHeroEntity> {
     @Override
     protected float getDeathMaxRotation(HealerHeroEntity entity) {
         return 90.0F;
-    }
-
-    @Override
-    public boolean shouldShowName(HealerHeroEntity entity) {
-        return true;
     }
 
     @Override

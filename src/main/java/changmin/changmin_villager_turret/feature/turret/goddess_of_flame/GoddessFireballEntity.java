@@ -26,13 +26,16 @@ public class GoddessFireballEntity extends ThrowableItemProjectile implements IA
     private static final AnimationBuilder FLY = new AnimationBuilder().loop("fly");
 
     private final AnimationFactory factory = GeckoLibUtil.createFactory(this);
+    /** 여신의 레벨만큼 더해지는 피해 */
+    private float extraDamage;
 
     public GoddessFireballEntity(EntityType<? extends GoddessFireballEntity> type, Level level) {
         super(type, level);
     }
 
-    public GoddessFireballEntity(Level level, LivingEntity shooter) {
+    public GoddessFireballEntity(Level level, LivingEntity shooter, float extraDamage) {
         super(ModEntityTypes.GODDESS_FIREBALL.get(), shooter, level);
+        this.extraDamage = extraDamage;
     }
 
     @Override
@@ -64,7 +67,8 @@ public class GoddessFireballEntity extends ThrowableItemProjectile implements IA
 
                 // 좀비 진형만 공격 및 화염 피해 부여
                 if (IZombieTribe.isZombieTribe(target)) {
-                    target.hurt(DamageSource.thrown(this, this.getOwner()), 5.0F); // 5 데미지 가량 타격
+                    boolean hurt = target.hurt(DamageSource.thrown(this, this.getOwner()), 5.0F + this.extraDamage); // 5 데미지 가량 타격
+                    if (hurt && this.getOwner() instanceof GoddessOfFlameEntity goddess) goddess.addXp(1);
                     target.setRemainingFireTicks(60); // 3초간 화염 유발
                     this.discard();
                 }

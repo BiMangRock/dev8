@@ -5,14 +5,19 @@ import net.minecraft.sounds.SoundEvent;
 import changmin.changmin_villager_turret.feature.turret.common.TurretTradeUtil;
 
 import changmin.changmin_villager_turret.ally.IAlly;
-import changmin.changmin_villager_turret.feature.animation.AnimatedUnit;
 import changmin.changmin_villager_turret.feature.animation.UnitAction;
 import changmin.changmin_villager_turret.feature.animation.UnitAnimationSet;
 import changmin.changmin_villager_turret.feature.animation.UnitAnimator;
+import changmin.changmin_villager_turret.mounts.GuardKind;
+import changmin.changmin_villager_turret.mounts.HeroEscort;
+import changmin.changmin_villager_turret.mounts.HeroMount;
+import changmin.changmin_villager_turret.mounts.MountKind;
+import changmin.changmin_villager_turret.mounts.MountedHero;
 import changmin.changmin_villager_turret.zombieTribe.IZombieTribe;
 import changmin.changmin_villager_turret.feature.turret.healer.HealerTurretEntity;
 import changmin.changmin_villager_turret.registry.ModEntityTypes;
 import changmin.changmin_villager_turret.registry.ModItems; // 🆕 추가
+import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
@@ -24,9 +29,11 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.InteractionHand; // 🆕 추가
 import net.minecraft.world.InteractionResult; // 🆕 추가
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -34,16 +41,19 @@ import net.minecraft.world.entity.ai.goal.*;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack; // 🆕 추가
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.network.chat.TextComponent;
 
 import javax.annotation.Nullable;
 import java.util.UUID;
 
-public class HealerHeroEntity extends PathfinderMob implements IAlly, AnimatedUnit {
+public class HealerHeroEntity extends PathfinderMob implements IAlly, MountedHero {
     private static final EntityDataAccessor<Integer> DATA_LEVEL = SynchedEntityData.defineId(HealerHeroEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_XP_BUFF = SynchedEntityData.defineId(HealerHeroEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_XP_ATTACK = SynchedEntityData.defineId(HealerHeroEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_ANIMATION = SynchedEntityData.defineId(HealerHeroEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_MOUNT = SynchedEntityData.defineId(HealerHeroEntity.class, EntityDataSerializers.INT);
 
     public static final UUID HERO_GROWTH_ID = UUID.fromString("4e5f6a7b-8c9d-0e1f-2a3b-4c5d6e7f8a9b");
 
@@ -51,9 +61,18 @@ public class HealerHeroEntity extends PathfinderMob implements IAlly, AnimatedUn
     static final UnitAction ATTACK = new UnitAction("attackorheal", 2.0D, 0.68D);
     static final UnitAction BUILD = new UnitAction("build", 1.0D, 0.8D);
     private static final UnitAction HURT = new UnitAction("hurt", 0.6D);
-    private static final UnitAnimationSet ANIMATIONS = UnitAnimationSet.of(ATTACK, BUILD, HURT);
+    /** 같은 동작을 탈것에 앉아서 할 때 */
+    private static final UnitAction RIDE_ATTACK = new UnitAction("ride_attack", 2.0D, 0.68D);
+    private static final UnitAction RIDE_BUILD = new UnitAction("ride_build", 1.0D, 0.8D);
+    private static final UnitAction RIDE_HURT = new UnitAction("ride_hurt", 0.6D);
+    /** 타고 한가롭게 거닐 때의 길찾기 배율. 달리지 않고 걷습니다. */
+    private static final double RIDE_STROLL = 0.5D;
+    private static final UnitAnimationSet ANIMATIONS = UnitAnimationSet.of(ATTACK, BUILD, HURT,
+            RIDE_ATTACK, RIDE_BUILD, RIDE_HURT, MountKind.WHITE_STAG.ram);
 
     private final UnitAnimator animator = new UnitAnimator(this, DATA_ANIMATION);
+    private final HeroMount mount = new HeroMount(this, DATA_MOUNT, MountKind.WHITE_STAG);
+    private final HeroEscort escort = new HeroEscort(this, GuardKind.PETAL_FAIRY, GuardKind.LEAF_FAIRY);
     /** 공격이나 소환 동작이 끝날 때까지 남은 틱 */
     private int actionTicks = 0;
     @Nullable
@@ -90,6 +109,7 @@ public class HealerHeroEntity extends PathfinderMob implements IAlly, AnimatedUn
         this.entityData.define(DATA_XP_BUFF, 0);
         this.entityData.define(DATA_XP_ATTACK, 0);
         this.entityData.define(DATA_ANIMATION, 0);
+        this.entityData.define(DATA_MOUNT, 0);
     }
 
     @Override
@@ -148,8 +168,12 @@ public class HealerHeroEntity extends PathfinderMob implements IAlly, AnimatedUn
         if (!this.level.isClientSide) {
             this.animator.tickServer();
             if (this.actionTicks > 0) this.actionTicks--;
-            if (this.animator.released(ATTACK) && this.aim != null) HealerHeroSkills.shootHearts(this, this.aim);
-            if (this.animator.released(BUILD)) HealerHeroSkills.placeTotem(this);
+            if ((this.animator.released(ATTACK) || this.animator.released(RIDE_ATTACK)) && this.aim != null) HealerHeroSkills.shootHearts(this, this.aim);
+            if (this.animator.released(BUILD) || this.animator.released(RIDE_BUILD)) HealerHeroSkills.placeTotem(this);
+            this.mount.tickServer();
+            this.escort.tickServer();
+        } else {
+            this.mount.tickClient();
         }
     }
 
@@ -185,7 +209,7 @@ public class HealerHeroEntity extends PathfinderMob implements IAlly, AnimatedUn
     }
 
     private void triggerUltimateStorm() {
-        this.animator.playIfFree(ATTACK);
+        this.animator.playIfFree(this.mount.isMounted() ? RIDE_ATTACK : ATTACK);
         int count = 10 + (this.getHeroLevel() / 5) * 5;
 
         for (int i = 0; i < count; i++) {
@@ -235,12 +259,12 @@ public class HealerHeroEntity extends PathfinderMob implements IAlly, AnimatedUn
     /** 하트를 모으기 시작합니다. 하트는 손을 떠나는 순간에 나갑니다. */
     public void beginAttack(LivingEntity target) {
         this.aim = target;
-        beginAction(ATTACK);
+        beginAction(this.mount.isMounted() ? RIDE_ATTACK : ATTACK);
     }
 
     /** 토템을 놓기 시작합니다. */
     public void beginBuild() {
-        beginAction(BUILD);
+        beginAction(this.mount.isMounted() ? RIDE_BUILD : BUILD);
     }
 
     private void beginAction(UnitAction action) {
@@ -249,9 +273,20 @@ public class HealerHeroEntity extends PathfinderMob implements IAlly, AnimatedUn
     }
 
     public boolean isActing() {
+        return isCasting() || this.mount.isRamming();
+    }
+
+    @Override
+    public boolean isCasting() {
         return this.actionTicks > 0;
     }
 
+    @Override
+    public void onRamHit(int enemies) {
+        recordAttackXP(enemies);
+    }
+
+    @Override
     public int getHeroLevel() { return this.entityData.get(DATA_LEVEL); }
     public void setHeroLevel(int level) { this.entityData.set(DATA_LEVEL, level); }
     public int getXpBuff() { return this.entityData.get(DATA_XP_BUFF); }
@@ -271,6 +306,7 @@ public class HealerHeroEntity extends PathfinderMob implements IAlly, AnimatedUn
         tag.putInt("HomeY", this.homeY);
         tag.putInt("HomeZ", this.homeZ);
         tag.putBoolean("IsBound", this.isBound);
+        this.escort.save(tag);
     }
 
     // 🆕 NBT 경비 좌표 파일 불러오기 연동 보강
@@ -286,6 +322,54 @@ public class HealerHeroEntity extends PathfinderMob implements IAlly, AnimatedUn
         if (tag.contains("IsBound")) this.isBound = tag.getBoolean("IsBound");
         // (예전 세이브의 "SummonedTurrets" 목록은 더 이상 쓰지 않음 — 주변 검색으로 대체)
         this.updateMaxHealthAttribute();
+        this.escort.load(tag);
+    }
+
+    // ── 탈것과 호위무사 (mounts 묶음) ──
+    @Override
+    public HeroMount getMount() {
+        return this.mount;
+    }
+
+    @Override
+    public HeroEscort getEscort() {
+        return this.escort;
+    }
+
+    /** 부모의 생성자가 크기를 물을 때는 아직 탈것이 없습니다. */
+    @Override
+    public EntityDimensions getDimensions(Pose pose) {
+        EntityDimensions onFoot = super.getDimensions(pose);
+        return this.mount == null ? onFoot : this.mount.size(onFoot);
+    }
+
+    @Override
+    protected float getStandingEyeHeight(Pose pose, EntityDimensions size) {
+        float onFoot = super.getStandingEyeHeight(pose, size);
+        return this.mount == null ? onFoot : this.mount.eyeHeight(onFoot);
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (this.mount != null && DATA_MOUNT.equals(key)) this.mount.onSynced();
+    }
+
+    @Override
+    public AABB getBoundingBoxForCulling() {
+        return this.mount.isMounted() ? super.getBoundingBoxForCulling().inflate(1.0D, 0.5D, 1.0D) : super.getBoundingBoxForCulling();
+    }
+
+    @Override
+    public void die(DamageSource source) {
+        if (!this.level.isClientSide) this.mount.dismount();
+        super.die(source);
+    }
+
+    @Override
+    protected void playStepSound(BlockPos pos, BlockState state) {
+        if (this.mount.isMounted()) this.playSound(SoundEvents.HORSE_STEP, 0.25F, 1.0F);
+        else super.playStepSound(pos, state);
     }
 
     // ── 새 모습의 동작 ──
@@ -301,7 +385,8 @@ public class HealerHeroEntity extends PathfinderMob implements IAlly, AnimatedUn
 
     @Override
     public String baseAnimation() {
-        return this.animationSpeed > 0.1F ? "walk" : "idle";
+        String riding = this.mount.riderAnimation();
+        return riding != null ? riding : this.animationSpeed > 0.1F ? "walk" : "idle";
     }
 
     @Override
@@ -312,7 +397,7 @@ public class HealerHeroEntity extends PathfinderMob implements IAlly, AnimatedUn
     @Override
     public boolean hurt(DamageSource source, float amount) {
         boolean damaged = super.hurt(source, amount);
-        if (damaged && !this.level.isClientSide && this.isAlive()) this.animator.playIfFree(HURT);
+        if (damaged && !this.level.isClientSide && this.isAlive()) this.animator.playIfFree(this.mount.isMounted() ? RIDE_HURT : HURT);
         return damaged;
     }
 
@@ -327,6 +412,11 @@ public class HealerHeroEntity extends PathfinderMob implements IAlly, AnimatedUn
         @Override
         public boolean canUse() {
             return this.hero.getHeroLevel() >= 3 && super.canUse();
+        }
+
+        @Override
+        public void start() {
+            this.mob.getNavigation().moveTo(this.wantedX, this.wantedY, this.wantedZ, this.hero.mount.isMounted() ? RIDE_STROLL : this.speedModifier);
         }
     }
 

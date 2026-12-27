@@ -34,7 +34,7 @@ public class GoddessRangedAttackGoal extends Goal {
                 attackDelay--;
             }
 
-            if (attackDelay <= 0) {
+            if (attackDelay <= 0 && goddess.canStartAttack()) {
                 goddess.startAttackSequence(target);
                 // 4초 주기 (2초 공격 지속 + 2초 휴식)
                 attackDelay = 80;
