@@ -1,6 +1,13 @@
 package changmin.changmin_villager_turret.feature.zombie.angel_zombie;
 
 import changmin.changmin_villager_turret.api.ModSounds;
+import changmin.changmin_villager_turret.feature.animation.AnimatedUnit;
+import changmin.changmin_villager_turret.feature.animation.UnitAction;
+import changmin.changmin_villager_turret.feature.animation.UnitAnimationSet;
+import changmin.changmin_villager_turret.feature.animation.UnitAnimator;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.sounds.SoundEvent;
 import changmin.changmin_villager_turret.zombieTribe.IZombieTribe;
@@ -10,6 +17,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.control.BodyRotationControl;
 import net.minecraft.world.entity.ai.control.FlyingMoveControl;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
@@ -20,24 +28,27 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib3.core.IAnimatable;
-import software.bernie.geckolib3.core.PlayState;
-import software.bernie.geckolib3.core.builder.AnimationBuilder;
-import software.bernie.geckolib3.core.controller.AnimationController;
-import software.bernie.geckolib3.core.event.predicate.AnimationEvent;
-import software.bernie.geckolib3.core.manager.AnimationData;
-import software.bernie.geckolib3.core.manager.AnimationFactory;
-import software.bernie.geckolib3.util.GeckoLibUtil;
 
 import javax.annotation.Nullable;
 import java.util.EnumSet;
 
-public class AngelZombieEntity extends Monster implements IAnimatable, IZombieTribe, IAngelAttack {
-    private final AnimationFactory factory = GeckoLibUtil.createFactory(this);
+public class AngelZombieEntity extends Monster implements AnimatedUnit, IZombieTribe, IAngelAttack {
+    private static final EntityDataAccessor<Integer> ANIMATION = SynchedEntityData.defineId(AngelZombieEntity.class, EntityDataSerializers.INT);
+    // 놓는 순간은 도안에서 손바닥을 내미는 때
+    private static final UnitAction ATTACK = new UnitAction("attack", 1.7D, 0.8D);
+    private static final UnitAction HURT = new UnitAction("hurt", 1.1D);
+    private static final UnitAnimationSet ANIMATIONS = UnitAnimationSet.of(ATTACK, HURT);
+    /** 쓰러지는 동작 길이. 더 길면 마지막에 벌떡 일어선 모습이 보입니다. */
+    private static final int DEATH_TICKS = 88;
+
+    private final UnitAnimator animator = new UnitAnimator(this, ANIMATION);
+    private int nextFlinch = 0;
+    private boolean flying = false; // 화면에서만 씁니다
 
     @Nullable
     private LivingEntity leader = null;
-    public int attackTimer = 0;
+    @Nullable
+    private LivingEntity attackTarget = null;
 
     public AngelZombieEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
@@ -103,10 +114,33 @@ public class AngelZombieEntity extends Monster implements IAnimatable, IZombieTr
         this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 10, true, false, (entity) -> entity instanceof IAlly));
     }
 
-    // 💡 IAngelAttack 인터페이스 구현: AI Goal이 호출하는 핵심 공격 시작 지점
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(ANIMATION, 0);
+    }
+
+    @Override
+    protected BodyRotationControl createBodyControl() {
+        return new AngelMotion.Body(this);
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        boolean damaged = super.hurt(source, amount);
+        // 계속 맞아도 몸을 가리는 동작만 되풀이하지 않게 사이를 둡니다
+        if (damaged && !this.level.isClientSide && this.isAlive() && this.tickCount >= this.nextFlinch) {
+            this.nextFlinch = this.tickCount + 60;
+            this.animator.playIfFree(HURT);
+        }
+        return damaged;
+    }
+
+    /** 공격하기로 하면 먼저 손끝에 힘을 모으고, 손을 내미는 순간에 충격파가 나갑니다. */
     @Override
     public void startAttackSequence(LivingEntity target) {
-        this.performDonutAttack(target);
+        this.attackTarget = target;
+        this.animator.begin(ATTACK, 1.0D);
     }
 
     // 💡 IAngelAttack 인터페이스 구현: Monster 객체 반환
@@ -115,23 +149,15 @@ public class AngelZombieEntity extends Monster implements IAnimatable, IZombieTr
         return this;
     }
 
-    public void performDonutAttack(LivingEntity target) {
-        if (!this.level.isClientSide && target != null) {
-            Vec3 direction = target.position().subtract(this.position()).normalize();
-            double speed = 0.3D;
-
-            ShockwaveEntity shockwave = new ShockwaveEntity(this.level, this,
-                    direction.x * speed, direction.y * speed, direction.z * speed);
-
-            this.level.addFreshEntity(shockwave);
-            this.attackTimer = 15;
-        }
-    }
-
     @Override
     public void aiStep() {
         super.aiStep();
-        if (this.attackTimer > 0) this.attackTimer--;
+        if (this.level.isClientSide || !this.isAlive()) return;
+        this.setAggressive(this.getTarget() != null);
+        this.animator.tickServer();
+        if (this.animator.released(ATTACK) && this.attackTarget != null && this.attackTarget.isAlive()) {
+            new ShockwaveEntity(this.level).launch(this, this.attackTarget, 1.41D);
+        }
     }
 
     static class ReturnToLeaderGoal extends Goal {
@@ -154,6 +180,7 @@ public class AngelZombieEntity extends Monster implements IAnimatable, IZombieTr
 
     @Override
     public void travel(Vec3 p_21280_) {
+        if (AngelMotion.fallDead(this)) return;
         if (this.isEffectiveAi() || this.isControlledByLocalInstance()) {
             float f = this.isInWater() ? 0.8F : 0.91F;
             this.moveRelative(0.02F, p_21280_);
@@ -166,22 +193,31 @@ public class AngelZombieEntity extends Monster implements IAnimatable, IZombieTr
     @Override
     protected PathNavigation createNavigation(Level level) { return new FlyingPathNavigation(this, level); }
 
-    private <E extends IAnimatable> PlayState predicate(AnimationEvent<E> event) {
-        if (this.attackTimer > 0) {
-            event.getController().setAnimation(new AnimationBuilder().playOnce("attack1"));
-        } else {
-            event.getController().setAnimation(new AnimationBuilder().loop("fly"));
+    // ── 새 모습의 동작 ──
+    @Override
+    public UnitAnimator getAnimator() {
+        return this.animator;
+    }
+
+    @Override
+    public UnitAnimationSet animationSet() {
+        return ANIMATIONS;
+    }
+
+    @Override
+    public String baseAnimation() {
+        this.flying = AngelMotion.isTravelling(this, this.flying);
+        return this.flying ? "fly" : "idle";
+    }
+
+    @Override
+    protected void tickDeath() {
+        this.deathTime++;
+        if (this.deathTime >= DEATH_TICKS && !this.level.isClientSide) {
+            this.level.broadcastEntityEvent(this, (byte) 60); // 연기
+            this.remove(RemovalReason.KILLED);
         }
-        return PlayState.CONTINUE;
     }
-
-    @Override
-    public void registerControllers(AnimationData data) {
-        data.addAnimationController(new AnimationController<>(this, "controller", 5, this::predicate));
-    }
-
-    @Override
-    public AnimationFactory getFactory() { return factory; }
 
     // ── 목소리 ──
     @Override protected SoundEvent getAmbientSound() { return ModSounds.ZOMBIE_COMMON_IDLE.get(); }
