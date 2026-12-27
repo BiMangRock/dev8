@@ -39,6 +39,9 @@ public final class Show extends Stage {
     private static final int CELLS = 12;
     private static final double PAPER_SIZE = 0.86D;
     private static final double SEAL_HEIGHT = 17.0D * PAPER_SIZE;
+    /** 펼친 카드의 두 줄 */
+    private static final int TOP_ROW = 52;
+    private static final int LOW_ROW = 5;
     private static final double REACH_SQR = 10.0D * 10.0D;
     private static final ChatFormatting[] COLORS = {ChatFormatting.LIGHT_PURPLE, ChatFormatting.YELLOW, ChatFormatting.GOLD, ChatFormatting.RED};
 
@@ -453,10 +456,10 @@ public final class Show extends Stage {
         int most = Math.max(this.badCards.size(), this.goodCards.size());
         double half = Math.max(54.0D, most * 17.5D + 30.0D);
         this.devil.glide(this.pos(-half, 0, -34), 1.0F, 0.7D, 0.1D);
-        this.row(this.badCards, 62);
-        this.row(this.goodCards, 12);
-        if (this.specialCard != null) this.specialCard.glide(this.pos(half + 8, 69, -38), 0.8F, 0.7D, 0.2D);
-        this.tellAll();
+        this.row(this.badCards, TOP_ROW);
+        this.row(this.goodCards, LOW_ROW);
+        if (this.specialCard != null) this.specialCard.glide(this.pos(half + 8, TOP_ROW + 7, -38), 0.8F, 0.7D, 0.2D);
+        if (!this.deal.hidden()) this.say(this.deal.special() == Fx.HELL_GATE ? tr("hell") : tr("score", this.deal.points(), this.deal.rewarded()));
         this.at(1.0D, this::twist);
     }
 
@@ -491,7 +494,7 @@ public final class Show extends Stage {
             this.at(3.4D, () -> {
                 card.discard();
                 angel.discard();
-                this.row(this.badCards, 62);
+                this.row(this.badCards, TOP_ROW);
             });
             this.at(4.6D, () -> this.close(0.6D));
         } else if (special == Fx.UPSIDE_DOWN) {
@@ -524,7 +527,6 @@ public final class Show extends Stage {
         } else {
             this.deal.bad().forEach(pick -> lines.add(new TextComponent("- ").withStyle(ChatFormatting.RED).append(this.line(pick))));
             this.deal.good().forEach(pick -> lines.add(new TextComponent("+ ").withStyle(ChatFormatting.GREEN).append(this.line(pick))));
-            this.say(this.deal.special() == Fx.HELL_GATE ? tr("hell") : tr("score", this.deal.points(), this.deal.rewarded()));
         }
         this.watchers().forEach(player -> lines.forEach(line -> player.sendMessage(line, Util.NIL_UUID)));
     }
@@ -558,7 +560,6 @@ public final class Show extends Stage {
             this.sound(good ? SoundPick.GOOD : SoundPick.LAUGH, this.wheel.position());
             this.wheel.extra(this.wheelState(good, this.angle, 0.0D));
             if (good) {
-                this.tellAll();
                 this.say(tr("poured", this.deal.rewarded()));
                 this.close(0.6D);
             } else {
@@ -577,13 +578,13 @@ public final class Show extends Stage {
             Pick worst = this.deal.bad().stream().max(Comparator.comparingInt(Pick::grade)).orElseThrow();
             this.deal = this.deal.withoutBad(worst);
         }
-        this.tellAll();
         this.close(0.1D);
     }
 
     /** 웨이브가 다시 흐르고, 악마는 인사하고 떠납니다. */
     private void close(double after) {
         this.at(after, () -> {
+            this.tellAll();
             Deal result = this.deal;
             this.deal = null;
             this.done.accept(new Result(this.signer, result.special() == Fx.BLANK ? null : result));

@@ -25,7 +25,7 @@ public final class RouletteHud {
     private static final int X = 6;
     private static final int Y = 6;
     private static final int STEP = 19;
-    private static final int SHOWN = 6;
+    private static final int SHOWN = 5;
     private static final int BAD = 0xFF6E1420;
     private static final int GOOD = 0xFF8A6414;
 

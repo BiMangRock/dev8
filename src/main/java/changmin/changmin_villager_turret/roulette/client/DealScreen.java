@@ -67,7 +67,6 @@ public class DealScreen extends ContractWindow {
     @Override
     public void render(PoseStack pose, int mouseX, int mouseY, float partialTick) {
         this.background(pose);
-        this.center(pose, this.title.getString(), this.left + 124, this.top + 11, CREAM, SHADE);
         this.text(pose, tr("signed", tr(this.deal.hard() ? "hard" : "easy"), this.deal.stamps()), this.left + 20, this.top + 28, RED);
         this.right(pose, this.good ? tr("good_points", this.deal.rewarded()) : tr("bad_points", this.deal.points()), this.left + 228, this.top + 28, INK);
         List<Pick> list = this.list();

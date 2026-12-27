@@ -172,8 +172,7 @@ public class ContractScreen extends ContractWindow {
         this.background(pose);
         part(pose, this.hard ? Part.TAB_HARD_ON : Part.TAB_EASY_ON, this.left - 24, this.top + TAB_Y[this.hard ? 1 : 0]);
 
-        this.center(pose, this.title.getString(), this.left + 124, this.top + 11, CREAM, SHADE);
-        this.text(pose, tr(this.hard ? "hard" : "easy"), this.left + 20, this.top + 28, this.hard ? 0x2A2230 : RED);
+        this.text(pose, tr(this.hard ? "hard_title" : "easy_title"), this.left + 20, this.top + 28, this.hard ? 0x2A2230 : RED);
         this.right(pose, this.best() >= this.most() ? tr("all_cleared") : tr("cleared", this.best()), this.left + 228, this.top + 28, INK);
         for (int i = 0; i < COLUMNS * ROWS; i++) this.cell(pose, i, since);
         for (int i = 0; i < this.selected - 1; i++) fill(pose, this.cellX(i), this.cellY(i), this.cellX(i) + 16, this.cellY(i) + 16, 0x33FFD65A);

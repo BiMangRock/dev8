@@ -58,7 +58,6 @@ public class BookScreen extends ContractWindow {
     @Override
     public void render(PoseStack pose, int mouseX, int mouseY, float partialTick) {
         this.background(pose);
-        this.center(pose, this.title.getString(), this.left + 124, this.top + 11, CREAM, SHADE);
         this.text(pose, tr("books_desc"), this.left + 20, this.top + 28, INK);
         for (int i = 0; i < COLUMNS * ROWS; i++) part(pose, i < this.books.size() ? Part.NEXT : Part.LOCKED, this.cellX(i), this.cellY(i), i < this.books.size() ? 1.0F : 0.35F);
         for (int i = 0; i < this.books.size(); i++) this.itemRenderer.renderAndDecorateItem(this.books.get(i), this.cellX(i), this.cellY(i));

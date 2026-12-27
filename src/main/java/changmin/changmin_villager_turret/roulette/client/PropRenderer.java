@@ -26,6 +26,7 @@ import software.bernie.geckolib3.geo.render.built.GeoBone;
 import software.bernie.geckolib3.geo.render.built.GeoModel;
 import software.bernie.geckolib3.util.RenderUtils;
 
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -237,7 +238,7 @@ class PropRenderer extends FlyingGeoRenderer<RouletteProp> {
     private void cardName(Component name, int color, PoseStack pose, MultiBufferSource buffers, int light) {
         Font font = Minecraft.getInstance().font;
         int width = font.width(name);
-        List<FormattedCharSequence> lines = width > 52 ? font.split(name, Math.max(46, width / 2 + 12)) : List.of(name.getVisualOrderText());
+        List<FormattedCharSequence> lines = width > 52 ? font.split(name, Math.max(longest(font, name), width / 2 + 12)) : List.of(name.getVisualOrderText());
         int widest = lines.stream().mapToInt(font::width).max().orElse(1);
         float scale = Math.min(0.19F, CARD_TEXT_WIDTH / widest) / 16.0F;
         if (lines.size() > 1) scale = Math.min(scale, 0.175F / 16.0F);
@@ -251,6 +252,11 @@ class PropRenderer extends FlyingGeoRenderer<RouletteProp> {
             y += 9.5F;
         }
         pose.popPose();
+    }
+
+    /** 가장 긴 낱말의 너비. 낱말이 가운데에서 끊기지 않게 합니다. */
+    private static int longest(Font font, Component name) {
+        return Arrays.stream(name.getString().split(" ")).mapToInt(font::width).max().orElse(0) + 2;
     }
 
     // ── 보상과 그림 ──

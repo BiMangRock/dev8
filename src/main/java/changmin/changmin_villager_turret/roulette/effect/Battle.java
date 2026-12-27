@@ -46,7 +46,7 @@ public final class Battle {
     public final Random random;
     /** 싸움터에 세운 것. 걸린 것을 거둘 때마다 새로 씁니다. */
     public Scenery scenery;
-    private List<Mob> foes = List.of();
+    private List<Mob> foes = new ArrayList<>();
     private List<AbstractTurretEntity> turrets = List.of();
 
     public Battle(Live live) {

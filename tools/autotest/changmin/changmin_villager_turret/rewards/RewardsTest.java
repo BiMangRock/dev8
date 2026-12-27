@@ -264,7 +264,7 @@ public final class RewardsTest {
                 check("웅크리면 모두 바꿈", has(RewardsModule.UNIVERSAL_TOKEN_LOW.get()) == 0 && player.containerMenu == player.inventoryMenu,
                         player.getInventory().items.stream().filter(s -> !s.isEmpty()).toList());
                 // ── 보물 좀비 ──
-                TreasureZombies.spawn(level, villager);
+                TreasureZombies.spawn(level, villager, 1);
                 wait = 20;
             }
             case 10 -> {
@@ -341,7 +341,7 @@ public final class RewardsTest {
                 check("미니 동상은 한 번만", has(mini) == 1, has(mini));
                 // ── 진짜 웨이브 ──
                 all(RewardChestEntity.class).forEach(Entity::discard);
-                check("행운 100%면 평범한 칸도 드문 보상", RewardLoot.roll(ChestTier.WOOD, 1, 1, level.random).stream().allMatch(s -> s.is(RewardsModule.COURAGE_MEDAL.get())), "");
+                check("행운 100%면 평범한 칸도 드문 보상", RewardLoot.roll(ChestTier.WOOD, 3, 1, 1, level.random).stream().allMatch(s -> s.is(RewardsModule.COURAGE_MEDAL.get())), "");
                 if (villager.isCombatPhase()) villager.skipPhase();
                 System.out.println("SHOT 전투 중? " + villager.isCombatPhase());
                 villager.skipPhase();
