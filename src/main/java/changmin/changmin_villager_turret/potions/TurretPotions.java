@@ -5,6 +5,7 @@ import changmin.changmin_villager_turret.crane.CloudCraneEntity;
 import changmin.changmin_villager_turret.dawn.DawnMageEntity;
 import changmin.changmin_villager_turret.moth.MothWitchEntity;
 import changmin.changmin_villager_turret.queen.GoldenQueenEntity;
+import changmin.changmin_villager_turret.rock.RockKidEntity;
 import changmin.changmin_villager_turret.feature.turret.common.AbstractResourceVillagerEntity;
 import changmin.changmin_villager_turret.feature.turret.common.AbstractTurretEntity;
 import changmin.changmin_villager_turret.potions.net.DoseSync;
@@ -54,7 +55,7 @@ public final class TurretPotions {
 
     /** 이 물약을 마실 수 있는 몸인지 */
     public static boolean canDrink(Entity entity, PotionKind kind) {
-        return entity instanceof AbstractTurretEntity && !(entity instanceof GoldenBatEntity) && !(entity instanceof GoldenQueenEntity) && !(entity instanceof MothWitchEntity) && !(entity instanceof NightSwallowEntity) && !(entity instanceof CloudCraneEntity) && !(entity instanceof DawnMageEntity)
+        return entity instanceof AbstractTurretEntity && !(entity instanceof GoldenBatEntity) && !(entity instanceof GoldenQueenEntity) && !(entity instanceof MothWitchEntity) && !(entity instanceof NightSwallowEntity) && !(entity instanceof CloudCraneEntity) && !(entity instanceof DawnMageEntity) && !(entity instanceof RockKidEntity)
                 || entity instanceof AbstractResourceVillagerEntity && kind.suitsHarvester();
     }
 

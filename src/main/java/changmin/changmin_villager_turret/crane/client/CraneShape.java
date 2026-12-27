@@ -89,6 +89,10 @@ public final class CraneShape {
     }
 
     public void draw(PoseStack pose, VertexConsumer out, boolean lit, float red, float green, float blue) {
+        draw(pose, out, lit, red, green, blue, LightTexture.FULL_BRIGHT);
+    }
+
+    public void draw(PoseStack pose, VertexConsumer out, boolean lit, float red, float green, float blue, int light) {
         float a, b, c, d, e, f, g, h, i, j, k, l;
         try (MemoryStack stack = MemoryStack.stackPush()) {
             FloatBuffer m = stack.mallocFloat(16);
@@ -110,7 +114,7 @@ public final class CraneShape {
             Vector3f normal = !lit ? Vector3f.YP : turned[this.data[at + 3] != 0.0F ? this.data[at + 3] > 0.0F ? 1 : 0 : this.data[at + 4] != 0.0F ? this.data[at + 4] > 0.0F ? 3 : 2 : this.data[at + 5] > 0.0F ? 5 : 4];
             out.vertex(a * x + b * y + c * z + d, e * x + f * y + g * z + h, i * x + j * y + k * z + l,
                     this.data[at + 6] * red, this.data[at + 7] * green, this.data[at + 8] * blue, 1.0F, 0.5F, 0.5F,
-                    OverlayTexture.NO_OVERLAY, LightTexture.FULL_BRIGHT, normal.x(), normal.y(), normal.z());
+                    OverlayTexture.NO_OVERLAY, light, normal.x(), normal.y(), normal.z());
         }
     }
 

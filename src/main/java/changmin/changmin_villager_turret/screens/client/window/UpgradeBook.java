@@ -34,6 +34,10 @@ import changmin.changmin_villager_turret.feature.turret.trident_turret.TridentTu
 import changmin.changmin_villager_turret.feature.turret.villager_turret.VillagerTurretEntity;
 import changmin.changmin_villager_turret.config.TurretConfig;
 import changmin.changmin_villager_turret.registry.ModItems;
+import changmin.changmin_villager_turret.rock.RockConfig;
+import changmin.changmin_villager_turret.rock.RockItems;
+import changmin.changmin_villager_turret.rock.RockKidEntity;
+import changmin.changmin_villager_turret.rock.RockUpgrade;
 import net.minecraft.world.item.Item;
 
 import java.util.Arrays;
@@ -101,6 +105,7 @@ final class UpgradeBook {
         if (turret instanceof NightSwallowEntity) return swallow();
         if (turret instanceof CloudCraneEntity) return crane();
         if (turret instanceof DawnMageEntity) return dawn();
+        if (turret instanceof RockKidEntity) return rock();
         return EMPTY;
     }
 
@@ -367,6 +372,26 @@ final class UpgradeBook {
 
     private static Entry dawn(DawnUpgrade upgrade, IntFunction<String> value) {
         return levels(upgrade.id, upgrade.max, (DawnMageEntity hero) -> hero.upgrade(upgrade), value).needs(upgrade.needLevel());
+    }
+
+    // ── 바우 ──
+
+    private static Page rock() {
+        return new Page(RockItems.TOKEN_LOW.get(), RockItems.TOKEN_MID.get(), RockItems.TOKEN_HIGH.get(), List.of(
+                List.of(
+                        rock(RockUpgrade.STONE, unit("damage", RockConfig.STONE_DAMAGE.get(), 1)).icon("damage"),
+                        rock(RockUpgrade.HEALTH, unit("hp", 0, 6))),
+                List.of(
+                        rock(RockUpgrade.SLAM, unit("damage", RockConfig.SLAM_DAMAGE.get(), RockConfig.SLAM_DAMAGE.get() * 0.2D)).icon("knockback"),
+                        rock(RockUpgrade.CAIRN, unit("damage", RockConfig.CAIRN_DAMAGE.get(), RockConfig.CAIRN_DAMAGE.get() * 0.2D)).icon("storm"),
+                        rock(RockUpgrade.BOULDER, unit("damage", RockConfig.BOULDER_DAMAGE.get(), RockConfig.BOULDER_DAMAGE.get() * 0.2D)).icon("move_speed"),
+                        rock(RockUpgrade.QUICK, unit("less_rest", 0, 5)).icon("reload")),
+                List.of(
+                        rock(RockUpgrade.RIDGE, unit("damage", RockConfig.RIDGE_DAMAGE.get(), RockConfig.RIDGE_DAMAGE.get() * 0.25D)).icon("golden_heart"))));
+    }
+
+    private static Entry rock(RockUpgrade upgrade, IntFunction<String> value) {
+        return levels(upgrade.id, upgrade.max, (RockKidEntity hero) -> hero.upgrade(upgrade), value).needs(upgrade.needLevel());
     }
 
     private static Entry queen(QueenUpgrade upgrade, IntFunction<String> value) {
