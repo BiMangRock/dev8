@@ -12,6 +12,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import software.bernie.geckolib3.renderers.geo.GeoEntityRenderer;
 
+import java.util.Objects;
 import java.util.function.Function;
 
 /**
@@ -43,6 +44,20 @@ public class UnitGeoRenderer<T extends LivingEntity & AnimatedUnit> extends GeoE
     public RenderType getRenderType(T entity, float partialTick, PoseStack poseStack, MultiBufferSource buffer,
                                     VertexConsumer consumer, int packedLight, ResourceLocation texture) {
         return RenderType.entityCutoutNoCull(texture);
+    }
+
+    /**
+     * 모습이 바뀌면 뼈가 달라지므로 동작 기록도 모습마다 따로 둡니다.
+     * 함께 쓰면 자세를 잇는 도중에 모습이 바뀔 때 GeckoLib이 없는 뼈를 찾다가 게임이 꺼집니다.
+     */
+    @Override
+    public Integer getUniqueID(T entity) {
+        return Objects.hash(entity.getId(), this.name.apply(entity), TurretLook.stage(entity));
+    }
+
+    @Override
+    public int getInstanceId(T entity) {
+        return this.getUniqueID(entity);
     }
 
     /** 레벨에 따라 커진 몸집과 높은 장식까지 더한 키(블록) */

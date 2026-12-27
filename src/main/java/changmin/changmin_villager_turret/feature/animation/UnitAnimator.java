@@ -58,7 +58,8 @@ public final class UnitAnimator {
         this.entity = entity;
         this.unit = entity;
         this.slot = slot;
-        this.factory = GeckoLibUtil.createFactory(entity);
+        // 기본 방식은 번호를 무시하고 기록을 하나만 둡니다. 모습마다 따로 둘 수 있게 번호로 나누는 방식(true)을 씁니다.
+        this.factory = GeckoLibUtil.createFactory(entity, true);
     }
 
     AnimationFactory factory() {
