@@ -6,7 +6,7 @@ const LIST = {
   love: ['하트', '힐러 영웅', '심장처럼 뛰면서 돌고, 작은 하트 셋이 둘레를 돌아요.', 'zombie', 70, 0, ['#ff94b4', '#ffd3e0'], ['#ff5b8d', '#ff94b4', '#ffd3e0']],
   plasma_orb: ['플라즈마 구', '플라즈마 마법사', '고리 두 개가 엇갈려 돌고, 겉에서 전기가 튀어요.', 'zombie', 60, 0, ['#c08cf6', '#6a35bc'], ['#ecdcff', '#c08cf6', '#6a35bc', '#ffffff']],
   sword_ghoul: ['검귀', '암살자 좀비 II', '두께가 있는 초승달 검기가 휘둘러 나와서 적을 뚫고 지나가요. 한 명 스칠 때마다 희미해지고, 네 번째에 사라져요.', 'villager', 95, 0, ['#9a2bf0', '#3d0d66'], ['#c56bff', '#6a16ad', '#ecc4ff']],
-  lightning_projectile: ['번개 탄환', '번개 마법사', '지그재그로 꺾인 번개가 빠르게 날아가요.', 'zombie', 150, 0, ['#8fe6ff', '#fff27a'], ['#ffffff', '#fff27a', '#35a8ff']],
+  lightning_projectile: ['번개 탄환', '번개 마법사', '굵게 꺾인 번개 창에 전기 세 줄기가 휘감겨 돌아요.', 'zombie', 150, 0, ['#ffffff', '#86c8ff'], ['#ffffff', '#86c8ff', '#3b86ff']],
   goddess_fireball: ['불덩이', '화염의 여신', '금빛 고리를 두른 불덩이예요. 뒤로 불꽃이 길게 끌려요.', 'zombie', 100, 0, ['#ff7f16', '#ffb52e', '#e2440c'], ['#ff7f16', '#ffe36a', '#e2440c', '#5a5048']],
   commander_projectile: ['구더기 투사체', '좀비 커맨더', '살아 있는 구더기를 던져요. 맞으면 바닥에 떨어져 기어가서 피를 빨아요.', 'villager', 90, 45, ['#6d0a14', '#9e1420'], ['#9e1420', '#cf2a30', '#5c0f20', '#e6d0a6']],
   commander_maggot: ['기생 구더기', '좀비 커맨더가 던진 뒤', '네 갈래 입으로 물고 피를 빨아요. 던질 때와 같은 구더기예요.', 'villager', 90, 0, ['#6d0a14'], ['#9e1420']],
@@ -18,7 +18,7 @@ const LIST = {
   guardian_potion: ['수호 물약', '수호 눈골렘 (물약)', '초록 물약병이 구르며 날아가고 거품이 새어 나와요.', 'zombie', 95, 45, ['#62cf2f', '#b2ff5c'], ['#62cf2f', '#b2ff5c', '#e9fbff', '#36921f']],
   demon1_bat: ['악마의 박쥐', '악마 좀비 1', '날개를 퍼덕이며 과녁을 향해 휘어서 날아가요.', 'villager', 75, 0, ['#7a0f1e', '#2a1220'], ['#c41f2a', '#ff4d3a', '#2a1220']]
 };
-const SIZE = { commander_projectile: 24, commander_maggot: 23, sword_ghoul: 44, turret_trident: 38, plasma_orb: 30, demon1_bat: 36, love: 30 }, MID = { commander_projectile: 1, commander_maggot: 3, plasma_orb: 4, love: 6, sword_ghoul: 4, turret_arrow: 0, angel_zombie_arrow: 1, zombie_boss_arrow: 0, turret_trident: 0 };
+const SIZE = { lightning_projectile: 56, commander_projectile: 24, commander_maggot: 23, sword_ghoul: 44, turret_trident: 38, plasma_orb: 30, demon1_bat: 36, love: 30 }, MID = { commander_projectile: 1, commander_maggot: 3, plasma_orb: 4, love: 6, sword_ghoul: 4, turret_arrow: 0, angel_zombie_arrow: 1, zombie_boss_arrow: 0, turret_trident: 0 };
 const START = -82, GOAL = 82, HIGH = 21;
 
 const R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: true }), scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(38, 1, 1, 2500);
