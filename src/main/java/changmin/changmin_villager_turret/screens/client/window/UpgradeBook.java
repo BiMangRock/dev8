@@ -4,6 +4,10 @@ import changmin.changmin_villager_turret.crane.CloudCraneEntity;
 import changmin.changmin_villager_turret.crane.CraneConfig;
 import changmin.changmin_villager_turret.crane.CraneItems;
 import changmin.changmin_villager_turret.crane.CraneUpgrade;
+import changmin.changmin_villager_turret.dawn.DawnConfig;
+import changmin.changmin_villager_turret.dawn.DawnItems;
+import changmin.changmin_villager_turret.dawn.DawnMageEntity;
+import changmin.changmin_villager_turret.dawn.DawnUpgrade;
 import changmin.changmin_villager_turret.allies.AlliesConfig;
 import changmin.changmin_villager_turret.allies.AlliesItems;
 import changmin.changmin_villager_turret.allies.bat.BatUpgrade;
@@ -96,6 +100,7 @@ final class UpgradeBook {
         if (turret instanceof MothWitchEntity) return moth();
         if (turret instanceof NightSwallowEntity) return swallow();
         if (turret instanceof CloudCraneEntity) return crane();
+        if (turret instanceof DawnMageEntity) return dawn();
         return EMPTY;
     }
 
@@ -342,6 +347,26 @@ final class UpgradeBook {
 
     private static Entry crane(CraneUpgrade upgrade, IntFunction<String> value) {
         return levels(upgrade.id, upgrade.max, (CloudCraneEntity hero) -> hero.upgrade(upgrade), value).needs(upgrade.needLevel());
+    }
+
+    // ── 여명 ──
+
+    private static Page dawn() {
+        return new Page(DawnItems.TOKEN_LOW.get(), DawnItems.TOKEN_MID.get(), DawnItems.TOKEN_HIGH.get(), List.of(
+                List.of(
+                        dawn(DawnUpgrade.THROW, unit("damage", DawnConfig.THROW_DAMAGE.get(), 1)).icon("damage"),
+                        dawn(DawnUpgrade.BURST, unit("damage", DawnConfig.BURST_DAMAGE.get(), 2)).icon("orb_power"),
+                        dawn(DawnUpgrade.HEALTH, unit("hp", 0, 6))),
+                List.of(
+                        dawn(DawnUpgrade.DIAL, unit("damage", DawnConfig.DIAL_DAMAGE.get(), DawnConfig.DIAL_DAMAGE.get() * 0.2D)).icon("slowness"),
+                        dawn(DawnUpgrade.VEIL, unit("damage", DawnConfig.VEIL_DAMAGE.get(), DawnConfig.VEIL_DAMAGE.get() * 0.25D)).icon("reduction"),
+                        dawn(DawnUpgrade.LEAP, unit("damage", DawnConfig.LEAP_DAMAGE.get(), DawnConfig.LEAP_DAMAGE.get() * 0.2D)).icon("pattern_fan")),
+                List.of(
+                        dawn(DawnUpgrade.DAY, unit("damage", DawnConfig.DAY_DAMAGE.get(), DawnConfig.DAY_DAMAGE.get() * 0.2D)).icon("flame"))));
+    }
+
+    private static Entry dawn(DawnUpgrade upgrade, IntFunction<String> value) {
+        return levels(upgrade.id, upgrade.max, (DawnMageEntity hero) -> hero.upgrade(upgrade), value).needs(upgrade.needLevel());
     }
 
     private static Entry queen(QueenUpgrade upgrade, IntFunction<String> value) {

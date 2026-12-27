@@ -2,6 +2,7 @@ package changmin.changmin_villager_turret.crane.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Matrix4f;
 import com.mojang.math.Vector3f;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -14,18 +15,18 @@ import java.util.List;
 import java.util.Map;
 
 /** 작은 정육면체(칸)로 쌓은 덩어리 하나. 겉면만 남기고, 이어진 같은 색 면은 하나로 합쳐 가볍게 그립니다. */
-final class CraneShape {
+public final class CraneShape {
 
     private record Cell(int x, int y, int z) {}
 
     /** 칸을 쌓는 곳. 같은 자리에 다시 놓으면 색이 바뀝니다. */
-    static final class Cells {
+    public static final class Cells {
 
         private final Map<Cell, Integer> at = new HashMap<>();
 
-        void put(long x, long y, long z, int colour) { this.at.put(new Cell((int) x, (int) y, (int) z), colour); }
+        public void put(long x, long y, long z, int colour) { this.at.put(new Cell((int) x, (int) y, (int) z), colour); }
 
-        CraneShape build(double size) { return new CraneShape(this.at, (float) size); }
+        public CraneShape build(double size) { return new CraneShape(this.at, (float) size); }
     }
 
     /** x y z nx ny nz r g b */
@@ -83,11 +84,11 @@ final class CraneShape {
     }
 
     /** 지금 자리(pose)에 그립니다. lit이면 면마다 밝기가 달라 덩어리로 보이고, 아니면 고르게 빛납니다. */
-    void draw(PoseStack pose, VertexConsumer out, boolean lit) {
+    public void draw(PoseStack pose, VertexConsumer out, boolean lit) {
         draw(pose, out, lit, 1.0F, 1.0F, 1.0F);
     }
 
-    void draw(PoseStack pose, VertexConsumer out, boolean lit, float red, float green, float blue) {
+    public void draw(PoseStack pose, VertexConsumer out, boolean lit, float red, float green, float blue) {
         float a, b, c, d, e, f, g, h, i, j, k, l;
         try (MemoryStack stack = MemoryStack.stackPush()) {
             FloatBuffer m = stack.mallocFloat(16);
@@ -110,6 +111,31 @@ final class CraneShape {
             out.vertex(a * x + b * y + c * z + d, e * x + f * y + g * z + h, i * x + j * y + k * z + l,
                     this.data[at + 6] * red, this.data[at + 7] * green, this.data[at + 8] * blue, 1.0F, 0.5F, 0.5F,
                     OverlayTexture.NO_OVERLAY, LightTexture.FULL_BRIGHT, normal.x(), normal.y(), normal.z());
+        }
+    }
+
+    /** 비치는 덩어리로 그립니다. 보는 눈 쪽을 향한 면만 그려서 뒷면이 겹쳐 비치지 않습니다. at은 눈이 원점인 자리로 옮기는 행렬입니다. */
+    public void glass(Matrix4f at, VertexConsumer out, float alpha) {
+        float a, b, c, d, e, f, g, h, i, j, k, l;
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            FloatBuffer m = stack.mallocFloat(16);
+            at.store(m); // 세로줄 차례
+            a = m.get(0); e = m.get(1); i = m.get(2);
+            b = m.get(4); f = m.get(5); j = m.get(6);
+            c = m.get(8); g = m.get(9); k = m.get(10);
+            d = m.get(12); h = m.get(13); l = m.get(14);
+        }
+        for (int quad = 0; quad < this.data.length; quad += STRIDE * 4) {
+            float x = this.data[quad], y = this.data[quad + 1], z = this.data[quad + 2], nx = this.data[quad + 3], ny = this.data[quad + 4], nz = this.data[quad + 5];
+            float toward = (a * nx + b * ny + c * nz) * (a * x + b * y + c * z + d) + (e * nx + f * ny + g * nz) * (e * x + f * y + g * z + h) + (i * nx + j * ny + k * nz) * (i * x + j * y + k * z + l);
+            if (toward >= 0.0F) continue;
+            for (int n = quad; n < quad + STRIDE * 4; n += STRIDE) {
+                x = this.data[n];
+                y = this.data[n + 1];
+                z = this.data[n + 2];
+                out.vertex(a * x + b * y + c * z + d, e * x + f * y + g * z + h, i * x + j * y + k * z + l, this.data[n + 6], this.data[n + 7], this.data[n + 8], alpha,
+                        0.5F, 0.5F, OverlayTexture.NO_OVERLAY, LightTexture.FULL_BRIGHT, 0.0F, 1.0F, 0.0F);
+            }
         }
     }
 }

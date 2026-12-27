@@ -4,6 +4,7 @@ import changmin.changmin_villager_turret.ally.IAlly;
 import changmin.changmin_villager_turret.changmin_villager_turret;
 import changmin.changmin_villager_turret.combat.Foes;
 import changmin.changmin_villager_turret.combat.carry.CarryMode;
+import changmin.changmin_villager_turret.dawn.DawnNoon;
 import changmin.changmin_villager_turret.feature.turret.bee_summoner_turret.BeeSummonerTurretEntity;
 import changmin.changmin_villager_turret.feature.turret.bee_summoner_turret.SummonedBeeEntity;
 import changmin.changmin_villager_turret.feature.turret.common.AbstractTurretEntity;
@@ -96,13 +97,14 @@ public final class TurretPower {
 
     private static double speed(Entity turret) {
         Live live = Live.near(turret);
-        if (live == null) return 1.0D;
+        double noon = DawnNoon.speed(turret);
+        if (live == null) return noon;
         double speed = 1.0D + live.deal().sum(Fx.TURRET_SPEED, 0.15D, 0.3D, 0.6D)
                 + live.deal().reversed(Fx.FAST_FOES, 0.15D, 0.3D, 0.5D) + live.deal().reversed(Fx.QUICK_FOES, 0.15D, 0.3D, 0.6D);
         if (live.has(Fx.HEAVY_HANDS)) speed *= Math.pow(0.83D, live.deal().times(Fx.HEAVY_HANDS));
         if (live.has(Fx.WIDE_AWAKE) && live.age() < AWAKE_TICKS) speed *= 2.2D;
         if (live.count("Revenge") > live.age()) speed *= 1.4D;
-        return speed;
+        return speed * noon;
     }
 
     /** 사거리의 배수 */
