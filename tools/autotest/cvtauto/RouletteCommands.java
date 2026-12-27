@@ -55,6 +55,14 @@ public class RouletteCommands {
             case "sign" -> { for (var x : level.getAllEntities()) if (x instanceof RouletteProp p && p.role() == RouletteProp.Role.DEVIL) Roulette.sign(player, new changmin.changmin_villager_turret.roulette.net.SignContract(p.getId(), a[1].equals("hard"), Integer.parseInt(a[2]))); }
             case "best" -> Records.get(level).setBest(player.getUUID(), a[1].equals("hard"), Integer.parseInt(a[2]));
             case "click" -> { for (var x : com.google.common.collect.Lists.newArrayList(level.getAllEntities())) if (x instanceof RouletteProp p && p.role().name().equals(a[1]) && (a.length < 3 || p.model().contains(a[2]))) { p.interact(player, net.minecraft.world.InteractionHand.MAIN_HAND); break; } }
+            case "gift" -> {
+                var type = Class.forName("changmin.changmin_villager_turret.roulette.reward.Gift"); var make = type.getDeclaredConstructors()[0]; make.setAccessible(true);
+                var save = type.getDeclaredMethod("save", List.class); save.setAccessible(true); var tag = new net.minecraft.nbt.CompoundTag();
+                Fx fx = Fx.valueOf(a[1].toUpperCase(Locale.ROOT));
+                tag.put("Gifts", (net.minecraft.nbt.Tag) save.invoke(null, List.of(make.newInstance(fx, fx.onlyGrade() == 0 ? 2 : fx.onlyGrade(), 1.0D, 20))));
+                Records.get(level).owe(player.getUUID(), tag);
+            }
+            case "hand" -> player.getMainHandItem().use(level, player, net.minecraft.world.InteractionHand.MAIN_HAND);
             case "gifts" -> gifts(level, player);
             case "off" -> RouletteConfig.ENABLED.set(false);
             case "on" -> RouletteConfig.ENABLED.set(true);

@@ -46,6 +46,8 @@ public final class Roulette {
     private static final Set<UUID> HELD = new HashSet<>();
     /** 보상을 주는 장면처럼 웨이브를 멈추지 않는 것들 */
     private static final List<Stage> STAGES = new ArrayList<>();
+    /** 청크가 내려가는 도중에 세상을 건드리면 안 되므로, 치우는 일은 다음 틱에 합니다. */
+    private static final List<Runnable> LATER = new ArrayList<>();
     private static final Map<Live, Battle> BATTLES = new HashMap<>();
     /** 빈 목록을 이미 알린 플레이어에게 되풀이해서 보내지 않습니다. */
     private static final Map<UUID, Integer> TOLD = new HashMap<>();
@@ -146,6 +148,9 @@ public final class Roulette {
     @SubscribeEvent
     public static void onWorldTick(TickEvent.WorldTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.world instanceof ServerLevel level)) return;
+        List<Runnable> later = List.copyOf(LATER);
+        LATER.clear();
+        later.forEach(Runnable::run);
         for (Iterator<Map.Entry<UUID, Show>> it = SHOWS.entrySet().iterator(); it.hasNext(); ) {
             Map.Entry<UUID, Show> entry = it.next();
             if (entry.getValue().level != level) continue;
@@ -185,13 +190,13 @@ public final class Roulette {
     public static void onLeave(EntityLeaveWorldEvent event) {
         if (event.getWorld().isClientSide() || !(event.getEntity() instanceof AbstractResourceVillagerEntity villager)) return;
         Show show = SHOWS.remove(villager.getUUID());
-        if (show != null) show.end();
+        if (show != null) LATER.add(show::end);
         HELD.remove(villager.getUUID());
         Live live = Live.of(villager);
         if (live == null) return;
         live.save();
         Battle battle = BATTLES.remove(live);
-        if (battle != null) battle.stop();
+        if (battle != null) LATER.add(battle::stop);
         live.forget();
     }
 
@@ -210,6 +215,7 @@ public final class Roulette {
         SHOWS.clear();
         HELD.clear();
         STAGES.clear();
+        LATER.clear();
         BATTLES.clear();
         TOLD.clear();
     }
