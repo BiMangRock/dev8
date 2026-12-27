@@ -8,7 +8,7 @@ import net.minecraftforge.network.NetworkEvent;
 import java.util.function.Supplier;
 
 /**
- * 상점에서 누른 단추.
+ * 상점에서 누른 단추. REFUSED는 재료가 모자라 눌리지 않는 사기 단추입니다.
  *
  * @param index  종류별 번호 (TOKEN은 토큰 줄 * 2 + 단계)
  * @param option EGG에서 몇 번째 값으로 낼지
@@ -16,7 +16,7 @@ import java.util.function.Supplier;
  */
 public record ShopAction(int containerId, Kind kind, int index, int option, int amount) {
 
-    public enum Kind { EGG, TOKEN, BARTER, DEAL, RARE, SHOT, SHOT_SWITCH }
+    public enum Kind { EGG, TOKEN, BARTER, DEAL, RARE, SHOT, SHOT_SWITCH, REFUSED }
 
     public static void write(ShopAction message, FriendlyByteBuf buf) {
         buf.writeVarInt(message.containerId);

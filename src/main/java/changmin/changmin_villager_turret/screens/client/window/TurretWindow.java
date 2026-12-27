@@ -194,8 +194,12 @@ public abstract class TurretWindow<M extends WindowMenu> extends AbstractContain
 
     /** 살 수 없을 때 누르면 안 된다는 소리가 납니다. */
     protected int buyButton(int x, int y, int width, int height, @Nullable Runnable action) {
-        if (action == null) area(x, y, width, height, () -> Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(ModSounds.SHOP_DENY.get(), 1.0F)));
+        if (action == null) area(x, y, width, height, this::refuse);
         return button(WindowArt.BUY, WindowArt.BUY_HOVER, x, y, width, height, action);
+    }
+
+    protected void refuse() {
+        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(ModSounds.SHOP_DENY.get(), 1.0F));
     }
 
     protected int plainButton(int x, int y, int width, int height, @Nullable Runnable action) {
