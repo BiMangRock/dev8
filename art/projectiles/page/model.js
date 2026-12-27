@@ -12,6 +12,14 @@ function pixelTexture(image) {
 function blockMaterial(tex, glow) {
   return new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, uniforms: { map: { value: tex }, glow: { value: glow || tex }, hasGlow: { value: glow ? 1 : 0 }, day: DAY, hurt: { value: 0 }, alpha: { value: 1 } } });
 }
+// 반투명한 빛 겹(이름_glow.png): 밝기를 더해 그리고, 뒤의 것을 가리지 않는다
+const LIGHT = 'uniform sampler2D map;uniform float alpha;varying vec2 u;void main(){vec4 c=texture2D(map,u);if(c.a<.01)discard;gl_FragColor=vec4(c.rgb,c.a*alpha);}';
+const lightMaterial = tex => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: LIGHT, side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { map: { value: tex }, alpha: { value: 1 } } });
+// 상자의 면 가운데 그 텍스처에 칠해진 픽셀이 있는지 본다
+function inkOf(image) {
+  const c = document.createElement('canvas'); c.width = image.width; c.height = image.height; const g = c.getContext('2d'); g.drawImage(image, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data;
+  return faces => Object.values(faces).some(([u, v, w, h]) => { for (let y = Math.min(v, v + h); y < Math.max(v, v + h); y++) for (let x = Math.min(u, u + w); x < Math.max(u, u + w); x++) if (d[(y * c.width + x) * 4 + 3]) return true; return false; });
+}
 const loadImage = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
 const turnTo = (o, r) => { o.rotation.order = 'ZYX'; o.rotation.set(-r[0] * RAD, -r[1] * RAD, r[2] * RAD); };
 
@@ -35,6 +43,9 @@ const boxUV = ([u, v], [X, Y, Z]) => ({ east: [u, v + Z, Z, Y], north: [u + Z, v
 
 async function buildModel(M) {
   const map = pixelTexture(await loadImage(M.tex)), glow = M.glow && pixelTexture(await loadImage(M.glow)), mat = blockMaterial(map, glow);
+  const light = M.light && await loadImage(M.light), lit = light && inkOf(light), solid = light && inkOf(map.image), beam = light && lightMaterial(pixelTexture(light));
+  // 흐려질 때 속의 상자가 비쳐 보이지 않도록 깊이만 먼저 그린다
+  const veil = mat.clone(), veils = []; veil.uniforms = mat.uniforms; veil.colorWrite = false; veil.transparent = true;
   const W = M.geo.description.texture_width, H = M.geo.description.texture_height, root = new THREE.Group(), bones = {};
   for (const b of M.geo.bones) {
     const o = new THREE.Group(), p = b.pivot, up = b.parent ? bones[b.parent] : null;
@@ -42,10 +53,12 @@ async function buildModel(M) {
     o.position.set(...o.home); turnTo(o, o.rest); (up || root).add(o); bones[b.name] = o;
     for (const c of b.cubes || []) {
       const faces = Array.isArray(c.uv) ? boxUV(c.uv, c.size) : Object.fromEntries(Object.entries(c.uv).map(([f, q]) => [f, [...q.uv, ...q.uv_size]]));
-      const mesh = new THREE.Mesh(boxGeometry(-(c.origin[0] + c.size[0]), c.origin[1], c.origin[2], c.size, c.inflate || 0, faces, W, H), mat);
+      const box = boxGeometry(-(c.origin[0] + c.size[0]), c.origin[1], c.origin[2], c.size, c.inflate || 0, faces, W, H), layers = [];
+      if (!light || solid(faces)) { const m = new THREE.Mesh(box, mat), v = new THREE.Mesh(box, veil); v.visible = false; m.renderOrder = 2; v.renderOrder = 1; veils.push(v); layers.push(m, v); }
+      if (light && lit(faces)) { const m = new THREE.Mesh(box, beam); m.renderOrder = 3; layers.push(m); }
       const hinge = new THREE.Group(), q = c.pivot ? [-c.pivot[0], c.pivot[1], c.pivot[2]] : [0, 0, 0];
       hinge.position.set(...q.map((v, i) => v - o.pivot[i])); if (c.rotation) turnTo(hinge, c.rotation);
-      mesh.position.set(...q.map(v => -v)); hinge.add(mesh); o.add(hinge);
+      for (const m of layers) { m.position.set(...q.map(v => -v)); hinge.add(m); } o.add(hinge);
     }
   }
   const takes = {};
@@ -70,6 +83,6 @@ async function buildModel(M) {
       else o.scale.set(...v);
     }
   };
-  root.fade = a => { mat.uniforms.alpha.value = a; mat.transparent = a < 1; };
+  root.fade = a => { mat.uniforms.alpha.value = a; mat.transparent = a < 1; if (beam) beam.uniforms.alpha.value = a; for (const v of veils) v.visible = a < 1; };
   return root;
 }

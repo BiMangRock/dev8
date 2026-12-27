@@ -5,7 +5,7 @@ const mix = (a, b, k) => a + (b - a) * k, clamp = (x, a, b) => min(b, max(a, x))
 const LIST = {
   love: ['하트', '힐러 영웅', '심장처럼 뛰면서 돌고, 작은 하트 셋이 둘레를 돌아요.', 'zombie', 70, 0, ['#ff94b4', '#ffd3e0'], ['#ff5b8d', '#ff94b4', '#ffd3e0']],
   plasma_orb: ['플라즈마 구', '플라즈마 마법사', '고리 두 개가 엇갈려 돌고, 겉에서 전기가 튀어요.', 'zombie', 60, 0, ['#3fd8ff', '#5b3df0'], ['#b5fbff', '#3fd8ff', '#5b3df0', '#ffffff']],
-  sword_ghoul: ['검귀', '암살자 좀비 II', '적을 뚫고 지나가는 검기예요. 한 명 스칠 때마다 희미해지고, 네 번째에 사라져요.', 'villager', 95, 0, ['#9a2bf0', '#3d0d66'], ['#c56bff', '#6a16ad', '#ecc4ff']],
+  sword_ghoul: ['검귀', '암살자 좀비 II', '두께가 있는 초승달 검기가 휘둘러 나와서 적을 뚫고 지나가요. 한 명 스칠 때마다 희미해지고, 네 번째에 사라져요.', 'villager', 95, 0, ['#9a2bf0', '#3d0d66'], ['#c56bff', '#6a16ad', '#ecc4ff']],
   lightning_projectile: ['번개 탄환', '번개 마법사', '지그재그로 꺾인 번개가 빠르게 날아가요.', 'zombie', 150, 0, ['#8fe6ff', '#fff27a'], ['#ffffff', '#fff27a', '#35a8ff']],
   goddess_fireball: ['불덩이', '화염의 여신', '금빛 고리를 두른 불덩이예요. 뒤로 불꽃이 길게 끌려요.', 'zombie', 100, 0, ['#ff7f16', '#ffb52e', '#e2440c'], ['#ff7f16', '#ffe36a', '#e2440c', '#5a5048']],
   commander_projectile: ['구더기 투사체', '좀비 커맨더', '살아 있는 구더기를 던져요. 맞으면 바닥에 떨어져 기어가서 피를 빨아요.', 'villager', 90, 45, ['#6d0a14', '#9e1420'], ['#9e1420', '#cf2a30', '#5c0f20', '#e6d0a6']],
@@ -38,10 +38,12 @@ dust.frustumCulled = false; for (let i = 0; i < MANY; i++) dust.setColorAt(i, ti
 const spark = (x, y, z, v, color, life, size, fall) => { const b = bits[next]; Object.assign(b, { x, y, z, vx: v[0], vy: v[1], vz: v[2], life, all: life, size, fall }); dust.setColorAt(next, tint.set(color)); dust.instanceColor.needsUpdate = true; next = (next + 1) % MANY; };
 const any = a => a[Math.floor(random() * a.length)], wide = n => (random() - .5) * n;
 
+// 검귀가 남기는 것: 지나간 자리의 베인 자국과 맞은 자리의 엇갈린 베기
+const scars = [], cuts = [], swell = t => t < .25 ? 1 + 3.6 * t : t < .5 ? 1.9 + 3.2 * (t - .25) : min(4, 2.7 + 2.6 * (t - .5));
 const models = {}; let now = 'plasma_orb', mode = 'fly', clock = 0, shot, slow = 1, stop = false, spin = false, night = 0, wantNight = 0;
 const view = { yaw: 24, pitch: 12, zoom: 1 }, aim = { yaw: 24, pitch: 12 }, focus = new THREE.Vector3(0, 20, 0); let dist = 250;
 const mid = n => MID[n] ?? 2;
-const fire = () => { shot = { passed: 0, touch: [], t: 0, x: START, y: HIGH, z: 0, hit: -1, trail: 0 }; clock = 0; const g = LIST[now], T = (GOAL - START) / g[4]; shot.vy = g[5] * T / 2; if (now === 'demon1_bat') shot.z = -46; };
+const fire = () => { shot = { passed: 0, touch: [], t: 0, x: START, y: now === 'sword_ghoul' ? HIGH + 6 : HIGH, z: 0, hit: -1, trail: 0 }; clock = 0; const g = LIST[now], T = (GOAL - START) / g[4]; shot.vy = g[5] * T / 2; for (const o of [...scars, ...cuts]) { o.born = -9; o.visible = false; } if (now === 'demon1_bat') shot.z = -46; };
 function burst() {
   const g = LIST[now], big = now === 'plasma_orb' || now === 'goddess_fireball' || now === 'guardian_potion' ? 60 : 34;
   for (let i = 0; i < big; i++) { const a = random() * PI * 2, s = 14 + random() * 46; spark(GOAL, shot.y + wide(8), shot.z + wide(8), [cos(a) * s * .7, 10 + wide(70), sin(a) * s], any(g[7]), .5 + random() * .7, 1 + random() * 2.2, now === 'love' ? -30 : 70); }
@@ -67,10 +69,11 @@ function step(dt) {
   else if (mode === 'fly') {
     const through = now === 'sword_ghoul', flying = shot.hit < 0 || through; shot.t += dt;
     if (flying) {
-      if (through) line.forEach((f, i) => { if (!shot.touch[i] && shot.x > ROW[i] - 12) { shot.touch[i] = shot.t + 1e-6; shot.passed++; for (let n = 0; n < 22; n++) spark(ROW[i] + wide(8), 16 + wide(22), wide(14), [20 + random() * 40, 10 + wide(50), wide(50)], any(g[7]), .4 + random() * .5, 1 + random() * 1.8, 60); } });
+      if (through) line.forEach((f, i) => { if (!shot.touch[i] && shot.x > ROW[i] - 12) { shot.touch[i] = shot.t + 1e-6; shot.passed++; const c = cuts[i]; c.born = shot.t; c.position.set(ROW[i] - 4, 20, 0); c.scale.setScalar(1.7); c.rotation.x = i * .5; for (let n = 0; n < 22; n++) spark(ROW[i] + wide(8), 16 + wide(22), wide(14), [20 + random() * 40, 10 + wide(50), wide(50)], any(g[7]), .4 + random() * .5, 1 + random() * 1.8, 60); } });
       const px = shot.x, py = shot.y, pz = shot.z; shot.x += g[4] * dt; shot.vy -= g[5] * dt; shot.y += shot.vy * dt;
       if (now === 'demon1_bat') { const k = clamp((shot.x - START) / (GOAL - START), 0, 1); shot.z = -46 * cos(k * PI / 2) + 0; shot.y = HIGH + 12 * sin(k * PI); }
       const dx = shot.x - px, dy = shot.y - py, dz = shot.z - pz; m.rotation.set(0, -atan2(dz, dx), atan2(dy, hypot(dx, dz)), 'YZX');
+      if (through && shot.hit < 0 && shot.x > (shot.mark ?? START + 26)) { shot.mark = shot.x + 24; const s = scars[shot.cutting = ((shot.cutting ?? -1) + 1) % scars.length]; s.born = shot.t; s.position.set(shot.x - 8, shot.y - mid(now), 0); s.scale.setScalar(swell(shot.t) * .34); s.position.y = shot.y - 4 * s.scale.y; s.fade(max(.001, shot.alpha ?? 1)); }
       for (shot.trail += dt * 34; shot.trail > 1; shot.trail--) { const w = through ? 26 * min(4, 1 + shot.t * 3) : 5; spark(shot.x - (through ? 14 : 9), shot.y + mid(now) + wide(5), shot.z + wide(w), [-6, wide(6), wide(6)], any(g[6]), .35 + random() * .4, .8 + random() * 1.1, 0); }
       if (through) { const want = 1 - shot.passed / 4; shot.alpha = mix(shot.alpha ?? 1, want, min(1, dt * 14)); m.fade(max(.001, shot.alpha)); if (shot.hit < 0 && shot.passed > 3 && shot.alpha < .02) shot.hit = shot.t; }
       else if (shot.hit < 0 && shot.x >= GOAL) { shot.hit = shot.t; burst(); }
@@ -80,9 +83,10 @@ function step(dt) {
     const push = h < 1.6 ? sin(min(1, h / .3) * PI / 2) * (1 - clamp((h - .8) / .8, 0, 1)) : 0; who.position.x = GOAL + 6 + push * 9; who.position.y = h < .3 ? sin(h / .3 * PI) * 4 : 0; who.rotation.z = -push * .12;
     line.forEach((f, i) => { const a = shot.touch[i] ? shot.t - shot.touch[i] : 9; f.hurt(a < .35 ? .45 : 0); f.position.x = ROW[i] + (a < .9 ? sin(min(1, a / .25) * PI / 2) * (1 - clamp((a - .4) / .5, 0, 1)) * 5 : 0); });
     if (now === 'commander_projectile' && shot.hit >= 0) grub(h, who, dt); else if (shot.hit >= 0 && h > (through ? 1.1 : 2.1)) fire();
-  } else { m.visible = true; m.rotation.set(0, 0, 0); m.position.set(0, HIGH - mid(now), 0); if (now === 'sword_ghoul') m.fade(1); }
+  } else { m.visible = true; m.rotation.set(0, 0, 0); m.position.set(0, HIGH - mid(now) + (now === 'sword_ghoul' ? 8 : 0), 0); if (now === 'sword_ghoul') m.fade(1); }
   if (now !== 'commander_maggot') m.pose(now === 'sword_ghoul' && mode === 'look' ? clock % 2.5 : clock);
   if (!(now === 'commander_projectile' && mode === 'fly' && shot.hit >= 0)) { models.commander_maggot.visible = now === 'commander_maggot'; shade.visible = m.visible; const s = now === 'sword_ghoul' ? 0 : 12; shade.scale.set(s, s, 1); shade.position.set(m.position.x, .15, m.position.z); if (!s) shade.visible = false; }
+  for (const o of [...scars, ...cuts]) { const a = shot.t - o.born; o.visible = now === 'sword_ghoul' && mode === 'fly' && a >= 0 && a < o.life; if (o.visible) o.pose(a); }
   const rowOn = now === 'sword_ghoul' && mode === 'fly'; line.forEach((f, i) => f.visible = lineShade[i].visible = rowOn);
   for (const k in target) { const f = target[k], on = mode === 'fly' && k === g[3] && !rowOn; f.visible = on; if (on) { const w = sin(performance.now() / 700) * .05; f.parts.head.rotation.y = w * 2; for (const q of [-1, 1]) if (f.parts['arm' + q]) f.parts['arm' + q].rotation.z = -80 * RAD + w * q; } }
   targetShade.visible = mode === 'fly' && !rowOn; targetShade.position.x = who.position.x;
@@ -106,15 +110,17 @@ function act(m) { mode = m; for (const b of document.querySelectorAll('[data-m]'
 
 // 단추에 넣을 작은 그림
 function icon(n, canvas) {
-  const s = new THREE.Scene(), m = models[n], h = (SIZE[n] || 23) * .4, c = new THREE.OrthographicCamera(-h * 4 / 3, h * 4 / 3, h, -h, 1, 600); m.pose(n === 'sword_ghoul' ? 0 : .1); m.visible = true; m.position.set(0, -mid(n), 0); s.add(m);
-  c.position.set(57, 42, 82).multiplyScalar(2); c.lookAt(n === 'sword_ghoul' ? -5 : 0, 0, 0); iconR.render(s, c); canvas.getContext('2d').drawImage(iconR.domElement, 0, 0); scene.add(m); m.visible = false;
+  const s = new THREE.Scene(), m = models[n], h = (SIZE[n] || 23) * (n === 'sword_ghoul' ? .82 : .4), c = new THREE.OrthographicCamera(-h * 4 / 3, h * 4 / 3, h, -h, 1, 600); m.pose(n === 'sword_ghoul' ? .44 : .1); m.visible = true; m.position.set(0, -mid(n), 0); s.add(m);
+  c.position.set(57, 42, 82).multiplyScalar(2); c.lookAt(n === 'sword_ghoul' ? -9 : 0, 0, 0); iconR.render(s, c); canvas.getContext('2d').drawImage(iconR.domElement, 0, 0); scene.add(m); m.visible = false;
 }
 let iconR;
 (async () => {
   for (const n in LIST) models[n] = await buildModel(MODELS[n]);
+  for (let i = 0; i < 6; i++) scars.push(await buildModel(MODELS.sword_ghoul_scar)); for (let i = 0; i < ROW.length; i++) cuts.push(await buildModel(MODELS.sword_ghoul_hit));
+  for (const o of [...scars, ...cuts]) { o.life = scars.includes(o) ? .7 : .6; o.born = -9; o.visible = false; scene.add(o); }
   iconR = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); iconR.setSize(128, 96, false);
   for (const n in LIST) { const b = document.createElement('button'), c = document.createElement('canvas'); b.id = 'p-' + n; b.dataset.n = n; c.width = 128; c.height = 96; icon(n, c); b.append(c, LIST[n][0]); b.onclick = () => { choose(n); history.replaceState(null, '', '#' + n.replace(/_/g, '-')); }; $('who').append(b); }
-  iconR.dispose(); for (const n in models) models[n].traverse(o => { if (o.material) for (const u of ['map', 'glow']) o.material.uniforms[u].value.needsUpdate = true; });
+  iconR.dispose(); for (const n in models) models[n].traverse(o => { if (o.material) for (const u of ['map', 'glow']) if (o.material.uniforms[u]) o.material.uniforms[u].value.needsUpdate = true; });
   $('load').hidden = true; fit(); new ResizeObserver(fit).observe(cv);
   const fromHash = () => { const n = location.hash.slice(1).replace(/-/g, '_'); return LIST[n] ? n : 'plasma_orb'; }; addEventListener('hashchange', () => choose(fromHash()));
   now = fromHash(); if (now !== 'commander_maggot') act('fly'); choose(now); view.yaw = aim.yaw; window.ready = true;
