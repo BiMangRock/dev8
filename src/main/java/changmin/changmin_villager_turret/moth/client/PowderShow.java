@@ -26,8 +26,8 @@ final class PowderShow {
     private static final double SPREAD = 0.95D;
     private static final double LIFE = 3.3D;
     /** 가루 그림의 칸: 0~2 날개 비늘, 3과 4 별, 5 둥근 빛, 6 초승달, 7 별 무리 */
-    private static final float[][] MOTES = cells(8);
-    private static final float[][] PUFFS = cells(4);
+    static final float[][] MOTES = cells(8);
+    static final float[][] PUFFS = cells(4);
     private static final int[] STARS = {3, 4, 7};
     private static final int WAVE_PARTS = 26;
 

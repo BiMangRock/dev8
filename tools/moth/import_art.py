@@ -14,7 +14,7 @@ import tempfile
 from pathlib import Path
 
 MODELS = {'moth_witch': 'moth_witch', 'light_moth': 'moth_light', 'moon_lantern': 'moth_lantern',
-          'full_moon': 'moth_moon', 'cocoon': 'moth_cocoon', 'moon_altar': 'moth_altar', 'moth_chain': 'moth_chain'}
+          'full_moon': 'moth_moon', 'cocoon': 'moth_cocoon', 'moth_chain': 'moth_chain'}
 # 도안 페이지에서만 쓰는 긴 동작. 게임은 throw와 tug로 나눠 씁니다
 PAGE_ONLY = {'chain'}
 
@@ -36,6 +36,4 @@ with tempfile.TemporaryDirectory() as folder:
 target = assets / 'textures/entity/moth'
 target.mkdir(parents=True, exist_ok=True)
 for png in sorted((source / 'page/fx').glob('*.png')):
-    if png.stem == 'moon_phase':
-        continue  # 입체 달 제단으로 바뀌어 게임에서는 쓰지 않습니다
     shutil.copyfile(png, target / png.name)

@@ -5,7 +5,6 @@ import changmin.changmin_villager_turret.moth.client.MothLight.Sheet;
 
 import javax.annotation.Nullable;
 
-import static changmin.changmin_villager_turret.moth.client.MothLight.ALL;
 import static changmin.changmin_villager_turret.moth.client.MothLight.GOLD;
 import static changmin.changmin_villager_turret.moth.client.MothLight.LILAC;
 import static changmin.changmin_villager_turret.moth.client.MothLight.WHITE;
@@ -29,9 +28,6 @@ final class MoonShow {
     static final double GONE = MothMoonEntity.GONE;
     static final int MOTHS = 40;
 
-    private static final double TAU = PI * 2.0D;
-    /** 제단 한가운데에서 받침대까지 */
-    private static final double POST = 71.0D;
     /** 날개 그림 한 도트의 크기, 한 번에 움직이는 조각의 도트 수 */
     private static final double DOT = 1.05D;
     private static final int TILE = 8;
@@ -120,46 +116,41 @@ final class MoonShow {
 
     static void paint(MothLight light, double a) {
         double b = a - BEAM;
-        posts(light, a, 1.0D - ease((a - 4.5D) / 1.0D));
-
         double halo = clamp((a - 0.1D) / 0.7D) * (1.0D - ease((a - GONE - 0.1D) / 0.6D));
         double swell = halo * (1.0D + 0.06D * sin(a * 5.0D) + 0.35D * clamp((a - 2.0D) / 0.5D) * (1.0D - clamp(b / 0.8D)));
         light.board(Sheet.HALO, 0.0D, HIGH, 0.0D, 150.0D * swell, a * 0.25D, GOLD, 0.5D * halo, 34.0D);
         light.board(Sheet.HALO, 0.0D, HIGH, 0.0D, 105.0D * swell, -a * 0.4D, LILAC, 0.4D * halo, 33.0D);
         wings(light, a);
         if (b > 0.0D && b < 1.05D) beam(light, a, b);
-        // 바닥을 훑고 나가는 빛의 벽 두 겹
-        for (int i = 0; i < 2; i++) {
-            double k = (b - 0.04D - i * 0.16D) / 0.7D;
-            if (k <= 0.0D || k >= 1.0D) continue;
-            double r = 24.0D + 92.0D * out(k), high = (26.0D - i * 8.0D) * sin(PI * min(1.0D, k * 1.15D + 0.12D));
-            light.tube(0.0D, high, r, r + 7.0D, i, 0.0D, 8.0D, i == 0 ? GOLD : LILAC, 0.75D * (1.0D - k), 0.0D, 24);
-        }
+        landing(light, b);
         sparkles(light, a);
     }
 
-    /** 달 제단의 받침대 위 달 여덟 개에서 하늘의 달로 모이는 빛줄기. 바닥은 입체 모델(moth_altar)입니다. */
-    private static void posts(MothLight light, double a, double fade) {
-        for (int i = 0; i < 8; i++) {
-            double w = i / 8.0D * TAU, x = -sin(w) * POST, z = -cos(w) * POST;
-            double on = clamp((a - 0.4D - i * 0.09D) / 0.3D) * fade, c = clamp((a - 1.95D - i * 0.035D) / 0.3D) * (1.0D - ease((a - BEAM - 0.05D) / 0.25D)), y = 29.0D + 3.0D * c;
-            light.board(Sheet.HALO, x, y, z, 30.0D * on + 16.0D * c, a + i, GOLD, 0.4D * on + 0.5D * c, 9.0D);
-            if (c <= 0.0D) continue;
-            double[] from = {x, y, z}, to = {x * (1.0D - c), y + (HIGH - y) * c, z * (1.0D - c)};
-            light.string(from, to, 5.0D, LILAC, 0.45D * c);
-            light.string(from, to, 1.4D, GOLD, 0.9D * c);
+    /** 기둥이 닿은 자리에서 달빛 먼지와 날개 비늘, 별이 제각각 흩어집니다. 바닥에는 범위 표시를 그리지 않습니다. */
+    private static void landing(MothLight light, double b) {
+        for (int i = 0; i < 26; i++) {
+            double n = hash(i + 11), m = hash(i + 77), k = (b - 0.07D - n * 0.16D) / (0.75D + 0.6D * m);
+            if (k <= 0.0D || k >= 1.0D) continue;
+            double w = i * 2.39996D + n, r = 6.0D + (14.0D + 62.0D * m * n + 18.0D * m) * out(k);
+            light.board(Sheet.PUFF, cos(w) * r, 6.0D + (6.0D + 26.0D * n) * out(k), sin(w) * r, (16.0D + 22.0D * m) * (0.45D + 0.55D * out(k)), n * 6.0D + k * 0.5D,
+                    PowderShow.PUFFS[i % 4], i % 3 != 0 ? WHITE : GOLD, 0.85D * min(1.0D, k * 9.0D) * (1.0D - k), 0.0D);
+        }
+        for (int i = 0; i < 70; i++) {
+            double n = hash(i + 301), m = hash(i + 402), k = (b - 0.06D - n * 0.12D) / (0.7D + 0.8D * m);
+            if (k <= 0.0D || k >= 1.0D) continue;
+            double w = i * 2.39996D, r = 5.0D + (26.0D + 70.0D * n) * out(k);
+            light.board(Sheet.MOTE, cos(w) * r, 3.0D + (30.0D + 52.0D * m) * k * (1.25D - k), sin(w) * r, (4.0D + 4.0D * m) * min(1.0D, (1.0D - k) * 3.0D), i + k * 5.0D * (n - 0.5D),
+                    PowderShow.MOTES[i % 5 > 2 ? 3 + i % 2 : i % 3], WHITE, min(1.0D, k * 10.0D), 0.0D);
         }
     }
 
+    /** 아래쪽을 흐리게 해서 땅에 둥근 테두리가 남지 않게 합니다. */
     private static void beam(MothLight light, double a, double b) {
         double w = out(b / 0.12D) * (1.0D - ease((b - 0.62D) / 0.42D)), o = clamp(b * 12.0D) * (1.0D - ease((b - 0.7D) / 0.35D));
         double low = HIGH * (1.0D - out(b / 0.09D)), top = HIGH - 20.0D;
-        light.tube(low, top, 31.0D * w, 25.0D * w, a * 0.8D, -b * 2.6D, 3.0D, LILAC, 0.5D * o, 0.3D * o);
-        light.tube(low, top, 20.0D * w, 17.0D * w, -a * 1.3D, -b * 4.0D, 2.0D, GOLD, 0.5D * o, 0.4D * o);
-        light.tube(low, top, 9.0D * w, 9.0D * w, a, -b * 5.0D, 1.0D, WHITE, 0.8D * o, 0.8D * o);
-        if (low >= 1.0D) return;
-        light.tube(0.0D, 24.0D, 56.0D * w, 31.0D * w, -a, -b * 2.0D, 4.0D, LILAC, 0.0D, 0.4D * o);
-        light.flat(Sheet.HALO, 170.0D * w, 0.0D, 1.1D, 0.0D, -a * 2.0D, ALL, GOLD, 0.6D * o);
+        light.tube(low, top, 31.0D * w, 25.0D * w, a * 0.8D, -b * 2.6D, 3.0D, LILAC, 0.0D, 0.34D * o);
+        light.tube(low, top, 20.0D * w, 17.0D * w, -a * 1.3D, -b * 4.0D, 2.0D, GOLD, 0.12D * o, 0.45D * o);
+        light.tube(low, top, 9.0D * w, 9.0D * w, a, -b * 5.0D, 1.0D, WHITE, 0.45D * o, 0.8D * o);
     }
 
     /** 차오를 때는 땅에서 달로 감아 오르고, 흩어질 때는 금가루로 내립니다. */

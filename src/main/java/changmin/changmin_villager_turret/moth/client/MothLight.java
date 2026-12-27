@@ -158,10 +158,7 @@ final class MothLight {
 
     /** 위아래로 선 빛기둥. scroll은 빛줄기가 흐른 정도 */
     void tube(double low, double high, double lowRadius, double highRadius, double turn, double scroll, double wrap, float[] color, double lowAlpha, double highAlpha) {
-        tube(low, high, lowRadius, highRadius, turn, scroll, wrap, color, lowAlpha, highAlpha, 10);
-    }
-
-    void tube(double low, double high, double lowRadius, double highRadius, double turn, double scroll, double wrap, float[] color, double lowAlpha, double highAlpha, int sides) {
+        int sides = 10;
         double tall = (high - low) / 90.0D;
         for (int i = 0; i < sides; i++) {
             double a = turn + i * Math.PI * 2.0D / sides, b = turn + (i + 1) * Math.PI * 2.0D / sides, u = i * wrap / sides;
@@ -169,25 +166,6 @@ final class MothLight {
                             {Math.cos(b) * lowRadius, low, Math.sin(b) * lowRadius}, {Math.cos(a) * lowRadius, low, Math.sin(a) * lowRadius}},
                     new float[]{(float) u, (float) scroll, (float) (u + wrap / sides), (float) (scroll + tall)}, color, highAlpha, lowAlpha);
         }
-    }
-
-    /** 두 점을 잇는 빛줄기 */
-    void string(double[] from, double[] to, double width, float[] color, double alpha) {
-        double[] d = new double[3], v = new double[3];
-        for (int n = 0; n < 3; n++) {
-            d[n] = to[n] - from[n];
-            v[n] = this.eye[n] - (from[n] + to[n]) / 2.0D;
-        }
-        double[] s = {d[1] * v[2] - d[2] * v[1], d[2] * v[0] - d[0] * v[2], d[0] * v[1] - d[1] * v[0]};
-        double l = Math.max(1.0E-4D, Math.sqrt(s[0] * s[0] + s[1] * s[1] + s[2] * s[2])) / width * 2.0D;
-        double[][] p = new double[4][3];
-        for (int n = 0; n < 3; n++) {
-            p[0][n] = to[n] - s[n] / l;
-            p[1][n] = to[n] + s[n] / l;
-            p[2][n] = from[n] + s[n] / l;
-            p[3][n] = from[n] - s[n] / l;
-        }
-        quad(Sheet.DOT, p, new float[]{0.4F, 0.4F, 0.6F, 0.6F}, color, alpha);
     }
 
     // ── 식 ──

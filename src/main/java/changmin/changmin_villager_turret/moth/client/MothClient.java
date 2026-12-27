@@ -200,11 +200,6 @@ public final class MothClient {
     private static final class Moon extends Prop<MothMoonEntity> {
 
         private static final float MOON_SIZE = 2.1F;
-        /** 제단은 도안의 두 배 크기로 놓고, 다 가라앉으면 그리지 않습니다. */
-        private static final float ALTAR_SIZE = 2.0F;
-        private static final double ALTAR_GONE = 5.75D;
-
-        private final Map<MothMoonEntity, Piece> altars = new WeakHashMap<>();
 
         Moon(EntityRendererProvider.Context context) {
             super(context, "moth_moon");
@@ -221,15 +216,6 @@ public final class MothClient {
             piece.pose(ticks);
             pose.pushPose();
             pose.mulPose(Vector3f.YP.rotationDegrees(turn));
-            if (a < ALTAR_GONE) {
-                Piece altar = this.altars.computeIfAbsent(moon, key -> new Piece("moth_altar", "show", false));
-                altar.pose(ticks);
-                pose.pushPose();
-                pose.scale(ALTAR_SIZE, ALTAR_SIZE, ALTAR_SIZE);
-                altar.draw(pose, buffer, LightTexture.pack(Math.max(9, LightTexture.block(light)), LightTexture.sky(light)), bone -> true, null);
-                altar.drawGlow(pose, buffer, bone -> true);
-                pose.popPose();
-            }
             if (a < MoonShow.GONE + 0.6D) {
                 pose.pushPose();
                 pose.translate(0.0D, (MoonShow.HIGH - 12.0D * MOON_SIZE) / 16.0D, 0.0D);

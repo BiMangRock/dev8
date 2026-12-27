@@ -28,7 +28,7 @@ public class MothMoonEntity extends Entity {
     public static final double BEAM = 2.5D;
     public static final double GONE = 3.55D;
     public static final double END = 6.0D;
-    /** 문양의 반지름(블록) */
+    /** 달빛이 닿는 반지름(블록) */
     public static final double RADIUS = 78.0D / 16.0D;
     private static final int SWARM_FROM = 26;
     private static final int SWARM_TO = 46;
@@ -66,7 +66,7 @@ public class MothMoonEntity extends Entity {
         }
         if (t >= SWARM_FROM && t <= SWARM_TO && (t - SWARM_FROM) % 4 == 0) {
             for (LivingEntity foe : foes(server)) {
-                // 달빛 기둥이 내리기 전에 문양 밖으로 밀려나지 않게 합니다
+                // 달빛 기둥이 내리기 전에 달빛 밖으로 밀려나지 않게 합니다
                 Vec3 speed = foe.getDeltaMovement();
                 Foes.hurt(foe, this, this.witch, MothConfig.MOON_SWARM_DAMAGE.get() * this.power);
                 foe.setDeltaMovement(speed);
@@ -87,7 +87,7 @@ public class MothMoonEntity extends Entity {
         sound(SoundEvents.GENERIC_EXPLODE, 1.6F, 0.7F);
         sound(SoundEvents.TRIDENT_THUNDER, 0.8F, 1.7F);
         sound(SoundEvents.AMETHYST_BLOCK_BREAK, 2.0F, 0.6F);
-        MothDust.burst(server, this.position().add(0.0D, 0.6D, 0.0D), 120, 2.0D);
+        MothDust.burst(server, this.position().add(0.0D, 0.6D, 0.0D), 30, 2.0D);
         for (LivingEntity foe : foes(server)) {
             double edge = Math.min(1.0D, foe.position().subtract(this.position()).horizontalDistance() / RADIUS);
             Foes.hurt(foe, this, this.witch, MothConfig.MOON_BEAM_DAMAGE.get() * this.power * (1.0D - 0.4D * edge));
