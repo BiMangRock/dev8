@@ -623,6 +623,12 @@ final class CraneBrain {
         }
         Vec3 goal = chasing ? target.position() : this.hero.post();
         boolean there = !chasing && away() < 0.7D;
+        // 한두 걸음 거리는 길찾기가 이미 다 온 것으로 치므로 곧장 걸어갑니다
+        if (!chasing && !there && away() < 2.0D && this.moveTick < 60) {
+            this.hero.getNavigation().stop();
+            this.hero.getMoveControl().setWantedPosition(goal.x, goal.y, goal.z, modifier(RUN_SPEED));
+            return;
+        }
         if (!there && this.moveTick < 200 && (this.moveTick % 8 != 0 || this.hero.getNavigation().moveTo(goal.x, goal.y, goal.z, modifier(RUN_SPEED)))
                 && !(this.hero.getNavigation().isDone() && this.moveTick % 8 > 2)) return;
         halt();

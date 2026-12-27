@@ -341,6 +341,12 @@ final class RockBrain {
             if (goal.subtract(this.hero.position()).horizontalDistance() < 1.6D || !foes(level, this.hero.position(), SURF_CLEAR - 1.0D).isEmpty()) this.hero.setSurfing(false);
         }
         double speed = modifier(this.hero.isSurfing() ? RockConfig.SURF_SPEED.get() : WALK_SPEED);
+        // 한두 걸음 거리는 길찾기가 이미 다 온 것으로 치므로 곧장 걸어갑니다
+        if (!chasing && !there && away() < 2.0D && this.moveTick < 60) {
+            this.hero.getNavigation().stop();
+            this.hero.getMoveControl().setWantedPosition(goal.x, goal.y, goal.z, speed);
+            return;
+        }
         if (!there && this.moveTick < 200 && (this.moveTick % 8 != 0 || this.hero.getNavigation().moveTo(goal.x, goal.y, goal.z, speed))
                 && !(this.hero.getNavigation().isDone() && this.moveTick % 8 > 2)) return;
         halt();

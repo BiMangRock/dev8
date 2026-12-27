@@ -404,7 +404,15 @@ final class SwallowBrain {
     private void run(@Nullable LivingEntity target) {
         double away = this.hero.post().subtract(this.hero.position()).horizontalDistance();
         boolean engaged = target != null && away < leash() && this.hero.distanceTo(target) < this.hero.range();
-        if (++this.moveTick < 200 && away > 0.7D && !engaged && !this.hero.getNavigation().isDone()) return;
+        this.moveTick++;
+        // 한두 걸음 거리는 길찾기가 이미 다 온 것으로 치므로 곧장 걸어갑니다
+        if (away > 0.7D && away < 2.0D && !engaged && this.moveTick < 60) {
+            Vec3 post = this.hero.post();
+            this.hero.getNavigation().stop();
+            this.hero.getMoveControl().setWantedPosition(post.x, post.y, post.z, modifier(RUN_SPEED));
+            return;
+        }
+        if (this.moveTick < 200 && away > 0.7D && !engaged && !this.hero.getNavigation().isDone()) return;
         this.hero.getNavigation().stop();
         this.hero.setRunning(false);
         this.restTicks = away > 1.2D && !engaged ? 20 : 2;
