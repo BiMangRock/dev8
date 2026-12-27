@@ -5,6 +5,7 @@
 
 도안은 16칸 = 1블록이고 UnitGeoRenderer는 32칸 = 1블록 모델을 0.5배로 그리므로, 좌표만 두 배로 키웁니다.
 손에서 떠나는 하트와 불덩이는 게임에서 진짜 투사체가 이어받으므로, 떠나는 순간부터 숨깁니다.
+타고 있을 때 쏘는 동작(ride_attack 등)은 도안에 없어, 앉은 다리와 치마에 서서 하는 동작의 윗몸을 이어 만듭니다.
 """
 import json
 import shutil
@@ -121,6 +122,22 @@ def animations(name, model):
     return out
 
 
+def seated(standing, riding):
+    """다리, 치마, 앉은 자리는 ride_idle 그대로 두고, 몸통은 앉은 방향에 서서 할 때 움직인 만큼만 더합니다."""
+    legs = ('fig', 'right_leg', 'right_shin', 'right_foot', 'left_leg', 'left_shin', 'left_foot')
+    length = standing['animation_length']
+    low = lambda bone: bone in legs or bone.startswith('skirt_')
+    out = {b: c for b, c in standing['bones'].items() if not low(b)}
+    for bone, channels in riding['bones'].items():
+        if low(bone):
+            out[bone] = {c: {t: v for t, v in keys.items() if float(t) <= length} for c, keys in channels.items()}
+    base = next(iter(riding['bones']['body']['rotation'].values()))
+    turn = standing['bones']['body']['rotation']
+    first = next(iter(turn.values()))
+    out['body'] = {'rotation': {t: [num(b + v - f) for b, v, f in zip(base, value, first)] for t, value in turn.items()}}
+    return {'animation_length': length, 'bones': out}
+
+
 def convert(source, assets, name):
     model = json.loads((source / f'{name}.bbmodel').read_text())
     size = model['resolution']
@@ -128,9 +145,13 @@ def convert(source, assets, name):
         'description': {'identifier': f'geometry.{name}', 'texture_width': size['width'], 'texture_height': size['height'],
                         'visible_bounds_width': 8, 'visible_bounds_height': 6, 'visible_bounds_offset': [0, 2, 0]},
         'bones': bones(model)}]}
+    motions = animations(name, model)
+    for standing, riding in (('attackorheal', 'ride_attack'), ('attack', 'ride_attack'), ('build', 'ride_build'), ('hurt', 'ride_hurt')):
+        if standing in motions and 'ride_idle' in motions:
+            motions[riding] = seated(motions[standing], motions['ride_idle'])
     dump = lambda p, d: p.write_text(json.dumps(d, separators=(',', ':')))
     dump(assets / 'geo' / f'{name}.geo.json', geo)
-    dump(assets / 'animations' / f'{name}.animation.json', {'format_version': '1.8.0', 'animations': animations(name, model)})
+    dump(assets / 'animations' / f'{name}.animation.json', {'format_version': '1.8.0', 'animations': motions})
     shutil.copyfile(source / f'{name}.png', assets / 'textures/entity' / f'{name}.png')
     shutil.copyfile(source / f'{name}_glow.png', assets / 'textures/entity' / f'{name}_glowmask.png')
     print(name, len(geo['minecraft:geometry'][0]['bones']), 'bones')

@@ -11,6 +11,8 @@ final class HealerHeroSkills {
 
     /** 도안에서 토템이 내려앉는 앞쪽 거리(블록) */
     private static final double TOTEM_DISTANCE = 0.85D;
+    /** 탈것에 앉아 놓을 때는 탈것의 옆으로 비켜 놓습니다. */
+    private static final double RIDE_TOTEM_DISTANCE = 1.7D;
     private static final double HEART_SPEED = 0.3D;
     private static final double FAN_DEGREES = 8.0D;
 
@@ -19,7 +21,8 @@ final class HealerHeroSkills {
     static void placeTotem(HealerHeroEntity hero) {
         HealerTurretEntity turret = ModEntityTypes.HEALER_TURRET.get().create(hero.level);
         if (turret == null) return;
-        Vec3 spot = hero.position().add(Vec3.directionFromRotation(0.0F, hero.yBodyRot).scale(TOTEM_DISTANCE));
+        Vec3 spot = hero.position().add(Vec3.directionFromRotation(0.0F, hero.getMount().isMounted() ? hero.yBodyRot - 60.0F : hero.yBodyRot)
+                .scale(hero.getMount().isMounted() ? RIDE_TOTEM_DISTANCE : TOTEM_DISTANCE));
         turret.moveTo(spot.x, spot.y, spot.z, hero.yBodyRot, 0.0F);
         boolean blocked = !hero.level.noCollision(turret)
                 || !hero.level.getEntitiesOfClass(HealerTurretEntity.class, turret.getBoundingBox()).isEmpty();
