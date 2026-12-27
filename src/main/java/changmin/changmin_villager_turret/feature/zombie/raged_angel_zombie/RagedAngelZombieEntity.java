@@ -10,6 +10,7 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.sounds.SoundEvent;
+import changmin.changmin_villager_turret.feature.zombie.angel_zombie.AngelHoverGoal;
 import changmin.changmin_villager_turret.feature.zombie.angel_zombie.AngelMotion;
 import changmin.changmin_villager_turret.feature.zombie.angel_zombie.AngelRangedAttackGoal;
 import changmin.changmin_villager_turret.feature.zombie.angel_zombie.IAngelAttack;
@@ -184,6 +185,7 @@ public class RagedAngelZombieEntity extends Monster implements AnimatedUnit, IZo
     protected void registerGoals() {
         this.goalSelector.addGoal(1, new ReturnToLeaderGoal(this));
         this.goalSelector.addGoal(2, new AngelRangedAttackGoal(this));
+        this.goalSelector.addGoal(3, new AngelHoverGoal(this, this::resolveLeader));
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
         this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
         this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 10, true, false, (entity) -> entity instanceof IAlly));

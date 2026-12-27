@@ -27,6 +27,8 @@ public class BossCommands {
             } catch (Exception x) { System.out.println("SHOT FAIL " + x); }
             return 1; })))));
         e.getDispatcher().register(Commands.literal("cvt_boss_level").then(Commands.argument("n", IntegerArgumentType.integer()).executes(c -> { for (var x : c.getSource().getLevel().getAllEntities()) if (x instanceof ZombieBossEntity b) b.setBossLevel(IntegerArgumentType.getInteger(c, "n")); return 1; })));
+        // cvt_hit <누구> <피해>: 보통 피해를 주고 체력이 깎였는지 적는다
+        e.getDispatcher().register(Commands.literal("cvt_hit").then(Commands.argument("who", EntityArgument.entity()).then(Commands.argument("amount", FloatArgumentType.floatArg()).executes(c -> { LivingEntity x = (LivingEntity) EntityArgument.getEntity(c, "who"); float before = x.getHealth(); x.invulnerableTime = 0; x.hurt(net.minecraft.world.damagesource.DamageSource.GENERIC, FloatArgumentType.getFloat(c, "amount")); System.out.println("SHOT hit " + before + " -> " + x.getHealth()); return 1; }))));
         e.getDispatcher().register(Commands.literal("cvt_trace").then(Commands.argument("who", EntityArgument.entity()).then(Commands.argument("ticks", IntegerArgumentType.integer()).executes(c -> { TRACE.put(EntityArgument.getEntity(c, "who"), IntegerArgumentType.getInteger(c, "ticks")); return 1; }))));
     }
     @SubscribeEvent public static void tick(TickEvent.WorldTickEvent e) {
