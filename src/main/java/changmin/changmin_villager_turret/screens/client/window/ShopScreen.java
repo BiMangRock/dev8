@@ -123,6 +123,12 @@ public class ShopScreen extends TurretWindow<ShopMenu> {
         flash(key);
     }
 
+    @Override
+    protected void refuse() {
+        super.refuse();
+        ScreensNetwork.sendToServer(new ShopAction(this.menu.containerId, Kind.REFUSED, 0, 0, 1));
+    }
+
     // ── 창 전체 ──
 
     @Override

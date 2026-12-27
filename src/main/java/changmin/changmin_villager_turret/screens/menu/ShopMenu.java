@@ -36,6 +36,9 @@ public class ShopMenu extends WindowMenu {
     @Nullable
     private final TurretStoreEntity store;
     private CompoundTag sent = new CompoundTag();
+    /** 이 창에서 마지막으로 판 물건과 받은 값. 창을 닫으면 상점 주민이 건네는 동작을 합니다. */
+    private ItemStack sold = ItemStack.EMPTY, paid = ItemStack.EMPTY;
+    private boolean refused;
 
     public ShopMenu(int id, Inventory inventory, @Nullable TurretStoreEntity store) {
         super(ScreensModule.SHOP_MENU.get(), id, inventory);
@@ -65,6 +68,10 @@ public class ShopMenu extends WindowMenu {
             case RARE -> stock().isRareOpen() && buyDeal(stock().rare(), action.index());
             case SHOT -> inRange(action.index(), ShotUpgrades.ALL.size()) && buyShot(ShotUpgrades.ALL.get(action.index()));
             case SHOT_SWITCH -> inRange(action.index(), ShotUpgrades.ALL.size()) && switchShot(ShotUpgrades.ALL.get(action.index()));
+            case REFUSED -> {
+                this.refused = true;
+                yield false;
+            }
         };
         if (bought) this.broadcastChanges();
     }
@@ -114,6 +121,8 @@ public class ShopMenu extends WindowMenu {
 
     private boolean trade(List<ItemStack> cost, ItemStack result, int amount) {
         if (!Payment.pay(this.player, cost, amount)) return false;
+        this.sold = result.copy();
+        this.paid = cost.isEmpty() ? ItemStack.EMPTY : cost.get(0).copy();
         int left = result.getCount() * amount;
         while (left > 0) {
             ItemStack part = result.copy();
@@ -152,6 +161,12 @@ public class ShopMenu extends WindowMenu {
         if (state.equals(this.sent)) return;
         this.sent = state;
         ScreensNetwork.send((ServerPlayer) this.player, new ShopState(this.containerId, state));
+    }
+
+    @Override
+    public void removed(Player player) {
+        super.removed(player);
+        if (this.store != null && !player.level.isClientSide) this.store.onShopClosed(this.sold, this.paid, this.refused);
     }
 
     @Override
