@@ -1,6 +1,6 @@
 package changmin.changmin_villager_turret.feature.zombie.healer_zombie;
 
-import changmin.changmin_villager_turret.changmin_villager_turret;
+import changmin.changmin_villager_turret.client.geo.UnitGeoRenderer;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -10,17 +10,10 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
-import software.bernie.geckolib3.renderers.geo.GeoEntityRenderer;
 
-public class HealerZombieRenderer extends GeoEntityRenderer<HealerZombieEntity> {
+public class HealerZombieRenderer extends UnitGeoRenderer<HealerZombieEntity> {
     public HealerZombieRenderer(EntityRendererProvider.Context context) {
-        super(context, new HealerZombieModel());
-    }
-
-    @Override
-    public ResourceLocation getTextureLocation(HealerZombieEntity instance) {
-        return ResourceLocation.fromNamespaceAndPath(changmin_villager_turret.MODID, "textures/entity/healer_zombie.png");
+        super(context, entity -> entity.isFemale() ? "healer_zombie_f" : "healer_zombie", 0.5F);
     }
 
     @Override

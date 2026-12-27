@@ -1,8 +1,16 @@
 package changmin.changmin_villager_turret.feature.zombie.raged_angel_zombie;
 
 import changmin.changmin_villager_turret.api.ModSounds;
+import changmin.changmin_villager_turret.feature.animation.AnimatedUnit;
+import changmin.changmin_villager_turret.feature.animation.UnitAction;
+import changmin.changmin_villager_turret.feature.animation.UnitAnimationSet;
+import changmin.changmin_villager_turret.feature.animation.UnitAnimator;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.sounds.SoundEvent;
+import changmin.changmin_villager_turret.feature.zombie.angel_zombie.AngelMotion;
 import changmin.changmin_villager_turret.feature.zombie.angel_zombie.AngelRangedAttackGoal;
 import changmin.changmin_villager_turret.feature.zombie.angel_zombie.IAngelAttack;
 import changmin.changmin_villager_turret.zombieTribe.IZombieTribe;
@@ -12,6 +20,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.control.BodyRotationControl;
 import net.minecraft.world.entity.ai.control.FlyingMoveControl;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
@@ -22,27 +31,35 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib3.core.IAnimatable;
-import software.bernie.geckolib3.core.PlayState;
-import software.bernie.geckolib3.core.builder.AnimationBuilder;
-import software.bernie.geckolib3.core.controller.AnimationController;
-import software.bernie.geckolib3.core.event.predicate.AnimationEvent;
-import software.bernie.geckolib3.core.manager.AnimationData;
-import software.bernie.geckolib3.core.manager.AnimationFactory;
-import software.bernie.geckolib3.util.GeckoLibUtil;
 
 import javax.annotation.Nullable;
 import java.util.EnumSet;
 
-public class RagedAngelZombieEntity extends Monster implements IAnimatable, IZombieTribe, IAngelAttack {
-    private final AnimationFactory factory = GeckoLibUtil.createFactory(this);
-    @Nullable private LivingEntity leader = null;
-    public int attackTimer = 0;
+public class RagedAngelZombieEntity extends Monster implements AnimatedUnit, IZombieTribe, IAngelAttack {
+    private static final EntityDataAccessor<Integer> ANIMATION = SynchedEntityData.defineId(RagedAngelZombieEntity.class, EntityDataSerializers.INT);
+    // 놓는 순간은 도안에서 손바닥을 내미는 때
+    private static final UnitAction ATTACK = new UnitAction("attack", 2.7D, 0.7D);
+    private static final UnitAction HURT = new UnitAction("hurt", 1.1D);
+    private static final UnitAction RAGE = new UnitAction("rage", 2.3D);
+    private static final UnitAnimationSet ANIMATIONS = UnitAnimationSet.of(ATTACK, HURT, RAGE);
+    /** 쓰러지는 동작 길이. 더 길면 마지막에 벌떡 일어선 모습이 보입니다. */
+    private static final int DEATH_TICKS = 96;
 
-    // 3연발 로직용 변수
+    private final UnitAnimator animator = new UnitAnimator(this, ANIMATION);
+    private int nextFlinch = 0;
+    private boolean flying = false; // 화면에서만 씁니다
+    @Nullable private LivingEntity leader = null;
+
+    // 3연발: 오른손, 왼손, 두 손. 손바닥 높이는 도안에서 잰 값
+    private static final double[] PALM_HEIGHTS = {1.36D, 1.41D, 1.10D};
+    private static final int SHOT_GAP = 10;
+    private static final int RAGE_TICKS = 49;
     private int shotsLeft = 0;
     private int nextShotDelay = 0;
-    private LivingEntity currentTarget = null;
+    @Nullable private LivingEntity currentTarget = null;
+    private boolean raged = false;
+    private int rageTicks = 0;
+    private boolean attackWaiting = false;
 
     public RagedAngelZombieEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
@@ -83,47 +100,76 @@ public class RagedAngelZombieEntity extends Monster implements IAnimatable, IZom
     public void addAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         if (this.leaderUUID != null) tag.putUUID("LeaderUUID", this.leaderUUID);
+        tag.putBoolean("Raged", this.raged);
     }
 
     @Override
     public void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         if (tag.hasUUID("LeaderUUID")) this.leaderUUID = tag.getUUID("LeaderUUID");
+        this.raged = tag.getBoolean("Raged");
     }
 
 
-    // 공격 시퀀스 시작 (AI에서 호출)
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(ANIMATION, 0);
+    }
+
+    @Override
+    protected BodyRotationControl createBodyControl() {
+        return new AngelMotion.Body(this);
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        boolean damaged = super.hurt(source, amount);
+        // 계속 맞아도 몸을 가리는 동작만 되풀이하지 않게 사이를 둡니다
+        if (damaged && !this.level.isClientSide && this.isAlive() && this.tickCount >= this.nextFlinch) {
+            this.nextFlinch = this.tickCount + 60;
+            this.animator.playIfFree(HURT);
+        }
+        return damaged;
+    }
+
+    /** 공격하기로 하면 먼저 힘을 모으고, 0.7초부터 0.5초마다 손을 내밀 때 한 발씩 나갑니다. */
     @Override
     public void startAttackSequence(LivingEntity target) {
-        this.shotsLeft = 3;
         this.currentTarget = target;
-        this.nextShotDelay = 0; // 즉시 첫 발
+        this.attackWaiting = true; // 울부짖는 중이면 끝난 뒤에 쏩니다
     }
 
     @Override
     public void aiStep() {
         super.aiStep();
-        if (!this.level.isClientSide) {
-            // 3연발 로직 (10틱 = 0.5초 간격)
-            if (this.shotsLeft > 0 && this.currentTarget != null && this.currentTarget.isAlive()) {
-                if (this.nextShotDelay <= 0) {
-                    shootRagedShockwave(this.currentTarget);
-                    this.shotsLeft--;
-                    this.nextShotDelay = 10;
-                } else {
-                    this.nextShotDelay--;
-                }
-            }
-        }
-        if (this.attackTimer > 0) this.attackTimer--;
-    }
+        if (this.level.isClientSide || !this.isAlive()) return;
+        this.setAggressive(this.getTarget() != null);
+        this.animator.tickServer();
+        if (this.rageTicks > 0) this.rageTicks--;
 
-    private void shootRagedShockwave(LivingEntity target) {
-        Vec3 dir = target.position().subtract(this.position()).normalize();
-        double speed = 0.4D;
-        RagedShockwaveEntity projectile = new RagedShockwaveEntity(this.level, this, dir.x * speed, dir.y * speed, dir.z * speed);
-        this.level.addFreshEntity(projectile);
-        this.attackTimer = 10;
+        // 체력이 처음 절반 아래로 내려가면 한 번 울부짖습니다
+        boolean attacking = this.animator.isWindingUp() || this.shotsLeft > 0;
+        if (!this.raged && !attacking && this.getHealth() < this.getMaxHealth() * 0.5F) {
+            this.raged = true;
+            this.rageTicks = RAGE_TICKS;
+            this.animator.play(RAGE);
+        }
+        if (this.attackWaiting && this.rageTicks <= 0 && !attacking) {
+            this.attackWaiting = false;
+            this.animator.begin(ATTACK, 1.0D);
+        }
+        if (this.animator.released(ATTACK)) {
+            this.shotsLeft = PALM_HEIGHTS.length;
+            this.nextShotDelay = 0;
+        }
+        if (this.shotsLeft <= 0) return;
+        if (this.nextShotDelay-- > 0) return;
+        if (this.currentTarget != null && this.currentTarget.isAlive()) {
+            new RagedShockwaveEntity(this.level).launch(this, this.currentTarget, PALM_HEIGHTS[PALM_HEIGHTS.length - this.shotsLeft]);
+        }
+        this.shotsLeft--;
+        this.nextShotDelay = SHOT_GAP - 1;
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -145,6 +191,7 @@ public class RagedAngelZombieEntity extends Monster implements IAnimatable, IZom
 
     // --- 주인 귀환 및 이동 로직 ---
     @Override public void travel(Vec3 p_21280_) {
+        if (AngelMotion.fallDead(this)) return;
         if (this.isEffectiveAi() || this.isControlledByLocalInstance()) {
             this.moveRelative(0.02F, p_21280_);
             this.move(MoverType.SELF, this.getDeltaMovement());
@@ -161,13 +208,31 @@ public class RagedAngelZombieEntity extends Monster implements IAnimatable, IZom
         @Override public void tick() { if (angel.leader != null) angel.getNavigation().moveTo(angel.leader.getX(), angel.leader.getY() + 6, angel.leader.getZ(), 1.6D); }
     }
 
-    private <E extends IAnimatable> PlayState predicate(AnimationEvent<E> event) {
-        if (this.attackTimer > 0) event.getController().setAnimation(new AnimationBuilder().playOnce("attack1"));
-        else event.getController().setAnimation(new AnimationBuilder().loop("fly"));
-        return PlayState.CONTINUE;
+    // ── 새 모습의 동작 ──
+    @Override
+    public UnitAnimator getAnimator() {
+        return this.animator;
     }
-    @Override public void registerControllers(AnimationData data) { data.addAnimationController(new AnimationController<>(this, "controller", 5, this::predicate)); }
-    @Override public AnimationFactory getFactory() { return factory; }
+
+    @Override
+    public UnitAnimationSet animationSet() {
+        return ANIMATIONS;
+    }
+
+    @Override
+    public String baseAnimation() {
+        this.flying = AngelMotion.isTravelling(this, this.flying);
+        return this.flying ? "fly" : "idle";
+    }
+
+    @Override
+    protected void tickDeath() {
+        this.deathTime++;
+        if (this.deathTime >= DEATH_TICKS && !this.level.isClientSide) {
+            this.level.broadcastEntityEvent(this, (byte) 60); // 연기
+            this.remove(RemovalReason.KILLED);
+        }
+    }
 
     // ── 목소리 ──
     @Override protected SoundEvent getAmbientSound() { return ModSounds.ZOMBIE_COMMON_IDLE.get(); }

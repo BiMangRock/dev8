@@ -19,8 +19,8 @@ public class HealerZombiePanicGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        // 🆕 힐러 좀비가 치유 캐스팅 애니메이션(State 1)을 사용 중인 경우는 피격당해도 도망행동으로 캔슬하지 않습니다.
-        if (this.healer.getAnimationState() == 1) {
+        // 치유하는 중에는 맞아도 도망가지 않고, 맞은 직후에는 잠깐 움찔한 뒤에 달아납니다.
+        if (this.healer.isHealing() || this.healer.isFlinching()) {
             return false;
         }
 
@@ -30,6 +30,7 @@ public class HealerZombiePanicGoal extends Goal {
     @Override
     public void start() {
         this.panicTime = 60;
+        this.healer.setAggressive(true); // 달아나는 동작
         this.findRandomPosition();
     }
 
@@ -58,6 +59,7 @@ public class HealerZombiePanicGoal extends Goal {
 
     @Override
     public void stop() {
+        this.healer.setAggressive(false);
         this.healer.setLastHurtByMob(null);
         this.healer.getNavigation().stop();
     }
