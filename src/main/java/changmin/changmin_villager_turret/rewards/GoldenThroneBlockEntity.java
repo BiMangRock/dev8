@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.rewards;
 
+import changmin.changmin_villager_turret.roulette.Records;
 import changmin.changmin_villager_turret.feature.turret.common.TurretTradeUtil;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -97,7 +98,8 @@ public class GoldenThroneBlockEntity extends PropBlockEntity {
         if (!this.rewards.isEmpty()) return; // 지난번 보상을 아직 받지 않은 사람이 있음
         long today = day(level);
         RewardProgress progress = RewardProgress.get(level);
-        if (this.usedDay == today || progress.usedThroneOn(player.getUUID(), today)) {
+        boolean used = this.usedDay == today || progress.usedThroneOn(player.getUUID(), today);
+        if (used && !Records.get(level).use(player.getUUID(), Records.Perk.THRONE, level.getGameTime())) {
             player.displayClientMessage(TurretTradeUtil.tr("changmin_villager_turret.rewards.throne.tomorrow").withStyle(ChatFormatting.YELLOW), true);
             return;
         }

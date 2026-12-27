@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.banners;
 
+import changmin.changmin_villager_turret.roulette.effect.Rules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
@@ -43,9 +44,14 @@ public final class Banners {
         return total;
     }
 
+    /** 서리, 독, 불 배너가 바꾼 땅의 반지름 */
+    public static double radius(BannerEntity banner) {
+        return BannersConfig.radius(banner.count()) * Rules.landRadius(banner.level, banner.position());
+    }
+
     /** 이 자리에 닿는 배너의 효과 (0 이상 1 미만) */
     public static double share(Level level, Vec3 at, BannerKind kind) {
         long count = count(level, at, kind);
-        return count == 0L ? 0.0D : BannersConfig.share(count);
+        return count == 0L ? 0.0D : Math.min(0.95D, BannersConfig.share(count) * Rules.banner(level, at, kind));
     }
 }

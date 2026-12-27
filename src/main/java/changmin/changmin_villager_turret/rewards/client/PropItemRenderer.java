@@ -1,6 +1,7 @@
 package changmin.changmin_villager_turret.rewards.client;
 
 import changmin.changmin_villager_turret.changmin_villager_turret;
+import changmin.changmin_villager_turret.rewards.PropItem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Vector3f;
 import net.minecraft.client.Minecraft;
@@ -39,6 +40,7 @@ public final class PropItemRenderer extends BlockEntityWithoutLevelRenderer {
     @Nullable
     static PropModel modelOf(ItemStack stack) {
         if (stack.is(Items.EMERALD)) return PropModel.get("emerald");
+        if (stack.getItem() instanceof PropItem item) return PropModel.get(item.model());
         ResourceLocation id = stack.getItem().getRegistryName();
         return id != null && id.getNamespace().equals(changmin_villager_turret.MODID) ? PropModel.get(id.getPath()) : null;
     }

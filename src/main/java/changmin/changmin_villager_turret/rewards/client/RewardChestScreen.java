@@ -23,7 +23,8 @@ class RewardChestScreen extends Screen {
 
     private static final String KEY = "changmin_villager_turret.rewards.chest.";
     private static final int WIDTH = 248;
-    private static final int CARD_WIDTH = 76;
+    private static final int CARDS_WIDTH = 234;
+    private static final int CARD_GAP = 3;
     private static final int CARD_HEIGHT = 82;
     private static final int CLOSED_HEIGHT = 74;
     private static final int OPEN_HEIGHT = 142;
@@ -33,6 +34,7 @@ class RewardChestScreen extends Screen {
     private Button open;
     private Button upgrade;
     private Button useKey;
+    private Button redraw;
 
     RewardChestScreen(RewardChestEntity chest) {
         super(chest.getName());
@@ -51,8 +53,12 @@ class RewardChestScreen extends Screen {
         return this.height - (this.isOpened() ? OPEN_HEIGHT : CLOSED_HEIGHT) - 6;
     }
 
+    private int cardWidth() {
+        return (CARDS_WIDTH + CARD_GAP) / this.chest.gifts() - CARD_GAP;
+    }
+
     private int cardLeft(int index) {
-        return this.left() + 7 + index * (CARD_WIDTH + 3);
+        return this.left() + 7 + index * (this.cardWidth() + CARD_GAP);
     }
 
     private int cardTop() {
@@ -68,6 +74,8 @@ class RewardChestScreen extends Screen {
                 b -> RewardsNetwork.sendChest(this.chest, RewardsNetwork.ChestAction.UPGRADE, 0)));
         this.useKey = this.addRenderableWidget(new Button(x, this.height - 6 - 26, WIDTH - 16, 20, TextComponent.EMPTY,
                 b -> RewardsNetwork.sendChest(this.chest, RewardsNetwork.ChestAction.USE_KEY, 0)));
+        this.redraw = this.addRenderableWidget(new Button(x + (WIDTH - 16) / 2 + 2, this.height - 6 - 26, (WIDTH - 16) / 2 - 2, 20, TextComponent.EMPTY,
+                b -> RewardsNetwork.sendChest(this.chest, RewardsNetwork.ChestAction.REDRAW, 0)));
         this.refresh();
     }
 
@@ -86,6 +94,11 @@ class RewardChestScreen extends Screen {
         this.open.visible = !opened;
         this.upgrade.visible = !opened;
         this.useKey.visible = opened;
+
+        this.redraw.visible = opened && this.chest.redrawsLeft() > 0;
+        this.redraw.active = this.chest.canRedraw();
+        this.redraw.setMessage(text("redraw", this.chest.redrawsLeft()));
+        this.useKey.setWidth(this.redraw.visible ? (WIDTH - 16) / 2 - 2 : WIDTH - 16);
 
         int medals = this.count(RewardsModule.COURAGE_MEDAL.get());
         int cost = RewardsConfig.medalsPerUpgrade();
@@ -107,8 +120,8 @@ class RewardChestScreen extends Screen {
 
     private int cardAt(double mouseX, double mouseY) {
         if (!this.isOpened() || mouseY < this.cardTop() || mouseY >= this.cardTop() + CARD_HEIGHT) return -1;
-        for (int i = 0; i < RewardChestEntity.GIFTS; i++) {
-            if (mouseX >= this.cardLeft(i) && mouseX < this.cardLeft(i) + CARD_WIDTH && !this.chest.isTaken(i)) return i;
+        for (int i = 0; i < this.chest.gifts(); i++) {
+            if (mouseX >= this.cardLeft(i) && mouseX < this.cardLeft(i) + this.cardWidth() && !this.chest.isTaken(i)) return i;
         }
         return -1;
     }
@@ -135,7 +148,7 @@ class RewardChestScreen extends Screen {
         int hovered = this.cardAt(mouseX, mouseY);
         if (this.isOpened()) {
             this.centered(pose, text("pick", this.chest.picksLeft()), x + WIDTH / 2, y + 18, RewardScreens.TEXT_SOFT);
-            for (int i = 0; i < RewardChestEntity.GIFTS; i++) this.renderCard(pose, i, i == hovered);
+            for (int i = 0; i < this.chest.gifts(); i++) this.renderCard(pose, i, i == hovered);
         }
         super.render(pose, mouseX, mouseY, partialTick);
         if (hovered >= 0) this.renderTooltip(pose, this.chest.gift(hovered), mouseX, mouseY);
@@ -144,16 +157,17 @@ class RewardChestScreen extends Screen {
     private void renderCard(PoseStack pose, int index, boolean hovered) {
         int x = this.cardLeft(index);
         int y = this.cardTop();
-        int center = x + CARD_WIDTH / 2;
+        int width = this.cardWidth();
+        int center = x + width / 2;
         boolean taken = this.chest.isTaken(index);
-        RewardScreens.slot(pose, x, y, CARD_WIDTH, CARD_HEIGHT, taken ? 0xFF9A9A9A : hovered ? 0xFFFFF3C4 : 0xFFE4E4E4);
+        RewardScreens.slot(pose, x, y, width, CARD_HEIGHT, taken ? 0xFF9A9A9A : hovered ? 0xFFFFF3C4 : 0xFFE4E4E4);
         if (taken) {
             this.centered(pose, text("taken"), center, y + CARD_HEIGHT / 2 - 4, 0xFFEDEDED);
             return;
         }
         ItemStack gift = this.chest.gift(index);
         RewardScreens.item(gift, center - 20, y + 4, 2.5F);
-        List<FormattedCharSequence> name = this.font.split(gift.getHoverName(), CARD_WIDTH - 6);
+        List<FormattedCharSequence> name = this.font.split(gift.getHoverName(), width - 6);
         for (int line = 0; line < Math.min(2, name.size()); line++) {
             FormattedCharSequence row = name.get(line);
             this.font.draw(pose, row, center - this.font.width(row) / 2.0F, y + 48 + line * 10, RewardScreens.TEXT);

@@ -48,6 +48,11 @@ public final class ShopStock {
         return this.rareOpen;
     }
 
+    /** 초대장을 가진 사람이 왔습니다. 새 물건이 들어올 때까지 열려 있습니다. */
+    public void openRare() {
+        this.rareOpen = true;
+    }
+
     public long until() {
         return this.until;
     }

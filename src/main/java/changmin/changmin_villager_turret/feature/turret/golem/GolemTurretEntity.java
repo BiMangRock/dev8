@@ -4,6 +4,8 @@ import changmin.changmin_villager_turret.api.ModSounds;
 import changmin.changmin_villager_turret.feature.animation.CalmLookAtPlayerGoal;
 import changmin.changmin_villager_turret.feature.animation.UnitAnimator;
 import changmin.changmin_villager_turret.feature.animation.UnitAction;
+import changmin.changmin_villager_turret.roulette.effect.TurretPower;
+import changmin.changmin_villager_turret.roulette.effect.TurretTroubles;
 import net.minecraft.world.phys.Vec3;
 import java.util.Comparator;
 import changmin.changmin_villager_turret.feature.turret.common.AbstractTurretEntity;
@@ -294,7 +296,7 @@ public abstract class GolemTurretEntity extends AbstractTurretEntity {
             if (this.animator.released(action)) summon(sl);
             return;
         }
-        if (--this.summonTimer > 0) return;
+        if (--this.summonTimer > 0 || TurretTroubles.isResting(this)) return;
         this.summonTimer = 20; // 조건이 안 맞으면 1초 뒤 다시 확인
 
         if (guardians(sl).size() >= maxGuardians()) return;
@@ -320,7 +322,7 @@ public abstract class GolemTurretEntity extends AbstractTurretEntity {
         sl.addFreshEntity(g);
         sl.sendParticles(ParticleTypes.CLOUD, g.getX(), g.getY() + 0.2D, g.getZ(), 15, 0.5D, 0.1D, 0.5D, 0.02D);
         this.playSound(this.summonSound(), 1.0F, 1.0F);
-        this.summonTimer = summonCooldown() - UnitAnimator.leadTicks(summonAction(), summonCooldown());
+        this.summonTimer = TurretPower.slowed(this, summonCooldown()) - UnitAnimator.leadTicks(summonAction(), summonCooldown());
     }
 
     /** 바라보는 쪽 앞자리. 막혀 있으면 빙 둘러 빈자리를 찾습니다. */

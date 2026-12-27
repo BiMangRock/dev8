@@ -1,6 +1,9 @@
 package changmin.changmin_villager_turret.screens.client;
 
 import changmin.changmin_villager_turret.api.WaveMutation;
+import changmin.changmin_villager_turret.roulette.Fx;
+import changmin.changmin_villager_turret.roulette.Live;
+import changmin.changmin_villager_turret.roulette.client.PropRenderer;
 import changmin.changmin_villager_turret.screens.ScreensClientConfig;
 import changmin.changmin_villager_turret.screens.net.HudState;
 import com.mojang.blaze3d.platform.Window;
@@ -97,6 +100,11 @@ public final class BattleHud {
         return state.present() && state.mutations().contains(mutation);
     }
 
+    /** 가려진 현황판이 걸리면 남은 시간과 좀비 수를 알 수 없습니다. */
+    private static boolean isBoardHidden() {
+        return state.combat() && Live.has(Minecraft.getInstance().player, Fx.HIDDEN_BOARD);
+    }
+
     static void countBossBar() {
         bossBars++;
     }
@@ -152,9 +160,11 @@ public final class BattleHud {
 
     private void full() {
         boolean combat = state.combat();
-        boolean late = combat && this.ticksLeft <= LATE_TICKS;
-        if (combat) zombieCount();
-        else restPanel();
+        boolean late = combat && !isBoardHidden() && this.ticksLeft <= LATE_TICKS;
+        if (!PropRenderer.isSceneSeen()) {
+            if (combat) zombieCount();
+            else restPanel();
+        }
         frame();
 
         if (combat) {
@@ -229,8 +239,8 @@ public final class BattleHud {
     }
 
     private void zombieCount() {
-        boolean ok = state.zombies() <= 3;
-        String count = String.valueOf(state.zombies());
+        boolean ok = !isBoardHidden() && state.zombies() <= 3;
+        String count = isBoardHidden() ? "?" : String.valueOf(state.zombies());
         int w = 22 + width(count) + (ok ? 11 : 0);
         int x = this.c - w / 2;
         int y = this.top + 23;
@@ -315,9 +325,9 @@ public final class BattleHud {
     /** 한 줄로 줄인 모습 */
     private void small() {
         boolean combat = state.combat();
-        boolean ok = combat && state.zombies() <= 3;
+        boolean ok = combat && !isBoardHidden() && state.zombies() <= 3;
         String title = combat ? tr("stage", state.stage()) : tr("rest");
-        String value = combat ? String.valueOf(state.zombies()) : clock();
+        String value = combat ? isBoardHidden() ? "?" : String.valueOf(state.zombies()) : clock();
         int y = Math.max(1, this.top - 3);
         int w = width(title) + 56 + width(value) + (combat ? 11 : 0);
         int x = this.c - w / 2;
@@ -368,11 +378,13 @@ public final class BattleHud {
     }
 
     private String clock() {
+        if (isBoardHidden()) return "?:??";
         int seconds = Mth.ceil(this.ticksLeft / 20.0F);
         return String.format(Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60);
     }
 
     private float progress() {
+        if (isBoardHidden()) return 1.0F;
         float total = state.combat() ? FIGHT_TICKS[Mth.clamp(state.stage(), 1, 5) - 1] : REST_TICKS;
         return Mth.clamp(this.ticksLeft / total, 0.0F, 1.0F);
     }

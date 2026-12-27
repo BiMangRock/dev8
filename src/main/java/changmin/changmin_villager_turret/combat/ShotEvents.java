@@ -4,6 +4,7 @@ import changmin.changmin_villager_turret.api.ShotUpgrades;
 import changmin.changmin_villager_turret.changmin_villager_turret;
 import changmin.changmin_villager_turret.feature.turret.common.AbstractTurretEntity;
 import changmin.changmin_villager_turret.feature.turret.golem.GolemTurretEntity;
+import changmin.changmin_villager_turret.roulette.effect.Rules;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -37,7 +38,7 @@ public final class ShotEvents {
         ShotKind kind = ShotKind.of(shot);
         if (kind == null) return;
         int stage = kind.isEnemy() ? ShotUpgrades.ENHANCED : stage(level, shooter, kind);
-        int every = kind.isEnemy() ? CombatConfig.ENEMY_SHOTS_PER_FIELD.get() : CombatConfig.SHOTS_PER_FIELD.get();
+        int every = kind.isEnemy() ? CombatConfig.ENEMY_SHOTS_PER_FIELD.get() : Rules.shotsPerField(shooter, CombatConfig.SHOTS_PER_FIELD.get());
         if (stage > ShotUpgrades.BASE && every > 0 && countShot(shooter, kind.name(), every)) {
             // 검귀는 부딪히지 않고 스쳐 지나가므로 나가는 순간에 길을 찢습니다
             if (kind == ShotKind.GHOUL) Fields.openRift(level, shooter.position(), shot.getDeltaMovement(), shooter);
@@ -49,7 +50,7 @@ public final class ShotEvents {
     public static void onHeal(LivingEntity healer, LivingEntity patient) {
         if (!(healer.level instanceof ServerLevel level) || Combos.onTouch(level, ShotKind.HEART, patient, Vec3.ZERO, healer)) return;
         int stage = stage(level, healer, ShotKind.HEART);
-        if (stage > ShotUpgrades.BASE && countShot(healer, ShotKind.HEART.name(), CombatConfig.SHOTS_PER_FIELD.get())) {
+        if (stage > ShotUpgrades.BASE && countShot(healer, ShotKind.HEART.name(), Rules.shotsPerField(healer, CombatConfig.SHOTS_PER_FIELD.get()))) {
             Fields.open(level, ShotKind.HEART, stage, patient.position(), patient, Vec3.ZERO, healer);
         }
     }
@@ -68,6 +69,7 @@ public final class ShotEvents {
     /** 이 터렛이 쓸 수 있는 강화 단계 */
     public static int stage(ServerLevel level, LivingEntity shooter, ShotKind kind) {
         Entity turret = turretOf(level, shooter);
+        if (Rules.isUpgradedNight(turret)) return Math.max(ShotUpgrades.ENHANCED, ShotUpgrades.level(turret, kind.upgrade));
         if (turret instanceof AbstractTurretEntity t && t.getTurretLevel() < CombatConfig.MIN_TURRET_LEVEL.get()) return ShotUpgrades.BASE;
         return ShotUpgrades.level(turret, kind.upgrade);
     }

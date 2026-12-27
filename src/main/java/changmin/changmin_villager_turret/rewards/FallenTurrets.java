@@ -3,6 +3,7 @@ package changmin.changmin_villager_turret.rewards;
 import changmin.changmin_villager_turret.changmin_villager_turret;
 import changmin.changmin_villager_turret.feature.turret.common.TurretInteractionHandler;
 import changmin.changmin_villager_turret.feature.turret.common.TurretOwnership;
+import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -78,23 +79,38 @@ public final class FallenTurrets extends SavedData {
         return null;
     }
 
+    /** 마지막에 쓰러진 것을 바로 되살립니다. 없거나 자리가 없으면 null */
+    @Nullable
+    public static Entity reviveLast(ServerLevel level, @Nullable UUID player, BlockPos spare) {
+        CompoundTag entry = take(level, player == null ? Util.NIL_UUID : player);
+        if (entry == null) return null;
+        Entity turret = raise(level, entry, spare);
+        if (turret == null) putBack(level, entry);
+        return turret;
+    }
+
     static void putBack(ServerLevel level, CompoundTag entry) {
         get(level).push(entry);
     }
 
     /** 쓰러진 자리에 체력을 가득 채워 되살립니다. 자리가 막혔으면 종이 있던 자리에 세웁니다. */
     static boolean revive(ServerLevel level, CompoundTag entry, BlockPos bell) {
+        return raise(level, entry, bell) != null;
+    }
+
+    @Nullable
+    private static Entity raise(ServerLevel level, CompoundTag entry, BlockPos bell) {
         BlockPos pos = NbtUtils.readBlockPos(entry.getCompound(POS));
         Entity turret = EntityType.loadEntityRecursive(entry.getCompound(TURRET).copy(), level, entity -> {
             entity.moveTo(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D, entity.getYRot(), 0.0F);
             return entity;
         });
-        if (turret == null) return false;
+        if (turret == null) return null;
         if (!level.isLoaded(pos) || !level.noCollision(turret)) {
             turret.moveTo(bell.getX() + 0.5D, bell.getY(), bell.getZ() + 0.5D, turret.getYRot(), 0.0F);
         }
         if (turret instanceof LivingEntity living) living.setHealth(living.getMaxHealth());
-        return level.addFreshEntity(turret);
+        return level.addFreshEntity(turret) ? turret : null;
     }
 
     private static FallenTurrets load(CompoundTag tag) {

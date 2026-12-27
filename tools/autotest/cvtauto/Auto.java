@@ -39,6 +39,9 @@ public class Auto {
                 case "relog" -> AlliesCommands.relog(mc);
                 // own: 지금 있는 터렛을 모두 내 것으로
                 case "own" -> { var sv = mc.getSingleplayerServer(); sv.execute(() -> { var p = sv.getPlayerList().getPlayers().get(0); for (var x : p.getLevel().getAllEntities()) if (changmin.changmin_villager_turret.feature.turret.common.TurretOwnership.isOwnable(x)) changmin.changmin_villager_turret.feature.turret.common.TurretOwnership.setOwner(x, p.getUUID(), "me"); }); wait = 3; }
+                case "size" -> { mc.getWindow().setWindowed(Integer.parseInt(a[1]), Integer.parseInt(a[2])); wait = 20; }
+                case "lang" -> { try { var lang = net.minecraft.client.resources.language.ClientLanguage.loadFrom(mc.getResourceManager(), java.util.List.of(new net.minecraft.client.resources.language.LanguageInfo("en_us", "", "", false), new net.minecraft.client.resources.language.LanguageInfo(a[1], "", "", false)));
+                    var m = net.minecraft.client.resources.language.I18n.class.getDeclaredMethod("setLanguage", net.minecraft.locale.Language.class); m.setAccessible(true); m.invoke(null, lang); net.minecraft.locale.Language.inject(lang); } catch (ReflectiveOperationException x) { throw new RuntimeException(x); } }
                 case "hud" -> mc.options.hideGui = a[1].equals("0");
                 case "guiscale" -> { mc.options.guiScale = Integer.parseInt(a[1]); mc.resizeDisplay(); }
                 // key 이름: 키 누르기 (예: key key.use, key key.changmin_villager_turret.hud)

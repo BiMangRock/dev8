@@ -68,7 +68,7 @@ public final class TreasureZombies {
             data.putInt(COMES_IN, left);
             if (left <= 0) {
                 data.remove(COMES_IN);
-                spawn(level, entity);
+                spawn(level, entity, RewardsConfig.TREASURE_COUNT.get());
             }
         } else if (data.contains(TICKS_LEFT) && entity.isAlive()) {
             int left = data.getInt(TICKS_LEFT) - STEP;
@@ -81,8 +81,8 @@ public final class TreasureZombies {
         }
     }
 
-    static void spawn(ServerLevel level, LivingEntity villager) {
-        for (int i = 0; i < RewardsConfig.TREASURE_COUNT.get(); i++) {
+    public static void spawn(ServerLevel level, LivingEntity villager, int count) {
+        for (int i = 0; i < count; i++) {
             Zombie zombie = EntityType.ZOMBIE.create(level);
             if (zombie == null) return;
             double angle = villager.getRandom().nextDouble() * Math.PI * 2.0D;

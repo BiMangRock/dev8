@@ -2,6 +2,8 @@ package changmin.changmin_villager_turret.screens.client;
 
 import changmin.changmin_villager_turret.changmin_villager_turret;
 import changmin.changmin_villager_turret.api.WaveMutation;
+import changmin.changmin_villager_turret.roulette.Fx;
+import changmin.changmin_villager_turret.roulette.Live;
 import changmin.changmin_villager_turret.screens.ScreensClientConfig;
 import changmin.changmin_villager_turret.screens.net.HudState;
 import changmin.changmin_villager_turret.screens.client.window.TurretWindow;
@@ -53,7 +55,7 @@ public final class ScreensClientEvents {
     /** 안개 변이: 멀리 있는 좀비가 보이지 않게 안개를 가깝게 당깁니다. */
     @SubscribeEvent
     public static void onFog(EntityViewRenderEvent.RenderFogEvent event) {
-        if (!BattleHud.hasMutation(WaveMutation.FOG) || event.getCamera().getFluidInCamera() != FogType.NONE) return;
+        if (!BattleHud.hasMutation(WaveMutation.FOG) && !Live.has(event.getCamera().getEntity(), Fx.THICK_FOG) || event.getCamera().getFluidInCamera() != FogType.NONE) return;
         if (event.getFarPlaneDistance() <= FOG_FAR) return;
         event.setNearPlaneDistance(event.getMode() == FogRenderer.FogMode.FOG_SKY ? 0.0F : FOG_NEAR);
         event.setFarPlaneDistance(FOG_FAR);

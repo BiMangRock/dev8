@@ -5,9 +5,11 @@ import changmin.changmin_villager_turret.feature.animation.UnitAction;
 import changmin.changmin_villager_turret.feature.animation.UnitAnimationSet;
 import changmin.changmin_villager_turret.feature.animation.UnitAnimator;
 import changmin.changmin_villager_turret.rewards.StatueEffects;
+import changmin.changmin_villager_turret.roulette.effect.Rules;
 import changmin.changmin_villager_turret.screens.ScreensConfig;
 import changmin.changmin_villager_turret.screens.menu.ShopMenu;
 import changmin.changmin_villager_turret.screens.shop.ShopStock;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -126,6 +128,11 @@ public class TurretStoreEntity extends PathfinderMob implements AnimatedUnit {
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (!this.isAlive()) return super.mobInteract(player, hand);
         if (player instanceof ServerPlayer serverPlayer) {
+            if (Rules.isShopClosed(this)) {
+                this.animator.play(SHRUG);
+                serverPlayer.displayClientMessage(new TranslatableComponent("changmin_villager_turret.roulette.fight.closed_shop").withStyle(ChatFormatting.RED), true);
+                return InteractionResult.CONSUME;
+            }
             this.refreshStock();
             ShopMenu.open(serverPlayer, this);
         }

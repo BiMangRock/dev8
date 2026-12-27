@@ -11,6 +11,7 @@ import changmin.changmin_villager_turret.feature.zombie.raged_angel_zombie.Raged
 import changmin.changmin_villager_turret.feature.zombie.zombie1.ZombieBossEntity;
 import changmin.changmin_villager_turret.feature.zombie.zombie_commander.ZombieCommanderEntity;
 import changmin.changmin_villager_turret.feature.zombie.zombie_commander.ZombieCommanderMaggotEntity;
+import changmin.changmin_villager_turret.roulette.effect.Rules;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.AABB;
@@ -56,6 +57,7 @@ public final class TargetPriority {
      */
     public static double score(Mob shooter, LivingEntity candidate, double expectedHit, int focusCount) {
         double distance = Math.sqrt(shooter.distanceToSqr(candidate));
+        if (Rules.picksNearest(shooter)) return -distance;
         double maxHp = Math.max(1.0D, candidate.getMaxHealth());
         double hpRatio = candidate.getHealth() / maxHp;
 

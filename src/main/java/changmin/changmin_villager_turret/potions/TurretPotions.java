@@ -7,6 +7,8 @@ import changmin.changmin_villager_turret.feature.turret.common.AbstractResourceV
 import changmin.changmin_villager_turret.feature.turret.common.AbstractTurretEntity;
 import changmin.changmin_villager_turret.potions.net.DoseSync;
 import changmin.changmin_villager_turret.potions.net.PotionsNetwork;
+import changmin.changmin_villager_turret.roulette.effect.TurretPower;
+import changmin.changmin_villager_turret.roulette.effect.TurretTroubles;
 import changmin.changmin_villager_turret.util.BallisticAim;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
@@ -89,8 +91,9 @@ public final class TurretPotions {
         return dose != null && dose.kind == kind && now >= dose.from && now < dose.until;
     }
 
-    /** 마시는 동안에는 공격하지 않습니다. */
+    /** 마시는 동안, 그리고 룰렛 때문에 쉬는 동안에는 공격하지 않습니다. */
     public static boolean isDrinking(Entity entity) {
+        if (TurretTroubles.isResting(entity)) return true;
         Dose dose = dose(entity);
         long now = entity.level.getGameTime();
         return dose != null && now >= dose.from - DRINK_TICKS && now < dose.from + RECOVER_TICKS;
@@ -100,11 +103,13 @@ public final class TurretPotions {
 
     /** 재장전 물약을 마셨으면 짧아진 쿨타임 */
     public static int cooldown(Entity turret, int ticks) {
+        ticks = TurretPower.cooldown(turret, ticks);
         return has(turret, PotionKind.RELOAD) ? Math.max(1, (int) Math.round(ticks / PotionsConfig.RELOAD_SPEED.get())) : ticks;
     }
 
     /** 사거리 물약을 마셨으면 길어진 거리 */
     public static double range(Entity turret, double blocks) {
+        blocks *= TurretPower.range(turret);
         return has(turret, PotionKind.RANGE) ? blocks * PotionsConfig.RANGE_REACH.get() : blocks;
     }
 
@@ -123,6 +128,7 @@ public final class TurretPotions {
 
     /** 경험치 물약을 마셨으면 늘어난 경험치 */
     public static int xp(Entity turret, int amount) {
+        amount = TurretPower.xp(turret, amount);
         return has(turret, PotionKind.WISDOM) ? (int) Math.round(amount * PotionsConfig.WISDOM_XP.get()) : amount;
     }
 

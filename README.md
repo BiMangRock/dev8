@@ -1,10 +1,16 @@
 # 주민 터렛 모드 (Villager Turret)
 
-터렛을 세워 좀비 무리를 막는 마인크래프트 디펜스 모드입니다. 터렛 11종, 투사체 강화, 조합 공격, 웨이브 보상, 영웅과 황금 여왕, 황금 박쥐, 지니 램프가 들어 있습니다.
+터렛을 세워 좀비 무리를 막는 마인크래프트 디펜스 모드입니다. 터렛 11종, 투사체 강화, 조합 공격, 웨이브 보상, 영웅과 황금 여왕, 나방 마녀, 황금 박쥐, 지니 램프, 악마의 룰렛이 들어 있습니다.
 
 Minecraft **1.18.2** / Forge **40.3.12** / GeckoLib **3.0.57**
 
 ![터렛 11종](docs/images/v3/turrets.png)
+
+## v5에서 새로 들어간 것
+
+- 악마의 룰렛: 웨이브가 시작될 때 악마와 이지나 하드 도장을 찍고, 룰렛에서 나온 나쁜 것과 좋은 것을 걸고 싸웁니다. 하드 84번을 깨면 악마와 대등한 자의 증표를 받습니다
+- 나방 마녀 영웅: 빛나방, 달빛 등불, 잠가루, 고치 보호막을 쓰고 5레벨에 궁극기 보름달을 배웁니다
+- 상점 묶음 구매: 터렛, 특가, 토큰, 물물교환을 1번, 10번, 살 수 있는 만큼 한꺼번에 삽니다
 
 ## v4에서 새로 들어간 것
 
@@ -19,7 +25,7 @@ Minecraft **1.18.2** / Forge **40.3.12** / GeckoLib **3.0.57**
 
 1. [Forge 1.18.2-40.3.12 설치 파일](https://maven.minecraftforge.net/net/minecraftforge/forge/1.18.2-40.3.12/forge-1.18.2-40.3.12-installer.jar)을 받아 설치합니다.
 2. [GeckoLib 3.0.57](https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/software/bernie/geckolib/geckolib-forge-1.18/3.0.57/geckolib-forge-1.18-3.0.57.jar)을 받습니다. 이 모드가 돌아가려면 꼭 필요합니다.
-3. [모드 v4 jar](https://github.com/BiMangRock/dev8/raw/main/download/changmin_villager_turret-1.18.2-v4.jar)를 받습니다.
+3. [모드 v5 jar](https://github.com/BiMangRock/dev8/raw/main/download/changmin_villager_turret-1.18.2-v5.jar)를 받습니다.
 4. jar 두 개를 `.minecraft/mods` 폴더에 넣고 Forge 1.18.2로 게임을 켭니다. 서버라면 서버의 `mods` 폴더에도 똑같이 넣습니다.
 
 예전 버전의 모드 jar가 있으면 지우고 새것만 남깁니다.

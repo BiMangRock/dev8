@@ -2,6 +2,7 @@ package changmin.changmin_villager_turret.client.geo;
 
 import changmin.changmin_villager_turret.api.TurretLook;
 import changmin.changmin_villager_turret.feature.animation.AnimatedUnit;
+import changmin.changmin_villager_turret.roulette.client.ClientLooks;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -38,6 +39,15 @@ public class UnitGeoRenderer<T extends LivingEntity & AnimatedUnit> extends GeoE
         this.heightScale = MODEL_SCALE;
         this.addLayer(new UnitGlowLayer<>(this, this.modelProvider));
         this.addLayer(new changmin.changmin_villager_turret.potions.client.BottleLayer<>(this, this.modelProvider));
+    }
+
+    /** 악마의 룰렛에 걸려 커지거나 작아진 몹 */
+    @Override
+    public void render(T entity, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
+        pose.pushPose();
+        ClientLooks.scale(entity, pose);
+        super.render(entity, yaw, partialTick, pose, buffers, light);
+        pose.popPose();
     }
 
     @Override

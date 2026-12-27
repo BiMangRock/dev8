@@ -27,6 +27,7 @@ import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraftforge.api.distmarker.Dist;
@@ -40,7 +41,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * 웨이브를 깨면 떨어지는 보상 상자. 열면 셋 중 하나를 고릅니다.
+ * 웨이브를 깨면 떨어지는 보상 상자. 열면 셋 중 하나를 고릅니다. 악마의 룰렛이 넷으로 늘리거나 다시 뽑게 하기도 합니다.
  *
  * 고르기, 열쇠, 훈장은 모두 서버가 확인합니다. 내용과 고른 칸은 상자에 저장되어서
  * 껐다 켜도 내용이 바뀌지 않고, 고른 칸을 다시 받을 수 없습니다.
@@ -49,7 +50,9 @@ public class RewardChestEntity extends Entity {
 
     public enum State { DROPPING, CLOSED, OPEN, DONE }
 
-    public static final int GIFTS = 3;
+    /** 룰렛으로 한 칸이 늘었을 때의 칸 수 */
+    private static final int MOST_GIFTS = 4;
+    private static final int GIFTS = 3;
     private static final int DROP_TICKS = 22;
     private static final int CLOSE_TICKS = 36;
     private static final double REACH_SQR = 8.0D * 8.0D;
@@ -60,13 +63,19 @@ public class RewardChestEntity extends Entity {
     private static final EntityDataAccessor<Integer> PICKS = SynchedEntityData.defineId(RewardChestEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> KEY_USED = SynchedEntityData.defineId(RewardChestEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Optional<UUID>> OWNER = SynchedEntityData.defineId(RewardChestEntity.class, EntityDataSerializers.OPTIONAL_UUID);
+    private static final EntityDataAccessor<Integer> COUNT = SynchedEntityData.defineId(RewardChestEntity.class, EntityDataSerializers.INT);
+    /** 마음에 안 들 때 통째로 다시 뽑을 수 있는 횟수 */
+    private static final EntityDataAccessor<Integer> REDRAWS = SynchedEntityData.defineId(RewardChestEntity.class, EntityDataSerializers.INT);
     private static final List<EntityDataAccessor<ItemStack>> GIFT = List.of(
+            SynchedEntityData.defineId(RewardChestEntity.class, EntityDataSerializers.ITEM_STACK),
             SynchedEntityData.defineId(RewardChestEntity.class, EntityDataSerializers.ITEM_STACK),
             SynchedEntityData.defineId(RewardChestEntity.class, EntityDataSerializers.ITEM_STACK),
             SynchedEntityData.defineId(RewardChestEntity.class, EntityDataSerializers.ITEM_STACK));
 
     /** 이어서 깬 보너스 */
     private double multiplier = 1.0D;
+    /** 악마의 룰렛: 에메랄드에만 곱하는 수 */
+    private double emeralds = 1.0D;
     /** 평범한 보상이 드문 보상으로 바뀔 확률 */
     private double luck;
     /** 주인이 없을 때 떨어진 열쇠, 훈장, 깃발. 상자를 열 때 함께 줍니다. */
@@ -95,6 +104,8 @@ public class RewardChestEntity extends Entity {
         this.entityData.define(PICKS, 1);
         this.entityData.define(KEY_USED, false);
         this.entityData.define(OWNER, Optional.empty());
+        this.entityData.define(COUNT, GIFTS);
+        this.entityData.define(REDRAWS, 0);
         GIFT.forEach(gift -> this.entityData.define(gift, ItemStack.EMPTY));
     }
 
@@ -108,8 +119,12 @@ public class RewardChestEntity extends Entity {
     public boolean isKeyUsed() { return this.entityData.get(KEY_USED); }
     public float stateSeconds(float partialTick) { return Math.max(0.0F, this.tickCount - this.stateSince + partialTick) / 20.0F; }
 
+    /** 칸의 수 */
+    public int gifts() { return this.entityData.get(COUNT); }
+    public int redrawsLeft() { return this.entityData.get(REDRAWS); }
+
     private int giftsLeft() {
-        return GIFTS - Integer.bitCount(this.entityData.get(TAKEN));
+        return this.gifts() - Integer.bitCount(this.entityData.get(TAKEN));
     }
 
     public boolean canOpen(Player player) {
@@ -124,6 +139,28 @@ public class RewardChestEntity extends Entity {
 
     public boolean canUpgrade() {
         return this.state() == State.CLOSED && !this.tier().isBest();
+    }
+
+    /** 아직 아무것도 고르지 않았을 때만 */
+    public boolean canRedraw() {
+        return this.state() == State.OPEN && this.redrawsLeft() > 0 && this.entityData.get(TAKEN) == 0;
+    }
+
+    /**
+     * 악마의 룰렛에서 나온 혜택. 닫혀 있을 때만 부릅니다.
+     *
+     * @param tiers   오를 등급
+     * @param wider   칸이 넷인지
+     * @param redraws 다시 뽑을 수 있는 횟수
+     * @param picks   더 고를 수 있는 개수
+     * @param emeralds 에메랄드가 나온 칸의 개수에 곱하는 수
+     */
+    public void bless(int tiers, boolean wider, int redraws, int picks, double emeralds) {
+        this.entityData.set(TIER, ChestTier.byId(this.entityData.get(TIER) + tiers).ordinal());
+        if (wider) this.entityData.set(COUNT, MOST_GIFTS);
+        this.emeralds = emeralds;
+        this.entityData.set(REDRAWS, redraws);
+        this.entityData.set(PICKS, Math.min(this.gifts(), this.picksLeft() + picks));
     }
 
     void addExtra(ItemStack stack) {
@@ -141,18 +178,35 @@ public class RewardChestEntity extends Entity {
             case UPGRADE -> this.upgrade(player);
             case USE_KEY -> this.useKey(player);
             case PICK -> this.pick(player, index);
+            case REDRAW -> this.redraw();
         }
     }
 
     private void open(ServerPlayer player) {
         if (this.state() != State.CLOSED) return;
-        List<ItemStack> gifts = RewardLoot.roll(this.tier(), this.multiplier, this.luck, this.random);
-        for (int i = 0; i < GIFTS; i++) this.entityData.set(GIFT.get(i), gifts.get(i));
+        this.fill();
         this.setState(State.OPEN);
         this.extras.forEach(stack -> RewardLoot.give(player, stack));
         this.extras.clear();
         this.sound(SoundEvents.CHEST_OPEN, 0.9F);
         this.sound(SoundEvents.PLAYER_LEVELUP, 1.4F);
+    }
+
+    private void fill() {
+        List<ItemStack> gifts = RewardLoot.roll(this.tier(), this.gifts(), this.multiplier, this.luck, this.random);
+        for (int i = 0; i < gifts.size(); i++) {
+            ItemStack gift = gifts.get(i);
+            if (gift.is(Items.EMERALD)) gift.setCount(Math.min(gift.getMaxStackSize(), RewardLoot.randomRound(gift.getCount() * this.emeralds, this.random)));
+            this.entityData.set(GIFT.get(i), gift);
+        }
+    }
+
+    private void redraw() {
+        if (!this.canRedraw()) return;
+        this.entityData.set(REDRAWS, this.redrawsLeft() - 1);
+        this.fill();
+        this.sound(SoundEvents.ENCHANTMENT_TABLE_USE, 1.3F);
+        this.sparkle(ParticleTypes.ENCHANT, 40);
     }
 
     private void upgrade(ServerPlayer player) {
@@ -170,7 +224,7 @@ public class RewardChestEntity extends Entity {
     }
 
     private void pick(ServerPlayer player, int index) {
-        if (this.state() != State.OPEN || index < 0 || index >= GIFTS || this.isTaken(index) || this.picksLeft() <= 0) return;
+        if (this.state() != State.OPEN || index < 0 || index >= this.gifts() || this.isTaken(index) || this.picksLeft() <= 0) return;
         this.entityData.set(TAKEN, this.entityData.get(TAKEN) | 1 << index); // 주기 전에 먼저 적어 둠
         this.entityData.set(PICKS, this.picksLeft() - 1);
         ItemStack gift = this.gift(index).copy();
@@ -280,11 +334,14 @@ public class RewardChestEntity extends Entity {
         tag.putInt("Taken", this.entityData.get(TAKEN));
         tag.putInt("Picks", this.picksLeft());
         tag.putBoolean("KeyUsed", this.isKeyUsed());
+        tag.putInt("Count", this.gifts());
+        tag.putInt("Redraws", this.redrawsLeft());
         tag.putDouble("Multiplier", this.multiplier);
+        tag.putDouble("Emeralds", this.emeralds);
         tag.putDouble("Luck", this.luck);
         this.entityData.get(OWNER).ifPresent(id -> tag.putUUID("Owner", id));
         ListTag gifts = new ListTag();
-        for (int i = 0; i < GIFTS; i++) gifts.add(this.gift(i).save(new CompoundTag()));
+        for (int i = 0; i < this.gifts(); i++) gifts.add(this.gift(i).save(new CompoundTag()));
         tag.put("Gifts", gifts);
         ListTag extraList = new ListTag();
         this.extras.forEach(stack -> extraList.add(stack.save(new CompoundTag())));
@@ -298,11 +355,14 @@ public class RewardChestEntity extends Entity {
         this.entityData.set(TAKEN, tag.getInt("Taken"));
         this.entityData.set(PICKS, tag.contains("Picks") ? tag.getInt("Picks") : 1);
         this.entityData.set(KEY_USED, tag.getBoolean("KeyUsed"));
+        this.entityData.set(COUNT, tag.contains("Count") ? Math.max(GIFTS, Math.min(MOST_GIFTS, tag.getInt("Count"))) : GIFTS);
+        this.entityData.set(REDRAWS, tag.getInt("Redraws"));
         this.multiplier = tag.contains("Multiplier") ? tag.getDouble("Multiplier") : 1.0D;
+        this.emeralds = tag.contains("Emeralds") ? tag.getDouble("Emeralds") : 1.0D;
         this.luck = tag.getDouble("Luck");
         this.entityData.set(OWNER, tag.hasUUID("Owner") ? Optional.of(tag.getUUID("Owner")) : Optional.empty());
         ListTag gifts = tag.getList("Gifts", Tag.TAG_COMPOUND);
-        for (int i = 0; i < GIFTS; i++) this.entityData.set(GIFT.get(i), ItemStack.of(gifts.getCompound(i)));
+        for (int i = 0; i < this.gifts(); i++) this.entityData.set(GIFT.get(i), ItemStack.of(gifts.getCompound(i)));
         this.extras.clear();
         ListTag extraList = tag.getList("Extras", Tag.TAG_COMPOUND);
         for (int i = 0; i < extraList.size(); i++) this.extras.add(ItemStack.of(extraList.getCompound(i)));

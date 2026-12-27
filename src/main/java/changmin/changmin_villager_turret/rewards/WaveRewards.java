@@ -10,6 +10,7 @@ import changmin.changmin_villager_turret.feature.turret.common.TurretOwnership;
 import changmin.changmin_villager_turret.feature.turret.common.TurretTradeUtil;
 import changmin.changmin_villager_turret.feature.zombie.Apostle_of_the_End.ApostleOfTheEndEntity;
 import changmin.changmin_villager_turret.feature.zombie.zombie1.ZombieBossEntity;
+import changmin.changmin_villager_turret.roulette.reward.Payday;
 import net.minecraft.core.BlockPos;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Direction;
@@ -65,6 +66,7 @@ public final class WaveRewards {
         multiplier *= 1.0D + BannerPower.rewardBonus(level, base);
 
         RewardChestEntity chest = RewardChestEntity.create(level, ChestTier.forStage(event.stage()), owner, multiplier, BannerPower.luck(level, base));
+        Payday.bless(villager, chest);
         place(chest, villager, player);
 
         List<ItemStack> extras = new ArrayList<>();
