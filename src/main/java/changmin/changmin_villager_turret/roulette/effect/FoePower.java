@@ -69,6 +69,11 @@ public final class FoePower {
         return data.getCompound(TAG);
     }
 
+    /** 적어 둔 표시가 켜져 있는지. 새로 적지는 않습니다. */
+    static boolean is(Entity unit, String mark) {
+        return unit.getPersistentData().getCompound(TAG).getBoolean(mark);
+    }
+
     static boolean isTagged(Entity unit) {
         return unit.getPersistentData().contains(TAG);
     }

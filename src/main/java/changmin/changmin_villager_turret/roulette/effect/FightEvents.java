@@ -75,6 +75,7 @@ public final class FightEvents {
         if (battle == null) return;
         boolean foe = FoePower.isMet(victim);
         if (foe == !IAlly.isAllyEntity(attacker) || !foe && !(victim instanceof AbstractTurretEntity)) return;
+        if (!FoePower.isTagged(victim)) return;
         CompoundTag tag = FoePower.tag(victim);
         int immune = tag.getInt("Immune");
         if (foe && immune != 0 && Way.of(event.getSource()) == (immune == 1 ? Way.ARROW : Way.MAGIC)) {

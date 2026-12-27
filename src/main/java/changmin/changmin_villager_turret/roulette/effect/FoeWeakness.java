@@ -111,7 +111,7 @@ final class FoeWeakness {
             });
         }
         // 줄초상이 줄초상을 부르면 한 마리로 끝나 버리므로 한 번만 번집니다
-        if (!battle.has(Fx.CHAIN_FUNERAL) || FoePower.tag(foe).getBoolean("Mourned")) return;
+        if (!battle.has(Fx.CHAIN_FUNERAL) || FoePower.is(foe, "Mourned")) return;
         for (Mob kin : List.copyOf(battle.foes())) {
             if (kin == foe || kin.getType() != foe.getType() || kin.distanceToSqr(foe) > FUNERAL_RADIUS * FUNERAL_RADIUS) continue;
             FoePower.tag(kin).putBoolean("Mourned", true);

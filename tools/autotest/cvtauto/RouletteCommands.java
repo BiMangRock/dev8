@@ -54,12 +54,15 @@ public class RouletteCommands {
             case "sign" -> { for (var x : level.getAllEntities()) if (x instanceof RouletteProp p && p.role() == RouletteProp.Role.DEVIL) Roulette.sign(player, new changmin.changmin_villager_turret.roulette.net.SignContract(p.getId(), a[1].equals("hard"), Integer.parseInt(a[2]))); }
             case "best" -> Records.get(level).setBest(player.getUUID(), a[1].equals("hard"), Integer.parseInt(a[2]));
             case "click" -> { for (var x : com.google.common.collect.Lists.newArrayList(level.getAllEntities())) if (x instanceof RouletteProp p && p.role().name().equals(a[1]) && (a.length < 3 || p.model().contains(a[2]))) { p.interact(player, net.minecraft.world.InteractionHand.MAIN_HAND); break; } }
+            case "off" -> RouletteConfig.ENABLED.set(false);
+            case "on" -> RouletteConfig.ENABLED.set(true);
             case "skip" -> villager(level).skipPhase();
             case "tp" -> { player.connection.teleport(d(a[1]), d(a[2]), d(a[3]), (float) d(a[4]), (float) d(a[5])); }
             case "note" -> Live.of(villager(level)).notes.putInt(a[1], Integer.parseInt(a[2]));
             case "flag" -> Live.of(villager(level)).notes.putBoolean(a[1], true);
             case "count" -> { Map<String, Integer> n = new TreeMap<>(); for (var x : level.getAllEntities()) n.merge(x instanceof RouletteProp p ? "prop:" + p.model() : x.getType().getRegistryName().getPath(), 1, Integer::sum); System.out.println("SHOT count " + n); }
             case "state" -> {
+                System.out.println("SHOT player dead " + player.isDeadOrDying() + " hp " + player.getHealth() + " age " + player.tickCount + " fx " + player.getActiveEffects());
                 for (var x : level.getAllEntities()) if (x instanceof AbstractResourceVillagerEntity v) {
                     Live live = Live.of(v);
                     System.out.printf("SHOT state lv %d combat %s timer %d hp %.0f foes %d held %s live %s notes %s%n", v.getTurretLevel(), v.isCombatPhase(), v.getPhaseTimer(), v.getHealth(), v.waveZombies().size(), Roulette.isHeld(v), live == null ? null : live.deal(), live == null ? null : live.notes);

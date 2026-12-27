@@ -73,7 +73,7 @@ final class FoeTricks {
             wear(foe, EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
             Looks.badge(foe, Look.Badge.SHIELD, true);
         }
-        if (battle.has(Fx.CURSED_DOLL) && battle.foes().stream().noneMatch(other -> FoePower.tag(other).getBoolean("Doll"))
+        if (battle.has(Fx.CURSED_DOLL) && battle.foes().stream().noneMatch(other -> FoePower.is(other, "Doll"))
                 && (!battle.live.notes.contains("DollAt") || battle.age() - battle.live.count("DollAt") > 300)) {
             tag.putBoolean("Doll", true);
             battle.live.notes.putInt("DollAt", battle.age());
@@ -94,7 +94,7 @@ final class FoeTricks {
             tag.putBoolean("Winged", true);
             Looks.badge(foe, Look.Badge.WINGS, true);
         }
-        if (trait(battle, Fx.PLAGUE) && battle.foes().stream().noneMatch(other -> FoePower.tag(other).getBoolean("Plague"))) infect(foe);
+        if (trait(battle, Fx.PLAGUE) && battle.foes().stream().noneMatch(other -> FoePower.is(other, "Plague"))) infect(foe);
         if (guest || tag.getBoolean("Twin") || tag.getBoolean("Half")) return;
         if (battle.has(Fx.BURROWERS) && battle.chance(0.3D)) dig(battle, foe, tag);
         else if (battle.has(Fx.ALL_SIDES) && battle.chance(0.5D)) comeFromBehind(battle, foe);
@@ -225,13 +225,13 @@ final class FoeTricks {
 
     /** 병든 적마다 가까운 하나에게 옮깁니다. */
     private static void spread(Battle battle) {
-        List<Mob> sick = battle.foes().stream().filter(foe -> FoePower.tag(foe).getBoolean("Plague")).toList();
+        List<Mob> sick = battle.foes().stream().filter(foe -> FoePower.is(foe, "Plague")).toList();
         if (sick.isEmpty()) {
             Mob first = battle.any(battle.foes().stream().filter(foe -> !Foes.isBoss(foe)).toList());
             if (first != null) infect(first);
         }
         for (Mob from : sick) {
-            battle.foes().stream().filter(foe -> !FoePower.tag(foe).getBoolean("Plague") && foe.distanceToSqr(from) < 16.0D).findFirst().ifPresent(foe -> {
+            battle.foes().stream().filter(foe -> !FoePower.is(foe, "Plague") && foe.distanceToSqr(from) < 16.0D).findFirst().ifPresent(foe -> {
                 infect(foe);
                 battle.sound(SoundEvents.SLIME_SQUISH_SMALL, foe.position(), 0.8F, 0.6F);
             });
@@ -285,7 +285,7 @@ final class FoeTricks {
     /** 날아온 것을 앞줄의 방패가 막아 주는 정도 */
     static double blocked(Battle battle, LivingEntity foe, Vec3 from) {
         for (Mob other : battle.foes()) {
-            if (!FoePower.tag(other).getBoolean("ShieldWall") || other.distanceToSqr(foe) > SHIELD_REACH * SHIELD_REACH) continue;
+            if (!FoePower.is(other, "ShieldWall") || other.distanceToSqr(foe) > SHIELD_REACH * SHIELD_REACH) continue;
             if (other != foe && other.position().distanceToSqr(from) > foe.position().distanceToSqr(from)) continue;
             battle.level.sendParticles(ParticleTypes.CRIT, other.getX(), other.getY() + 1.1D, other.getZ(), 4, 0.3D, 0.3D, 0.3D, 0.1D);
             battle.sound(SoundEvents.SHIELD_BLOCK, other.position(), 0.6F, 1.0F);
@@ -295,7 +295,7 @@ final class FoeTricks {
     }
 
     static boolean isCursed(Battle battle, LivingEntity foe) {
-        return battle.has(Fx.CURSED_DOLL) && battle.foes().stream().anyMatch(other -> other != foe && FoePower.tag(other).getBoolean("Doll"));
+        return battle.has(Fx.CURSED_DOLL) && battle.foes().stream().anyMatch(other -> other != foe && FoePower.is(other, "Doll"));
     }
 
     static void onHurt(Battle battle, Mob foe, @Nullable Entity attacker, @Nullable Entity direct) {

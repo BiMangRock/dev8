@@ -107,7 +107,7 @@ final class Guests {
         if (weakest == null) return;
         boolean hunted = false;
         for (Mob foe : battle.foes()) {
-            if (!FoePower.tag(foe).getBoolean("Hunts")) continue;
+            if (!FoePower.is(foe, "Hunts")) continue;
             foe.setTarget(weakest);
             hunted = true;
         }
@@ -138,7 +138,7 @@ final class Guests {
 
     private static void pray(Battle battle) {
         for (Mob foe : List.copyOf(battle.foes())) {
-            if (!FoePower.tag(foe).getBoolean("Prays")) continue;
+            if (!FoePower.is(foe, "Prays")) continue;
             Mob angel = come(battle, ModEntityTypes.ANGEL_ZOMBIE.get(), 0);
             if (angel == null) return;
             angel.teleportTo(foe.getX() + 1.5D, foe.getY() + 2.0D, foe.getZ());
@@ -200,7 +200,7 @@ final class Guests {
         if (flag == null || battle.age() % 20 != 0) return;
         Vec3 at = flag.prop.position();
         battle.level.sendParticles(ParticleTypes.ANGRY_VILLAGER, at.x, at.y + 2.4D, at.z, 2, 0.5D, 0.2D, 0.5D, 0.0D);
-        if (battle.foes().stream().noneMatch(foe -> FoePower.tag(foe).getBoolean("Flags")) && battle.age() % 100 == 0) flag.health--;
+        if (battle.foes().stream().noneMatch(foe -> FoePower.is(foe, "Flags")) && battle.age() % 100 == 0) flag.health--;
     }
 
     private static void down(Battle battle, RouletteProp icon) {

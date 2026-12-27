@@ -305,10 +305,10 @@ public final class TurretPower {
     static void dismiss(Battle battle) {
         for (Mob helper : battle.level.getEntitiesOfClass(Mob.class, battle.villager.getBoundingBox().inflate(Live.RANGE * 1.5D),
                 mob -> mob instanceof GuardianSnowGolem || mob instanceof GuardianIronGolem || mob instanceof SummonedBeeEntity)) {
-            if (FoePower.tag(helper).getBoolean("Extra")) {
+            if (FoePower.is(helper, "Extra")) {
                 battle.level.sendParticles(ParticleTypes.POOF, helper.getX(), helper.getY() + 0.8D, helper.getZ(), 12, 0.3D, 0.5D, 0.3D, 0.02D);
                 helper.discard();
-            } else if (FoePower.tag(helper).getBoolean("Giant")) {
+            } else if (FoePower.is(helper, "Giant")) {
                 FoePower.health(helper, GIANT_ID, 0.0D);
                 FoePower.modify(helper, Attributes.ATTACK_DAMAGE, GIANT_ID, 0.0D, AttributeModifier.Operation.MULTIPLY_TOTAL);
                 Looks.set(helper, Look.PLAIN);
@@ -398,7 +398,7 @@ public final class TurretPower {
 
     /** 거인 터렛의 공격은 옆으로 퍼집니다. */
     static void splash(Battle battle, AbstractTurretEntity turret, LivingEntity victim, float amount) {
-        if (!FoePower.tag(turret).getBoolean("Giant")) return;
+        if (!FoePower.is(turret, "Giant")) return;
         for (LivingEntity foe : Foes.around(battle.level, victim.position(), 2.5D, 3.0D, true)) if (foe != victim) Foes.hurt(foe, battle.villager, battle.villager, amount * 0.5D);
         battle.level.sendParticles(ParticleTypes.SWEEP_ATTACK, victim.getX(), victim.getY() + 0.9D, victim.getZ(), 3, 0.8D, 0.2D, 0.8D, 0.0D);
     }

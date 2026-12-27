@@ -126,7 +126,7 @@ public final class PlayerEffects {
         boolean all = battle.has(Fx.LONELY_NIGHT);
         boolean late = battle.has(Fx.SLEEPY_HERO) && battle.age() < SLEEP_TICKS * battle.times(Fx.SLEEPY_HERO);
         for (Mob hero : heroes(battle)) {
-            boolean asleep = FoePower.tag(hero).getBoolean("Asleep");
+            boolean asleep = FoePower.is(hero, "Asleep");
             if ((all || late) && !asleep) {
                 FoePower.tag(hero).putBoolean("Asleep", true);
                 hero.setNoAi(true);
@@ -145,7 +145,7 @@ public final class PlayerEffects {
     }
 
     static void wake(Mob hero) {
-        if (!FoePower.tag(hero).getBoolean("Asleep")) return;
+        if (!FoePower.is(hero, "Asleep")) return;
         hero.setNoAi(false);
         hero.setInvulnerable(false);
         FoePower.forget(hero);

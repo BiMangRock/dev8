@@ -173,7 +173,7 @@ final class Helpers {
 
     /** 좀비가 우리 편으로 넘어옵니다. */
     private static void betray(Battle battle) {
-        Mob foe = battle.any(battle.foes().stream().filter(mob -> !FoePower.tag(mob).contains("Burrow") && !FoePower.tag(mob).getBoolean("Coward")
+        Mob foe = battle.any(battle.foes().stream().filter(mob -> !FoePower.tag(mob).contains("Burrow") && !FoePower.is(mob, "Coward")
                 && mob.distanceToSqr(battle.villager) < 300.0D && BribedEntity.canBribe(mob)).toList());
         if (foe == null) return;
         Looks.set(foe, Look.PLAIN);
