@@ -118,5 +118,7 @@ runs/
 
 # Avoid ignoring Gradle wrapper jar file (.jar files are usually ignored)
 !gradle-wrapper.jar
+# 받아 쓰는 모드 파일
+!download/*.jar
 run-data/
 src/generated/

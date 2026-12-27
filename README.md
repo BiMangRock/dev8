@@ -10,7 +10,7 @@ Minecraft **1.18.2** / Forge **40.3.12** / GeckoLib **3.0.57**
 
 1. [Forge 1.18.2-40.3.12 설치 파일](https://maven.minecraftforge.net/net/minecraftforge/forge/1.18.2-40.3.12/forge-1.18.2-40.3.12-installer.jar)을 받아 설치합니다.
 2. [GeckoLib 3.0.57](https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/software/bernie/geckolib/geckolib-forge-1.18/3.0.57/geckolib-forge-1.18-3.0.57.jar)을 받습니다. 이 모드가 돌아가려면 꼭 필요합니다.
-3. [릴리스](https://github.com/BiMangRock/dev8/releases/latest)에서 모드 jar를 받습니다.
+3. [모드 v3 jar](https://github.com/BiMangRock/dev8/raw/main/download/changmin_villager_turret-1.18.2-v3.jar)를 받습니다.
 4. jar 두 개를 `.minecraft/mods` 폴더에 넣고 Forge 1.18.2로 게임을 켭니다. 서버라면 서버의 `mods` 폴더에도 똑같이 넣습니다.
 
 예전 버전의 모드 jar가 있으면 지우고 새것만 남깁니다.
@@ -29,6 +29,7 @@ JDK 17과 인터넷 연결이 필요합니다. GeckoLib과 Forge는 자동으로
 
 | 위치 | 내용 |
 |---|---|
+| `download` | 바로 쓰는 모드 jar |
 | `src/main/java` | 모드 코드 |
 | `src/main/resources` | 게임에 들어가는 모델, 그림, 소리 |
 | `src/main/parts` | 기능별 문구와 소리 목록. 빌드할 때 하나로 합칩니다 |
