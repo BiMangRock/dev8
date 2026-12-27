@@ -14,18 +14,18 @@ import java.util.List;
 import java.util.Map;
 
 /** 작은 정육면체(칸)로 쌓은 덩어리 하나. 겉면만 남기고, 이어진 같은 색 면은 하나로 합쳐 가볍게 그립니다. */
-final class CraneShape {
+public final class CraneShape {
 
     private record Cell(int x, int y, int z) {}
 
     /** 칸을 쌓는 곳. 같은 자리에 다시 놓으면 색이 바뀝니다. */
-    static final class Cells {
+    public static final class Cells {
 
         private final Map<Cell, Integer> at = new HashMap<>();
 
-        void put(long x, long y, long z, int colour) { this.at.put(new Cell((int) x, (int) y, (int) z), colour); }
+        public void put(long x, long y, long z, int colour) { this.at.put(new Cell((int) x, (int) y, (int) z), colour); }
 
-        CraneShape build(double size) { return new CraneShape(this.at, (float) size); }
+        public CraneShape build(double size) { return new CraneShape(this.at, (float) size); }
     }
 
     /** x y z nx ny nz r g b */
@@ -88,6 +88,10 @@ final class CraneShape {
     }
 
     void draw(PoseStack pose, VertexConsumer out, boolean lit, float red, float green, float blue) {
+        draw(pose, out, lit, red, green, blue, LightTexture.FULL_BRIGHT);
+    }
+
+    public void draw(PoseStack pose, VertexConsumer out, boolean lit, float red, float green, float blue, int light) {
         float a, b, c, d, e, f, g, h, i, j, k, l;
         try (MemoryStack stack = MemoryStack.stackPush()) {
             FloatBuffer m = stack.mallocFloat(16);
@@ -109,7 +113,7 @@ final class CraneShape {
             Vector3f normal = !lit ? Vector3f.YP : turned[this.data[at + 3] != 0.0F ? this.data[at + 3] > 0.0F ? 1 : 0 : this.data[at + 4] != 0.0F ? this.data[at + 4] > 0.0F ? 3 : 2 : this.data[at + 5] > 0.0F ? 5 : 4];
             out.vertex(a * x + b * y + c * z + d, e * x + f * y + g * z + h, i * x + j * y + k * z + l,
                     this.data[at + 6] * red, this.data[at + 7] * green, this.data[at + 8] * blue, 1.0F, 0.5F, 0.5F,
-                    OverlayTexture.NO_OVERLAY, LightTexture.FULL_BRIGHT, normal.x(), normal.y(), normal.z());
+                    OverlayTexture.NO_OVERLAY, light, normal.x(), normal.y(), normal.z());
         }
     }
 }
