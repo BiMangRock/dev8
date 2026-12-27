@@ -35,6 +35,8 @@ final class PrismBrain {
     private static final double GLIDE_SPEED = 3.6D;
     private static final double LEASH = 5.0D;
     private static final int GLIDE_LIMIT = 160;
+    /** 갈 곳이 이보다 가까우면 길을 찾지 않고 곧장 갑니다. */
+    private static final double STRAIGHT = 2.0D;
     /** 적이 이보다 가까우면 물러날 자리를 찾습니다. */
     private static final double TOO_CLOSE = 3.0D;
     private static final double BEAM_WIDTH = 0.35D;
@@ -375,17 +377,45 @@ final class PrismBrain {
 
     // ── 떠다니는 프리즘 ──
 
+    /** 벽 뒤에 숨은 적이 보이면서 눈에서도 보이는 자리. 없으면 null */
+    @Nullable
+    private Vec3 peek(ServerLevel level, LivingEntity target) {
+        Vec3 eye = eye(), best = null;
+        List<LivingEntity> near = foes(level, target.position(), 7.0D);
+        double most = 0.0D;
+        for (LivingEntity hidden : near) {
+            if (isClear(level, eye, chest(hidden))) continue;
+            for (int i = 0; i < 48; i++) {
+                double angle = i % 16 * Math.PI / 8.0D, far = 2.5D + i / 16 * 1.5D;
+                Vec3 at = chest(hidden).add(Math.cos(angle) * far, 0.8D + i / 16 * 0.6D, Math.sin(angle) * far);
+                if (!isClear(level, eye, at) || !isClear(level, at, chest(hidden))) continue;
+                double score = near.stream().filter(foe -> isClear(level, at, chest(foe))).count() - at.distanceTo(eye) * 0.02D;
+                if (score <= most) continue;
+                most = score;
+                best = at;
+            }
+            if (best != null) return best;
+        }
+        return null;
+    }
+
     /** 적의 둘레에 셋을 놓습니다. 빛이 차례로 지나갈 수 있는 자리여야 합니다. */
     private List<Vec3> placePrisms(ServerLevel level, LivingEntity target) {
         Vec3 here = this.hero.position(), before = eye();
         PrismFrame frame = PrismFrame.facing(here, target.position().subtract(here));
         double far = Mth.clamp(this.hero.distanceTo(target), 4.0D, 9.0D) * 16.0D, high = Mth.clamp(target.getY() - here.y, -2.0D, 2.0D) * 16.0D;
         List<Vec3> spots = new ArrayList<>();
+        // 숨은 적이 있으면 그 적이 들여다보이는 자리에 첫 프리즘을 놓습니다
+        Vec3 peek = peek(level, target);
+        if (peek != null) {
+            spots.add(peek);
+            before = peek;
+        }
         for (Vec3 want : List.of(new Vec3(-38.0D, 25.0D + high * 0.5D, -far * 0.5D), new Vec3(-34.0D, 28.0D + high, -far - 22.0D), new Vec3(40.0D, 26.0D + high, -far - 22.0D))) {
             Vec3 way = frame.world(want).subtract(before);
             Vec3 at = reach(level, before, way, way.length() + 0.5D);
             at = at.subtract(way.normalize().scale(0.5D));
-            spots.add(at);
+            if (spots.size() < 3) spots.add(at);
             before = at;
         }
         return spots;
@@ -614,7 +644,8 @@ final class PrismBrain {
     // ── 날아가기 ──
 
     private boolean startGliding(Vec3 to) {
-        if (!this.hero.getNavigation().moveTo(to.x, to.y, to.z, modifier(GLIDE_SPEED))) {
+        boolean near = to.subtract(this.hero.position()).horizontalDistance() < STRAIGHT;
+        if (!this.hero.getNavigation().moveTo(to.x, to.y, to.z, modifier(GLIDE_SPEED)) && !near) {
             this.restTicks = 10;
             return false;
         }
@@ -647,6 +678,12 @@ final class PrismBrain {
         double left = this.goal == null ? 0.0D : this.goal.subtract(this.hero.position()).horizontalDistance();
         // 돌아가는 길에 적이 보이면 멈춰 섭니다
         boolean seen = this.driftIn < 60 && this.moveTick > 10 && target != null && away() < leash() + 1.0D && this.hero.distanceTo(target) > TOO_CLOSE && canHit(level, target);
+        // 한두 걸음 거리는 길찾기가 이미 다 온 것으로 치므로 곧장 갑니다
+        if (!seen && left > 0.6D && left < STRAIGHT && this.moveTick < 60) {
+            this.hero.getNavigation().stop();
+            this.hero.getMoveControl().setWantedPosition(this.goal.x, this.goal.y, this.goal.z, modifier(GLIDE_SPEED));
+            return;
+        }
         if (!seen && left > 0.6D && this.moveTick < GLIDE_LIMIT && !this.hero.getNavigation().isDone()) return;
         this.hero.getNavigation().stop();
         this.hero.setRunning(false);
