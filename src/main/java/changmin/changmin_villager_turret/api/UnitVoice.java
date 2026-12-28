@@ -23,6 +23,7 @@ public final class UnitVoice {
     public static final UnitVoice QUEEN = hero("queen");
     public static final UnitVoice BLOOD = hero("blood");
     public static final UnitVoice PRISM = hero("prism");
+    public static final UnitVoice SEOLYA = hero("seolya");
     public static final UnitVoice HEALER = hero("healer", ModSounds.HERO_HEALER_HURT, ModSounds.HERO_COMMON_DEATH);
     public static final UnitVoice GODDESS = hero("goddess", ModSounds.HERO_GODDESS_HURT, ModSounds.HERO_COMMON_DEATH);
 

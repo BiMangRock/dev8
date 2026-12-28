@@ -10,15 +10,15 @@
 | 100 CC0 metal and wood SFX | rubberduck | https://opengameart.org/content/100-cc0-metal-and-wood-sfx | 금고 떨어짐, 금고 열림 |
 | 20 Sword Sound Effects (Attacks and Clashes) | StarNinjas | https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes | 가시 반사, 암살자 도약, 검기 발사, 깃털 단검, 단검 베기, 꼬리 베기, 밤사냥 마무리, 맞받아 막기 등 10가지 |
 | 40 CC0 water / splash / slime SFX | rubberduck | https://opengameart.org/content/40-cc0-water-splash-slime-sfx | 구더기 흡혈, 닻 휩쓸기, 닻 내리찍기, 땅 찍기, 촉수 솟음, 촉수 내리치기 등 11가지 |
-| 75 CC0 breaking / falling / hit sfx | rubberduck | https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx | 약점 찌르기, 등불 터짐, 달빛 기둥, 돌 부딪힘, 땅 튕기기 등 19가지 |
+| 75 CC0 breaking / falling / hit sfx | rubberduck | https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx | 약점 찌르기, 등불 터짐, 달빛 기둥, 돌 부딪힘, 땅 튕기기 등 19가지, 설야의 고드름, 얼음 손, 빙판, 동백, 얼어붙음 |
 | 80 CC0 creature SFX | rubberduck | https://opengameart.org/content/80-cc0-creature-sfx | 구더기 알 발사, 구더기 흡혈 |
 | 80 CC0 RPG SFX | rubberduck | https://opengameart.org/content/80-cc0-rpg-sfx | 자원 떨어뜨리기, 검기 발사, 검기 베임, 토큰 획득, 거래 성공, 달실 사슬, 사슬 꽂힘, 큰 해 터짐, 해시계, 돌팔매 등 23가지 |
 | Bat Screeches | AntumDeluge | https://opengameart.org/content/bat-screeches | 박쥐 떼 발사 |
 | CC0 Deep Monster Roar | trazzz123 | https://opengameart.org/content/cc0-deep-monster-roar | 적월 외침 |
-| Creepy Incoherent Chanting | OwlishMedia | https://opengameart.org/content/creepy-incoherent-chanting | 보름달 떠오름, 한낮, 여왕의 각성 |
+| Creepy Incoherent Chanting | OwlishMedia | https://opengameart.org/content/creepy-incoherent-chanting | 보름달 떠오름, 한낮, 여왕의 각성, 온 세상 겨울 |
 | demon voice | Tim Rockk | https://opengameart.org/content/demon-voice | 적월 혼잣말, 적월 기합, 적월 외침, 적월 피격, 적월 쓰러짐 |
-| Female Hurt Grunts & Groans | Nocturnal_Vanguard | https://opengameart.org/content/female-hurt-grunts-groans | 힐러 영웅 피격, 화염의 여신 피격, 영웅 쓰러짐, 밤제비 피격, 밤제비 쓰러짐, 구름학 피격, 구름학 쓰러짐, 나방 마녀 피격 등 22가지 |
-| Female RPG Voice Starter Pack | cicifyre | https://opengameart.org/content/female-rpg-voice-starter-pack | 밤제비 기합, 밤제비 외침, 밤제비 피격, 구름학 기합, 구름학 외침 등 24가지 |
+| Female Hurt Grunts & Groans | Nocturnal_Vanguard | https://opengameart.org/content/female-hurt-grunts-groans | 힐러 영웅 피격, 화염의 여신 피격, 영웅 쓰러짐, 밤제비 피격, 밤제비 쓰러짐, 구름학 피격, 구름학 쓰러짐, 나방 마녀 피격 등 22가지, 설야 피격, 쓰러짐 |
+| Female RPG Voice Starter Pack | cicifyre | https://opengameart.org/content/female-rpg-voice-starter-pack | 밤제비 기합, 밤제비 외침, 밤제비 피격, 구름학 기합, 구름학 외침 등 24가지, 설야 기합, 외침, 피격 |
 | Female Warrior Cheer | SkyRae | https://opengameart.org/content/female-warrior-cheer | 바우 외침, 너울 외침, 화염의 여신 외침 |
 | Fireball | diligentcircle | https://opengameart.org/content/fireball-1 | 해 떨어짐, 보름달 터짐, 월식 내리꽂기 |
 | Ghost breath | qubodup | https://opengameart.org/content/ghost-breath | 영혼 낚기 |
@@ -28,7 +28,7 @@
 | Shop Owner Voice | HappiiGamer | https://opengameart.org/content/shop-owner-voice | 터렛 혼잣말 |
 | Slimy monster or murder sounds(9) | pauliuw | https://opengameart.org/content/slimy-monster-or-murder-sounds9 | 검기 베임 |
 | Undead Moans | AntumDeluge | https://opengameart.org/content/undead-moans | 좀비 신음 |
-| Voice Clip Packs for Visual Novels and RPGs | cicifyre | https://opengameart.org/content/voice-clip-packs-for-visual-novels-and-rpgs | 밤제비 혼잣말, 구름학 혼잣말, 나방 마녀 혼잣말, 나방 마녀 외침, 여명 혼잣말 등 15가지 |
+| Voice Clip Packs for Visual Novels and RPGs | cicifyre | https://opengameart.org/content/voice-clip-packs-for-visual-novels-and-rpgs | 밤제비 혼잣말, 구름학 혼잣말, 나방 마녀 혼잣말, 나방 마녀 외침, 여명 혼잣말 등 15가지, 설야 혼잣말 |
 | Zombies Sound Pack | artisticdude | https://opengameart.org/content/zombies-sound-pack | 좀비 신음, 좀비 피격 |
 
 ## 고른 소리
@@ -266,6 +266,22 @@
 | 화염의 여신 혼잣말 | `hero.goddess.idle` | 2 |
 | 화염의 여신 기합 | `hero.goddess.attack` | 3 |
 | 화염의 여신 외침 | `hero.goddess.ultimate` | 1 |
+| 설야 혼잣말 | `hero.seolya.idle` | 3 |
+| 설야 기합 | `hero.seolya.attack` | 3 |
+| 설야 외침 | `hero.seolya.ultimate` | 1 |
+| 설야 피격 | `hero.seolya.hurt` | 4 |
+| 설야 쓰러짐 | `hero.seolya.death` | 1 |
+| 고드름 던지기 | `hero.seolya.icicle` | 2 |
+| 고드름 깨짐 | `hero.seolya.icicle_break` | 2 |
+| 서리 물결 | `hero.seolya.frost` | 1 |
+| 검은 얼음 손 | `hero.seolya.hand` | 1 |
+| 얼음 손이 움켜쥠 | `hero.seolya.clench` | 1 |
+| 첫눈 | `hero.seolya.snow` | 1 |
+| 빙판이 됨 | `hero.seolya.ice` | 1 |
+| 동백 겨울잠 | `hero.seolya.bud` | 1 |
+| 동백이 피어남 | `hero.seolya.bloom` | 1 |
+| 온 세상 겨울 | `hero.seolya.winter` | 1 |
+| 얼어붙음 | `hero.seolya.freeze` | 1 |
 | 치유 토템 혼잣말 | `turret.totem.idle` | 2 |
 | 치유 토템 피격 | `turret.totem.hurt` | 4 |
 | 치유 토템 쓰러짐 | `turret.totem.death` | 1 |

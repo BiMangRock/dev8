@@ -947,6 +947,111 @@
       "changmin_villager_turret:hero/goddess/ultimate_1"
     ]
   },
+  "hero.seolya.idle": {
+    "subtitle": "subtitles.changmin_villager_turret.hero.seolya.idle",
+    "sounds": [
+      "changmin_villager_turret:hero/seolya/idle_1",
+      "changmin_villager_turret:hero/seolya/idle_2",
+      "changmin_villager_turret:hero/seolya/idle_3"
+    ]
+  },
+  "hero.seolya.attack": {
+    "subtitle": "subtitles.changmin_villager_turret.hero.seolya.attack",
+    "sounds": [
+      "changmin_villager_turret:hero/seolya/attack_1",
+      "changmin_villager_turret:hero/seolya/attack_2",
+      "changmin_villager_turret:hero/seolya/attack_3"
+    ]
+  },
+  "hero.seolya.ultimate": {
+    "subtitle": "subtitles.changmin_villager_turret.hero.seolya.ultimate",
+    "sounds": [
+      "changmin_villager_turret:hero/seolya/ultimate_1"
+    ]
+  },
+  "hero.seolya.hurt": {
+    "subtitle": "subtitles.changmin_villager_turret.hero.seolya.hurt",
+    "sounds": [
+      "changmin_villager_turret:hero/seolya/hurt_1",
+      "changmin_villager_turret:hero/seolya/hurt_2",
+      "changmin_villager_turret:hero/seolya/hurt_3",
+      "changmin_villager_turret:hero/seolya/hurt_4"
+    ]
+  },
+  "hero.seolya.death": {
+    "subtitle": "subtitles.changmin_villager_turret.hero.seolya.death",
+    "sounds": [
+      "changmin_villager_turret:hero/seolya/death_1"
+    ]
+  },
+  "hero.seolya.icicle": {
+    "subtitle": "subtitles.changmin_villager_turret.hero.seolya.icicle",
+    "sounds": [
+      "changmin_villager_turret:hero/seolya/icicle_1",
+      "changmin_villager_turret:hero/seolya/icicle_2"
+    ]
+  },
+  "hero.seolya.icicle_break": {
+    "subtitle": "subtitles.changmin_villager_turret.hero.seolya.icicle_break",
+    "sounds": [
+      "changmin_villager_turret:hero/seolya/icicle_break_1",
+      "changmin_villager_turret:hero/seolya/icicle_break_2"
+    ]
+  },
+  "hero.seolya.frost": {
+    "subtitle": "subtitles.changmin_villager_turret.hero.seolya.frost",
+    "sounds": [
+      "changmin_villager_turret:hero/seolya/frost_1"
+    ]
+  },
+  "hero.seolya.hand": {
+    "subtitle": "subtitles.changmin_villager_turret.hero.seolya.hand",
+    "sounds": [
+      "changmin_villager_turret:hero/seolya/hand_1"
+    ]
+  },
+  "hero.seolya.clench": {
+    "subtitle": "subtitles.changmin_villager_turret.hero.seolya.clench",
+    "sounds": [
+      "changmin_villager_turret:hero/seolya/clench_1"
+    ]
+  },
+  "hero.seolya.snow": {
+    "subtitle": "subtitles.changmin_villager_turret.hero.seolya.snow",
+    "sounds": [
+      "changmin_villager_turret:hero/seolya/snow_1"
+    ]
+  },
+  "hero.seolya.ice": {
+    "subtitle": "subtitles.changmin_villager_turret.hero.seolya.ice",
+    "sounds": [
+      "changmin_villager_turret:hero/seolya/ice_1"
+    ]
+  },
+  "hero.seolya.bud": {
+    "subtitle": "subtitles.changmin_villager_turret.hero.seolya.bud",
+    "sounds": [
+      "changmin_villager_turret:hero/seolya/bud_1"
+    ]
+  },
+  "hero.seolya.bloom": {
+    "subtitle": "subtitles.changmin_villager_turret.hero.seolya.bloom",
+    "sounds": [
+      "changmin_villager_turret:hero/seolya/bloom_1"
+    ]
+  },
+  "hero.seolya.winter": {
+    "subtitle": "subtitles.changmin_villager_turret.hero.seolya.winter",
+    "sounds": [
+      "changmin_villager_turret:hero/seolya/winter_1"
+    ]
+  },
+  "hero.seolya.freeze": {
+    "subtitle": "subtitles.changmin_villager_turret.hero.seolya.freeze",
+    "sounds": [
+      "changmin_villager_turret:hero/seolya/freeze_1"
+    ]
+  },
   "turret.totem.idle": {
     "subtitle": "subtitles.changmin_villager_turret.turret.totem.idle",
     "sounds": [

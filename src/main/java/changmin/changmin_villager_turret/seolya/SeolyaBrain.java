@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.seolya;
 
+import changmin.changmin_villager_turret.api.HeroSounds;
 import changmin.changmin_villager_turret.combat.Foes;
 import changmin.changmin_villager_turret.combat.Frozen;
 import changmin.changmin_villager_turret.combat.carry.CarryMode;
@@ -142,6 +143,11 @@ final class SeolyaBrain {
         this.move = move;
         this.moveTick = 0;
         this.hero.getAnimator().play(move.action);
+        switch (move) {
+            case WINTER -> this.hero.cry();
+            case BUD, HURT, DEATH -> {}
+            default -> this.hero.shout();
+        }
     }
 
     /** 정해 둔 쪽을 보고 쓰는 기술을 시작하고 화면에 알립니다. */
@@ -172,11 +178,10 @@ final class SeolyaBrain {
             case THROW1, THROW2 -> cast(level);
             case FROST -> frost(level);
             case HAND -> raiseHands(level);
-            case SNOW -> sound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.6F, 1.5F);
+            case SNOW -> sound(HeroSounds.SEOLYA_SNOW.get(), 1.4F, 1.0F);
             case BUD -> {
                 if (beat == 0) {
-                    sound(SoundEvents.GLASS_PLACE, 1.6F, 0.6F);
-                    sound(SoundEvents.AMETHYST_CLUSTER_PLACE, 1.4F, 0.7F);
+                    sound(HeroSounds.SEOLYA_BUD.get(), 1.4F, 1.0F);
                 } else if (beat == 1) sound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.2F, 0.8F);
                 else bloom(level);
             }
@@ -249,8 +254,7 @@ final class SeolyaBrain {
         tag.putBoolean("r", this.move == SeolyaMove.THROW2);
         tag.putLong("t", level.getGameTime());
         this.hero.showThrow(tag);
-        sound(SoundEvents.SNOWBALL_THROW, 1.0F, 0.8F);
-        sound(SoundEvents.AMETHYST_BLOCK_HIT, 1.0F, 1.6F);
+        sound(HeroSounds.SEOLYA_ICICLE.get(), 0.9F, 1.0F);
     }
 
     private void fly(ServerLevel level) {
@@ -262,7 +266,7 @@ final class SeolyaBrain {
         });
         for (Flying shot : landed) {
             strike(shot.foe, this.hero.icicleDamage() * (shot.chip ? 0.5D : 1.0D), shot.chip ? 0.0D : 0.12D);
-            shot.foe.playSound(SoundEvents.GLASS_BREAK, shot.chip ? 0.4F : 0.8F, shot.chip ? 1.8F : 1.3F);
+            shot.foe.playSound(HeroSounds.SEOLYA_ICICLE_BREAK.get(), shot.chip ? 0.4F : 0.9F, shot.chip ? 1.3F : 1.0F);
             if (!shot.chip) splinter(level, shot.foe);
         }
     }
@@ -283,8 +287,7 @@ final class SeolyaBrain {
         Vec3 here = this.hero.position();
         for (LivingEntity foe : foes(level, here, SeolyaConfig.FROST_RADIUS.get())) this.waves.add(new Wave(foe, level.getGameTime() + 1L + Math.round(foe.position().subtract(here).horizontalDistance() * 1.4D)));
         level.broadcastEntityEvent(this.hero, SeolyaEntity.EVENT_FROST);
-        sound(SoundEvents.PLAYER_HURT_FREEZE, 1.0F, 0.8F);
-        sound(SoundEvents.GLASS_BREAK, 1.0F, 0.7F);
+        sound(HeroSounds.SEOLYA_FROST.get(), 1.2F, 1.0F);
     }
 
     private void tickWaves(ServerLevel level) {
@@ -319,8 +322,7 @@ final class SeolyaBrain {
         this.hands.clear();
         for (LivingEntity foe : handTargets(level)) this.hands.put(foe, now + this.hands.size() * 2L);
         this.hero.showHands(SeolyaShow.pack(this.hands));
-        sound(SoundEvents.DEEPSLATE_BREAK, 1.4F, 0.6F);
-        sound(SoundEvents.GLASS_PLACE, 1.4F, 0.6F);
+        sound(HeroSounds.SEOLYA_HAND.get(), 1.4F, 1.0F);
     }
 
     private void tickHands(ServerLevel level) {
@@ -337,7 +339,7 @@ final class SeolyaBrain {
             pin(foe);
             if (age == CLENCH_TICK) {
                 strike(foe, this.hero.handDamage(), 0.0D);
-                foe.playSound(SoundEvents.DEEPSLATE_HIT, 1.4F, 0.6F);
+                foe.playSound(HeroSounds.SEOLYA_CLENCH.get(), 1.2F, 1.0F);
             }
             if (age == FREEZE_TICK && foe.isAlive()) freeze(level, foe, SeolyaConfig.HAND_FREEZE.get());
         }
@@ -372,7 +374,7 @@ final class SeolyaBrain {
                 this.snow = null;
                 this.hero.showSnow(new CompoundTag());
             } else {
-                if (age == ICE_TICK - 14L) level.playSound(null, this.snow.x, this.snow.y, this.snow.z, SoundEvents.GLASS_PLACE, this.hero.getSoundSource(), 1.6F, 0.8F);
+                if (age == ICE_TICK - 14L) level.playSound(null, this.snow.x, this.snow.y, this.snow.z, HeroSounds.SEOLYA_ICE.get(), this.hero.getSoundSource(), 1.6F, 1.0F);
                 if (age >= SNOW_TICK) for (LivingEntity foe : near(level, this.snow, SeolyaConfig.SNOW_RADIUS.get(), 1.5D)) {
                     slow(foe, 15, Foes.isBoss(foe) ? 0 : 3);
                     if (age < ICE_TICK || Foes.isBoss(foe) || Frozen.isFrozen(foe) || Foes.isHeld(foe) || !this.slipped.add(foe)) continue;
@@ -429,8 +431,7 @@ final class SeolyaBrain {
         tag.putIntArray("i", this.mending.stream().mapToInt(LivingEntity::getId).toArray());
         tag.putLong("t", this.mendAt);
         this.hero.showMend(tag);
-        sound(SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, 1.0F, 1.2F);
-        sound(SoundEvents.AMETHYST_BLOCK_CHIME, 2.0F, 1.2F);
+        sound(HeroSounds.SEOLYA_BLOOM.get(), 1.6F, 1.0F);
     }
 
     private void tickMend(ServerLevel level) {
@@ -449,7 +450,6 @@ final class SeolyaBrain {
         if (near.stream().mapToInt(foe -> Foes.isBoss(foe) ? 4 : 1).sum() < 4) return false;
         this.winterIn = SeolyaConfig.WINTER_COOLDOWN.get() * 20;
         perform(level, SeolyaMove.WINTER, flat(densest(near, 4.0D).position().subtract(this.hero.position())));
-        sound(SoundEvents.BEACON_ACTIVATE, 1.2F, 0.6F);
         return true;
     }
 
@@ -459,8 +459,7 @@ final class SeolyaBrain {
         this.winterEnd = this.winterAt + SeolyaConfig.WINTER_SECONDS.get() * 20L;
         this.cold.clear();
         this.hero.showWinter(SeolyaShow.zone(this.winter, SeolyaConfig.WINTER_RADIUS.get(), this.winterAt, this.winterEnd));
-        sound(SoundEvents.PLAYER_HURT_FREEZE, 1.6F, 0.6F);
-        sound(SoundEvents.TRIDENT_RIPTIDE_3, 0.9F, 0.7F);
+        sound(HeroSounds.SEOLYA_WINTER.get(), 2.2F, 1.0F);
     }
 
     /** 눈 위의 적은 추위에 걸려 점점 느려지고, 오래 있으면 얼어붙습니다. 적마다 눈에 닿은 때부터 따로 셉니다. */
@@ -498,8 +497,7 @@ final class SeolyaBrain {
         if (seconds <= 0.0D) return;
         Frozen.freeze(foe, Foes.isBoss(foe) ? Math.min(1.0D, seconds) : seconds);
         if (Frozen.isFrozen(foe)) this.iced.putIfAbsent(foe, level.getGameTime());
-        foe.playSound(SoundEvents.GLASS_PLACE, 1.2F, 0.7F);
-        foe.playSound(SoundEvents.PLAYER_HURT_FREEZE, 1.0F, 1.0F);
+        foe.playSound(HeroSounds.SEOLYA_FREEZE.get(), 1.2F, 1.0F);
     }
 
     private void tickIced() {

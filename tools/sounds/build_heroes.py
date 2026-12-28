@@ -1,5 +1,6 @@
 """heroes.py의 소리를 모두 만들어 게임 폴더에 넣고, 소리 목록과 자막, 확인 표를 씁니다.
-필요한 것: pip install numpy scipy pyworld, ffmpeg, OGA_DIR(CC0 녹음 폴더). 사용법: python3 build_heroes.py <확인표.json>"""
+필요한 것: pip install numpy scipy pyworld, ffmpeg, OGA_DIR(CC0 녹음 폴더). 사용법: python3 build_heroes.py <확인표.json> [소리 이름 앞부분]
+앞부분을 적으면(예: hero.seolya) 그 소리 파일만 새로 만듭니다. 소리 목록과 자막은 언제나 전부 씁니다."""
 import json, os, subprocess, sys, zlib
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
@@ -36,8 +37,9 @@ def write(path, data):
 
 
 if __name__ == "__main__":
+    only = sys.argv[2] if len(sys.argv) > 2 else ""
     with ProcessPoolExecutor(4) as pool:
-        rows = list(pool.map(one, [(i, k) for i, it in enumerate(ITEMS) for k in range(len(it["makes"]))]))
+        rows = list(pool.map(one, [(i, k) for i, it in enumerate(ITEMS) if it["key"].startswith(only) for k in range(len(it["makes"]))]))
     write(f"{PART}/sounds.json", {it["key"]: {"subtitle": f"subtitles.{MOD}.{it['key']}",
           "sounds": [f"{MOD}:{it['key'].replace('.', '/')}_{k + 1}" for k in range(len(it["makes"]))]} for it in ITEMS})
     for lang, field in (("ko_kr", "ko"), ("en_us", "en")):

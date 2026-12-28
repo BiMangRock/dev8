@@ -324,6 +324,49 @@ voices("goddess", "화염의 여신", "Flame goddess", None,
        [vn("anime_haa", 0.95, 0.98), vn("small_single_laugh", 0.92, 0.98)], [fem(3, "attack2", 0.9, 0.97), fem(3, "attack1", 0.95, 0.97), fem(3, "damaged3", 0.95, 0.97)],
        [cheer(0, 0.95, 0.98)], hurt=False)
 
+# 설야: 차갑고 조용한 목소리, 얼음과 눈바람
+def cold(n):
+    """밤제비의 맞는 소리(원래 높이)를 조금 낮고 맑게"""
+    make = shorts("밤제비", n)
+    return lambda: air(warp(make(), 0.93, 1.03))
+
+
+def icy(fs=(1865, 2489, 3322), d=0.6):
+    """얇은 얼음이 맑게 울리는 소리"""
+    return modal(d, list(fs), [0.2 / (1 + 0.4 * i) for i in range(len(fs))])
+
+
+def wind(d, f=(300, 1400, 500), peak=0.4):
+    """눈바람: 휘파람처럼 좁은 바람과 넓은 바람"""
+    return mix((0, 1, noise(d, [(0, f[0]), (peak, f[1]), (1, f[2])], 1.8, swell(d, peak))), (0, 0.45, noise(d, [(0, f[0] * 2), (peak * 0.8, f[1] * 1.5), (1, f[2] * 2)], 0.25, swell(d, peak))))
+
+
+def crack(d=0.6, rate=40):
+    """얼음에 금이 가는 소리"""
+    return mix((0, 1, crackle(d, rate, (5200, 1800), swell(d, 0.3), 0.006)), (0, 0.6, thump(240, 90, 0.1)))
+
+
+voices("seolya", "설야", "Seolya", None,
+       [vn("sigh1", 1.02, 1.03), vn("anime_haa", 0.98, 1.03), vn("sigh2", 1.0, 1.03)],
+       [fem(2, "attack1", 1.0, 1.02), fem(2, "attack3", 0.97, 1.02), fem(1, "attack1", 0.78, 1.02)],
+       [shout(2, "attack3", 0.92, 1.02, 1.8)], hurt=[cold(n) for n in (1, 2, 3, 4)])
+S("hero.seolya.death", "설야 쓰러짐", "Seolya falls", cold(0), loud=-17)
+S("hero.seolya.icicle", "고드름 던지기", "An icicle flies",
+  lambda: mix((0, 1, whoosh(0.24, (1500, 6200, 2600), 1.0, 0.3)), (0, 0.5, icy())),
+  lambda: mix((0, 1, whoosh(0.22, (1700, 6800, 2800), 1.0, 0.3)), (0, 0.5, icy((2093, 2794, 3729)))), loud=-19)
+S("hero.seolya.icicle_break", "고드름 깨짐", "An icicle shatters",
+  lambda: mix((0, 1, glass(1, 0.6)), (0, 0.8, thump(230, 90, 0.13)), (0.01, 0.5, icy((2349, 3136, 4186), 0.4))),
+  lambda: mix((0, 1, glass(2, 0.6)), (0, 0.8, thump(215, 85, 0.13)), (0.01, 0.5, icy((2217, 2960, 3951), 0.4))), loud=-18)
+S("hero.seolya.frost", "서리 물결", "Frost ripples out", lambda: verb(mix((0, 1, wind(0.8, (900, 4200, 1500), 0.25)), (0, 1, thump(150, 55, 0.25)), (0.03, 0.8, crack(0.7, 60)), (0.05, 0.5, sparkle(0.7, 1800, 6500, 14))), 0.7, 0.25))
+S("hero.seolya.hand", "검은 얼음 손", "Black ice hands rise", lambda: verb(mix((0, 1.1, boom(0.8, (105, 34))), (0, 0.8, rocks(2, 0.9)), (0.08, 0.7, glass(4, 0.9)), (0, 0.6, tone(0.9, (62, 110), SAW[:8], swell(0.9, 0.5), (5, 0.02)))), 0.8, 0.25))
+S("hero.seolya.clench", "얼음 손이 움켜쥠", "Ice hands clench", lambda: mix((0, 1.1, thump(130, 45, 0.3)), (0, 0.9, crack(0.45, 80)), (0.02, 0.6, rec(BRK, "bfh1_glass_hit_01", None, 0.5))))
+S("hero.seolya.snow", "첫눈", "First snow falls", lambda: verb(mix((0, 1, wind(1.4, (500, 2600, 1200), 0.35)), *[(0.13 * i, 0.55, bell(f, 1.0, 0.4, BELL)) for i, f in enumerate([1760, 1397, 1175, 1319, 880])]), 1.3, 0.38), loud=-18)
+S("hero.seolya.ice", "빙판이 됨", "Snow turns to ice", lambda: verb(mix((0, 1, crack(1.0, 70)), (0, 0.6, noise(1.0, (900, 4800), 1.2, swell(1.0, 0.75))), (0.6, 0.8, rec(BRK, "bfh1_glass_hit_02", None, 0.5)), (0.6, 0.6, icy((1480, 1976, 2637), 0.9))), 0.7, 0.25))
+S("hero.seolya.bud", "동백 겨울잠", "An ice camellia closes", lambda: verb(mix(*[(0.11 * i, 0.8, mix((0, 1, crack(0.3, 50)), (0, 0.6, icy((880 * 2 ** (i * 2 / 12), 1319 * 2 ** (i * 2 / 12)), 0.7)))) for i in range(6)], (0, 0.6, wind(0.9, (400, 1500, 500), 0.6)), (0.72, 0.9, thump(140, 60, 0.3))), 0.9, 0.3))
+S("hero.seolya.bloom", "동백이 피어남", "An ice camellia blooms", lambda: verb(mix((0, 0.8, glass(3, 0.9)), (0, 0.8, thump(170, 60, 0.3)), (0.02, 1, chord([587, 740, 880, 1175, 1480], 0.09, 1.4, 0.5)), (0.15, 0.4, sparkle(1.1, 1800, 6500, 18))), 1.3, 0.35))
+S("hero.seolya.winter", "온 세상 겨울", "Winter covers the world", lambda: verb(mix((0, 1.2, boom(1.6, (92, 28))), (0, 1.2, wind(3.0, (350, 1900, 420), 0.35)), (0.05, 0.7, crack(1.6, 60)), (0.1, 0.6, rec(CHANT, "chant11", None, 2.6)), *[(0.2 * i, 0.4, bell(f, 1.6, 0.8, BELL)) for i, f in enumerate([440, 523, 659, 880, 1047])]), 1.7, 0.38), loud=-14)
+S("hero.seolya.freeze", "얼어붙음", "A foe freezes solid", lambda: verb(mix((0, 1, crack(0.5, 90)), (0, 0.7, noise(0.45, (1200, 6000), 1.2, swell(0.45, 0.8))), (0.32, 1, rec(BRK, "bfh1_glass_hit_02", None, 0.5)), (0.32, 0.7, icy((1319, 1976, 2960), 0.7)), (0.32, 0.8, thump(160, 70, 0.15))), 0.5, 0.2))
+
 # 여성 터렛 넷: 주민 아저씨 목소리 대신 여자 목소리
 for id, ko, en, folder, idle in (
         ("totem", "치유 토템", "Healing totem", "치유 토템", [vn("anime_ah", 1.05, 1.01), vn("sigh1", 1.05, 1.01)]),

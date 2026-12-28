@@ -205,6 +205,29 @@ public final class HeroSounds {
     /** 수정 터짐 */
     public static final RegistryObject<SoundEvent> PRISM_CRYSTAL = ModSounds.sound("hero.prism.crystal");
 
+    /** 고드름 던지기 */
+    public static final RegistryObject<SoundEvent> SEOLYA_ICICLE = ModSounds.sound("hero.seolya.icicle");
+    /** 고드름 깨짐 */
+    public static final RegistryObject<SoundEvent> SEOLYA_ICICLE_BREAK = ModSounds.sound("hero.seolya.icicle_break");
+    /** 서리 물결 */
+    public static final RegistryObject<SoundEvent> SEOLYA_FROST = ModSounds.sound("hero.seolya.frost");
+    /** 검은 얼음 손 */
+    public static final RegistryObject<SoundEvent> SEOLYA_HAND = ModSounds.sound("hero.seolya.hand");
+    /** 얼음 손이 움켜쥠 */
+    public static final RegistryObject<SoundEvent> SEOLYA_CLENCH = ModSounds.sound("hero.seolya.clench");
+    /** 첫눈 */
+    public static final RegistryObject<SoundEvent> SEOLYA_SNOW = ModSounds.sound("hero.seolya.snow");
+    /** 빙판이 됨 */
+    public static final RegistryObject<SoundEvent> SEOLYA_ICE = ModSounds.sound("hero.seolya.ice");
+    /** 동백 겨울잠 */
+    public static final RegistryObject<SoundEvent> SEOLYA_BUD = ModSounds.sound("hero.seolya.bud");
+    /** 동백이 피어남 */
+    public static final RegistryObject<SoundEvent> SEOLYA_BLOOM = ModSounds.sound("hero.seolya.bloom");
+    /** 온 세상 겨울 */
+    public static final RegistryObject<SoundEvent> SEOLYA_WINTER = ModSounds.sound("hero.seolya.winter");
+    /** 얼어붙음 */
+    public static final RegistryObject<SoundEvent> SEOLYA_FREEZE = ModSounds.sound("hero.seolya.freeze");
+
     private HeroSounds() {}
 
     /** 게임이 소리를 등록하기 전에 불러 이 목록을 올립니다. */
