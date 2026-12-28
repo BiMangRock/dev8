@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.swallow;
 
+import changmin.changmin_villager_turret.api.UnitVoice;
 import changmin.changmin_villager_turret.api.ModSounds;
 import changmin.changmin_villager_turret.banners.BannerEffects;
 import changmin.changmin_villager_turret.combat.Foes;
@@ -16,7 +17,6 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -435,4 +435,6 @@ public class NightSwallowEntity extends AbstractTurretEntity {
         refreshAttributes();
         if (tag.contains("Health")) this.setHealth(Math.min(tag.getFloat("Health"), this.getMaxHealth()));
     }
+
+    @Override protected UnitVoice voice() { return UnitVoice.SWALLOW; }
 }

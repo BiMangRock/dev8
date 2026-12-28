@@ -1,12 +1,12 @@
 package changmin.changmin_villager_turret.rock;
 
+import changmin.changmin_villager_turret.api.HeroSounds;
 import changmin.changmin_villager_turret.combat.Foes;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -76,7 +76,6 @@ public class RockCairnEntity extends RockProp {
             if (age() > endedAt() + (isBurst() ? REMAINS : SINK_TICKS)) this.discard();
             return;
         }
-        for (int i = 0; i < LAYER.length; i++) if (age() == layerTick(i)) sound(SoundEvents.DRIPSTONE_BLOCK_FALL, 1.2F, 0.7F + i * 0.14F);
         if (age() < RISE_TICKS) return;
         for (LivingEntity foe : Foes.around(level, this.position(), TOUCH, 2.6D, true)) {
             if (!isFlung(foe)) continue;
@@ -90,9 +89,7 @@ public class RockCairnEntity extends RockProp {
         if (isEnded() || age() < RISE_TICKS) return;
         this.entityData.set(BURST, true);
         end();
-        sound(SoundEvents.GENERIC_EXPLODE, 1.4F, 0.9F);
-        sound(SoundEvents.BASALT_BREAK, 2.0F, 0.5F);
-        sound(SoundEvents.AMETHYST_BLOCK_BREAK, 1.4F, 0.7F);
+        sound(HeroSounds.ROCK_CAIRN_BURST.get(), 1.8F, 1.0F);
         for (LivingEntity foe : Foes.around(this.level, this.position().add(0.0D, -1.0D, 0.0D), BURST_RADIUS, 4.5D, true)) {
             strike(foe, this.damage);
             fling(foe, this.position(), 0.55D, 0.42D);

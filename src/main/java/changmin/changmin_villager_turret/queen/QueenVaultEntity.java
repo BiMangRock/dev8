@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.queen;
 
+import changmin.changmin_villager_turret.api.HeroSounds;
 import changmin.changmin_villager_turret.combat.Foes;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -9,7 +10,6 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -61,15 +61,13 @@ public class QueenVaultEntity extends Entity {
         if (!(this.level instanceof ServerLevel server)) return;
         if (this.tickCount == LAND_TICKS) land(server);
         if (this.tickCount == OPEN_TICKS) {
-            this.playSound(SoundEvents.IRON_DOOR_OPEN, 1.4F, 0.7F);
-            this.playSound(SoundEvents.CHAIN_FALL, 1.6F, 1.5F);
+            this.playSound(HeroSounds.QUEEN_VAULT_OPEN.get(), 1.5F, 1.0F);
         }
         if (this.tickCount >= LIFE_TICKS) this.discard();
     }
 
     private void land(ServerLevel server) {
-        this.playSound(SoundEvents.ANVIL_LAND, 1.6F, 0.55F);
-        this.playSound(SoundEvents.GENERIC_EXPLODE, 0.7F, 1.3F);
+        this.playSound(HeroSounds.QUEEN_VAULT.get(), 1.7F, 1.0F);
         double radius = RADIUS * size();
         BlockState ground = server.getBlockState(new net.minecraft.core.BlockPos(this.getX(), this.getY() - 0.3D, this.getZ()));
         if (ground.isAir()) ground = Blocks.GOLD_BLOCK.defaultBlockState();

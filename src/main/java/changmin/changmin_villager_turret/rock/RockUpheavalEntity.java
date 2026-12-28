@@ -1,9 +1,9 @@
 package changmin.changmin_villager_turret.rock;
 
+import changmin.changmin_villager_turret.api.HeroSounds;
 import changmin.changmin_villager_turret.combat.Foes;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
@@ -34,8 +34,7 @@ public class RockUpheavalEntity extends RockProp {
     }
 
     private void toss() {
-        sound(SoundEvents.GENERIC_EXPLODE, 0.7F, 1.3F);
-        sound(SoundEvents.BASALT_BREAK, 1.8F, 0.6F);
+        sound(HeroSounds.ROCK_SLAM.get(), 1.5F, 1.0F);
         for (LivingEntity foe : Foes.around(this.level, this.position().add(0.0D, -1.0D, 0.0D), RADIUS, 4.0D, true)) {
             strike(foe, this.damage);
             RockCairnEntity cairn = this.hero == null ? null : RockCairnEntity.behind(this.hero, foe);

@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.moth;
 
+import changmin.changmin_villager_turret.api.HeroSounds;
 import changmin.changmin_villager_turret.combat.Foes;
 import changmin.changmin_villager_turret.combat.carry.CarryMode;
 import changmin.changmin_villager_turret.feature.animation.UnitAnimator;
@@ -86,6 +87,11 @@ final class MothBrain {
         this.move = move;
         this.moveTick = 0;
         this.witch.getAnimator().play(move.action);
+        switch (move) {
+            case MOON -> this.witch.cry();
+            case PULL, TAKEOFF, LAND, HURT, DEATH -> {}
+            default -> this.witch.shout();
+        }
     }
 
     private void act(ServerLevel level, @Nullable LivingEntity target) {
@@ -208,7 +214,7 @@ final class MothBrain {
         for (int i = beat; i < count; i += 3) {
             MothShotEntity.small(this.witch, front(0.7D, 1.4D), prey.get(i % prey.size()), (i - (count - 1) / 2.0D) * 0.7D);
         }
-        this.witch.playSound(SoundEvents.PHANTOM_FLAP, 0.6F, 1.9F);
+        this.witch.playSound(HeroSounds.MOTH_MOTHS.get(), 0.7F, 1.0F);
     }
 
     private void bigMoth(@Nullable LivingEntity target) {
@@ -217,8 +223,7 @@ final class MothBrain {
         // 바짝 붙은 적에게도 엉뚱한 쪽으로 날지 않게 몸 한가운데에서 겨눕니다
         Vec3 way = target == null ? front(2.0D, 1.3D).subtract(from) : MothShotEntity.chest(target).subtract(this.witch.position().add(0.0D, 1.3D, 0.0D));
         MothShotEntity.big(this.witch, from, way);
-        this.witch.playSound(SoundEvents.PHANTOM_FLAP, 1.4F, 1.0F);
-        this.witch.playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.6F, 1.2F);
+        this.witch.playSound(HeroSounds.MOTH_BIG_MOTH.get(), 1.2F, 1.0F);
     }
 
     // ── 잠가루 ──
@@ -231,8 +236,7 @@ final class MothBrain {
             Vec3 way = foe.position().subtract(this.witch.position()).multiply(1.0D, 0.0D, 1.0D);
             if (way.length() < 1.5D || way.normalize().dot(forward) > 0.35D) MothSleep.lull(foe, this.witch.sleepSeconds());
         }
-        this.witch.playSound(SoundEvents.PHANTOM_FLAP, 1.6F, 0.8F + beat * 0.15F);
-        if (beat == 1) this.witch.playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.6F, 0.6F);
+        if (beat == 0) this.witch.playSound(HeroSounds.MOTH_POWDER.get(), 1.4F, 1.0F);
     }
 
     // ── 달실 사슬 ──

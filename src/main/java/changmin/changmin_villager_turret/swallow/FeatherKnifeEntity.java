@@ -1,12 +1,12 @@
 package changmin.changmin_villager_turret.swallow;
 
+import changmin.changmin_villager_turret.api.HeroSounds;
 import changmin.changmin_villager_turret.combat.Foes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -94,7 +94,7 @@ public class FeatherKnifeEntity extends Entity {
         this.wound = this.position().subtract(this.target.position());
         this.stuck = STUCK_TICKS;
         if (Foes.isEnemy(this.target)) Foes.hurt(this.target, this, this.hero, this.damage);
-        this.playSound(SoundEvents.TRIDENT_HIT, 0.5F, 1.7F);
+        this.playSound(HeroSounds.SWALLOW_CUT.get(), 0.5F, 1.25F);
     }
 
     @Override

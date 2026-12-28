@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.queen;
 
+import changmin.changmin_villager_turret.api.UnitVoice;
 import changmin.changmin_villager_turret.api.ModSounds;
 import changmin.changmin_villager_turret.banners.BannerEffects;
 import changmin.changmin_villager_turret.combat.Foes;
@@ -19,7 +20,6 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -418,7 +418,6 @@ public class GoldenQueenEntity extends AbstractTurretEntity {
     }
 
     @Override public boolean causeFallDamage(float distance, float multiplier, DamageSource source) { return false; }
-    @Override protected SoundEvent getHurtSound(DamageSource source) { return SoundEvents.ARMOR_EQUIP_GOLD; }
 
     // ── 저장 ──
 
@@ -459,4 +458,6 @@ public class GoldenQueenEntity extends AbstractTurretEntity {
         refreshAttributes();
         if (tag.contains("Health")) this.setHealth(Math.min(tag.getFloat("Health"), this.getMaxHealth()));
     }
+
+    @Override protected UnitVoice voice() { return UnitVoice.QUEEN; }
 }

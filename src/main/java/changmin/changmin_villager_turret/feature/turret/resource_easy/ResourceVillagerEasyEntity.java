@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.feature.turret.resource_easy;
 
+import changmin.changmin_villager_turret.api.UnitVoice;
 import changmin.changmin_villager_turret.feature.animation.UnitAnimationSet;
 import changmin.changmin_villager_turret.feature.animation.UnitAction;
 import changmin.changmin_villager_turret.feature.turret.common.AbstractResourceVillagerEntity;
@@ -479,4 +480,6 @@ public class ResourceVillagerEasyEntity extends AbstractResourceVillagerEntity {
     protected UnitAction harvestAction() {
         return HARVEST;
     }
+
+    @Override protected UnitVoice voice() { return UnitVoice.RESOURCE_EASY; }
 }

@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.swallow;
 
+import changmin.changmin_villager_turret.api.HeroSounds;
 import changmin.changmin_villager_turret.combat.Foes;
 import changmin.changmin_villager_turret.combat.carry.CarryMode;
 import net.minecraft.nbt.CompoundTag;
@@ -103,6 +104,11 @@ final class SwallowBrain {
         this.moveTick = 0;
         this.killed = false;
         this.hero.getAnimator().play(move.action);
+        switch (move) {
+            case HUNT -> this.hero.cry();
+            case PASS1, PASS2, PASS3, HURT, DEATH -> {}
+            default -> this.hero.shout();
+        }
     }
 
     private void act(ServerLevel level, @Nullable LivingEntity target) {
@@ -138,8 +144,7 @@ final class SwallowBrain {
             case KNIVES -> knives(level, target);
             case DASH, RUSH1, RUSH2, RUSH3 -> {
                 if (this.prey != null) strike(this.prey, this.hero.dashDamage(), 0.25D);
-                sound(SoundEvents.PLAYER_ATTACK_CRIT, 1.0F, 1.0F);
-                sound(SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 1.3F);
+                sound(HeroSounds.SWALLOW_CUT.get(), 1.0F, 1.0F);
             }
             case FLIP -> {
                 if (beat == 1) sound(SoundEvents.PLAYER_SMALL_FALL, 0.8F, 1.2F);
@@ -167,8 +172,7 @@ final class SwallowBrain {
             this.huntIn = SwallowConfig.HUNT_COOLDOWN.get() * 20;
             this.huntCenter = crowd(near);
             begin(SwallowMove.HUNT);
-            sound(SoundEvents.PHANTOM_FLAP, 1.4F, 0.7F);
-            sound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.6F, 0.6F);
+            sound(HeroSounds.SWALLOW_MARK.get(), 1.6F, 1.0F);
             return;
         }
         double gap = this.hero.distanceTo(target) - target.getBbWidth() * 0.5D;
@@ -204,7 +208,7 @@ final class SwallowBrain {
             return;
         }
         this.hero.level.broadcastEntityEvent(this.hero, NightSwallowEntity.EVENT_RESET);
-        sound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.4F, 1.5F + this.chain * 0.1F);
+        sound(HeroSounds.SWALLOW_RESET.get(), 1.4F, 1.0F + this.chain * 0.05F);
     }
 
     // ── 깃털 단검 ──
@@ -220,7 +224,7 @@ final class SwallowBrain {
             Vec3 hand = this.hero.position().add(-Mth.sin(yaw) * 0.7D + Mth.cos(yaw) * (i - 1) * 0.35D, 1.5D, Mth.cos(yaw) * 0.7D + Mth.sin(yaw) * (i - 1) * 0.35D);
             FeatherKnifeEntity.toss(this.hero, hand, prey.get(i % prey.size()));
         }
-        sound(SoundEvents.TRIDENT_THROW, 0.8F, 1.6F);
+        sound(HeroSounds.SWALLOW_KNIVES.get(), 0.9F, 1.0F);
     }
 
     // ── 제비 걸음과 연속 사냥 ──
@@ -267,7 +271,7 @@ final class SwallowBrain {
         this.dashIn = SwallowConfig.DASH_COOLDOWN.get() * 20;
         begin(move);
         this.hero.leap(leap);
-        sound(SoundEvents.PHANTOM_FLAP, 0.9F, 1.8F);
+        sound(HeroSounds.SWALLOW_DASH.get(), 0.9F, 1.0F);
     }
 
     /** 적을 지나 내려설 자리. 벽이나 낭떠러지이면 더 가까운 자리를 찾고, 없으면 null */
@@ -314,16 +318,15 @@ final class SwallowBrain {
     private void kick() {
         if (this.prey != null && this.prey.isAlive() && this.prey.distanceTo(this.hero) < KICK_REACH + 1.5D) {
             strike(this.prey, this.hero.flipDamage(), 0.7D);
-            sound(SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1.0F, 1.1F);
         }
-        sound(SoundEvents.PHANTOM_FLAP, 1.0F, 1.5F);
+        sound(HeroSounds.SWALLOW_KICK.get(), 1.0F, 1.0F);
     }
 
     // ── 꼬리 베기 ──
 
     private void spin(ServerLevel level, int beat) {
         for (LivingEntity foe : foes(level, this.hero.position(), SPIN_REACH)) strike(foe, this.hero.spinDamage(), beat == 0 ? 0.1D : 0.55D);
-        sound(SoundEvents.PLAYER_ATTACK_SWEEP, 1.2F, 1.0F + beat * 0.2F);
+        sound(HeroSounds.SWALLOW_SPIN.get(), 1.2F, 1.0F + beat * 0.12F);
     }
 
     // ── 밤사냥 ──
@@ -339,7 +342,6 @@ final class SwallowBrain {
                 .limit(SwallowConfig.HUNT_MARKS.get()).forEach(this.marked::add);
         if (this.marked.isEmpty()) return;
         this.hero.mark(this.huntCenter, this.marked.stream().mapToInt(LivingEntity::getId).toArray());
-        sound(SoundEvents.PHANTOM_FLAP, 1.4F, 1.5F);
     }
 
     /** 다음 적으로: 가장 적게 벤 적 가운데 가장 먼 적. 다 베었으면 멈춰 섭니다. */
@@ -358,12 +360,12 @@ final class SwallowBrain {
         begin(pass);
         this.hero.leap(new SwallowLeap(SwallowLeap.Kind.PASS, here, next.position(), to, 2.0F, pass.firstBeat(), 8.0F,
                 SwallowLeap.yaw(next.position().subtract(here)), false, level.getGameTime()));
-        sound(SoundEvents.PHANTOM_FLAP, 0.7F, 1.7F + this.cuts * 0.03F);
+        sound(HeroSounds.SWALLOW_DASH.get(), 0.5F, 1.2F);
     }
 
     private void cut() {
         if (this.prey != null) strike(this.prey, SwallowConfig.HUNT_CUT_DAMAGE.get() * this.hero.huntPower(), 0.0D);
-        sound(SoundEvents.PLAYER_ATTACK_SWEEP, 0.9F, 1.2F + this.cuts * 0.06F);
+        sound(HeroSounds.SWALLOW_CUT.get(), 0.9F, 1.0F + this.cuts * 0.04F);
     }
 
     /** 적을 등지고 미끄러져 멈춥니다. */
@@ -387,9 +389,7 @@ final class SwallowBrain {
         }
         this.marked.clear();
         this.hero.endHunt();
-        sound(SoundEvents.TRIDENT_RIPTIDE_1, 1.2F, 1.4F);
-        sound(SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, 1.6F, 0.9F);
-        sound(SoundEvents.PHANTOM_FLAP, 2.0F, 1.2F);
+        sound(HeroSounds.SWALLOW_HUNT_END.get(), 2.0F, 1.0F);
     }
 
     // ── 제자리로 ──

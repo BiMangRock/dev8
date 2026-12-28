@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.rock;
 
+import changmin.changmin_villager_turret.api.HeroSounds;
 import changmin.changmin_villager_turret.combat.Foes;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -47,8 +48,7 @@ public class RockRidgeEntity extends RockProp {
         RockRidgeEntity ridge = new RockRidgeEntity(RockEntities.RIDGE.get(), hero.level);
         ridge.entityData.set(STAND, stand);
         ridge.place(hero, at, yaw, hero.ridgeDamage());
-        ridge.sound(SoundEvents.GENERIC_EXPLODE, 1.6F, 0.6F);
-        ridge.sound(SoundEvents.BASALT_BREAK, 2.0F, 0.4F);
+        ridge.sound(HeroSounds.ROCK_RIDGE.get(), 2.2F, 1.0F);
         for (LivingEntity foe : Foes.around(hero.level, at.add(0.0D, -1.0D, 0.0D), HALF, 5.0D, true)) {
             Vec3 local = ridge.local(foe.position());
             double off = local.z - ridge.front(local.x);
@@ -88,7 +88,7 @@ public class RockRidgeEntity extends RockProp {
             this.discard();
             return;
         }
-        if (age() == sinkAt()) sound(SoundEvents.BASALT_BREAK, 1.6F, 0.5F);
+        if (age() == sinkAt()) sound(HeroSounds.ROCK_CRUMBLE.get(), 1.3F, 0.8F);
         if (age() < 3 || age() > sinkAt() + 4) return;
         AABB room = new AABB(this.position(), this.position()).inflate(HALF + 1.0D, 0.0D, HALF + 1.0D).expandTowards(0.0D, HIGH, 0.0D);
         for (LivingEntity foe : level.getEntitiesOfClass(LivingEntity.class, room, Foes::isEnemy)) hold(foe);

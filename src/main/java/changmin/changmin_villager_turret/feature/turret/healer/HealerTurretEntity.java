@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.feature.turret.healer;
 
+import changmin.changmin_villager_turret.api.UnitVoice;
 import changmin.changmin_villager_turret.api.ModSounds;
 import changmin.changmin_villager_turret.feature.animation.UnitAnimationSet;
 import changmin.changmin_villager_turret.feature.animation.UnitAction;
@@ -312,4 +313,6 @@ public class HealerTurretEntity extends AbstractTurretEntity {
     public UnitAnimationSet animationSet() {
         return ANIMATIONS;
     }
+
+    @Override protected UnitVoice voice() { return UnitVoice.TOTEM; }
 }

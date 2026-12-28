@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.feature.turret.golem;
 
+import changmin.changmin_villager_turret.api.UnitVoice;
 import changmin.changmin_villager_turret.api.ModSounds;
 import changmin.changmin_villager_turret.feature.animation.UnitAnimationSet;
 import changmin.changmin_villager_turret.feature.animation.UnitAction;
@@ -133,4 +134,6 @@ public class SnowGolemTurretEntity extends GolemTurretEntity {
     protected void beginRise(Mob guardian) {
         if (guardian instanceof GuardianSnowGolem g) g.beginRise();
     }
+
+    @Override protected UnitVoice voice() { return UnitVoice.SNOW_GOLEM; }
 }

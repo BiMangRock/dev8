@@ -4,6 +4,7 @@ import changmin.changmin_villager_turret.roulette.Roulette;
 import changmin.changmin_villager_turret.roulette.effect.Rules;
 import net.minecraft.sounds.SoundEvent;
 import changmin.changmin_villager_turret.api.ModSounds;
+import changmin.changmin_villager_turret.api.UnitVoice;
 import changmin.changmin_villager_turret.combat.carry.CarryUnit;
 import changmin.changmin_villager_turret.feature.animation.TurretBodyControl;
 import changmin.changmin_villager_turret.feature.animation.UnitAnimationSet;
@@ -450,7 +451,10 @@ public abstract class AbstractResourceVillagerEntity extends PathfinderMob imple
     public void setPhaseTimer(int timer) { this.entityData.set(DATA_PHASE_TIMER, timer); }
 
     // ── 목소리 ──
-    @Override protected SoundEvent getAmbientSound() { return ModSounds.TURRET_COMMON_IDLE.get(); }
-    @Override protected SoundEvent getHurtSound(DamageSource source) { return ModSounds.TURRET_COMMON_HURT.get(); }
-    @Override protected SoundEvent getDeathSound() { return ModSounds.TURRET_COMMON_DEATH.get(); }
+    /** 이 주민의 목소리. 따로 정하지 않으면 모든 터렛이 같이 쓰는 목소리입니다. */
+    protected UnitVoice voice() { return UnitVoice.COMMON; }
+
+    @Override protected SoundEvent getAmbientSound() { return voice().idle(); }
+    @Override protected SoundEvent getHurtSound(DamageSource source) { return voice().hurt(); }
+    @Override protected SoundEvent getDeathSound() { return voice().death(); }
 }

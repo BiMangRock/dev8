@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.bloodmoon;
 
+import changmin.changmin_villager_turret.api.UnitVoice;
 import changmin.changmin_villager_turret.api.ModSounds;
 import changmin.changmin_villager_turret.banners.BannerEffects;
 import changmin.changmin_villager_turret.combat.Foes;
@@ -379,7 +380,6 @@ public class BloodMoonEntity extends AbstractTurretEntity {
         setRunning(false);
         this.brain.stop();
         this.animator.play(BloodMove.DEATH.action);
-        this.playSound(SoundEvents.WITHER_HURT, 0.6F, 0.6F);
     }
 
     @Override
@@ -423,4 +423,6 @@ public class BloodMoonEntity extends AbstractTurretEntity {
         refreshAttributes();
         if (tag.contains("Health")) this.setHealth(Math.min(tag.getFloat("Health"), this.getMaxHealth()));
     }
+
+    @Override protected UnitVoice voice() { return UnitVoice.BLOOD; }
 }

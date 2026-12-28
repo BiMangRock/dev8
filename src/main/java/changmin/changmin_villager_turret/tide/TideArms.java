@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.tide;
 
+import changmin.changmin_villager_turret.api.HeroSounds;
 import changmin.changmin_villager_turret.combat.Foes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -87,7 +88,7 @@ final class TideArms {
     private void raise(ServerLevel level, Vec3 at, boolean extra) {
         Arm arm = add(level, at, SIZE, extra, TideConfig.ARM_SECONDS.get() * 20);
         arm.wait = RISE;
-        level.playSound(null, at.x, at.y, at.z, SoundEvents.PLAYER_SPLASH, SoundSource.NEUTRAL, 0.8F, 0.7F);
+        level.playSound(null, at.x, at.y, at.z, HeroSounds.TIDE_TENTACLE.get(), SoundSource.NEUTRAL, 0.8F, 1.0F);
     }
 
     private Arm add(ServerLevel level, Vec3 at, float size, boolean extra, int left) {
@@ -193,8 +194,7 @@ final class TideArms {
             return ahead > -half - 0.4D && ahead - half < length && Math.abs(to.x * way.z - to.z * way.x) - half < wide;
         }, arm.isGiant() ? this.hero.callDamage() : this.hero.armDamage(), arm.isGiant() ? 0.2D : 0.08D, arm.at);
         Vec3 at = arm.at.add(way.scale(length * 0.7D));
-        level.playSound(null, at.x, at.y, at.z, SoundEvents.PLAYER_SPLASH_HIGH_SPEED, SoundSource.NEUTRAL, arm.isGiant() ? 1.3F : 0.6F, arm.isGiant() ? 0.7F : 1.1F);
-        level.playSound(null, at.x, at.y, at.z, SoundEvents.SLIME_BLOCK_FALL, SoundSource.NEUTRAL, 1.0F, arm.isGiant() ? 0.6F : 0.9F);
+        level.playSound(null, at.x, at.y, at.z, HeroSounds.TIDE_LASH.get(), SoundSource.NEUTRAL, arm.isGiant() ? 1.4F : 0.8F, arm.isGiant() ? 0.75F : 1.0F);
         if (arm.isGiant() && struck > 0) this.brain.drain(level, struck);
     }
 

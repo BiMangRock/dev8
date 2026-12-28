@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.rock;
 
+import changmin.changmin_villager_turret.api.HeroSounds;
 import changmin.changmin_villager_turret.combat.Foes;
 import changmin.changmin_villager_turret.combat.carry.CarryMode;
 import net.minecraft.nbt.CompoundTag;
@@ -89,6 +90,11 @@ final class RockBrain {
         this.aim = aim;
         this.aimYaw = yaw(aim.subtract(this.hero.position()));
         this.hero.getAnimator().play(move.action);
+        switch (move) {
+            case RIDGE -> this.hero.cry();
+            case BUILD, HURT, DEATH -> {}
+            default -> this.hero.shout();
+        }
     }
 
     private void act(ServerLevel level, @Nullable LivingEntity target) {
@@ -110,12 +116,12 @@ final class RockBrain {
             case SLAM -> {
                 if (beat == 0) {
                     level.broadcastEntityEvent(this.hero, RockKidEntity.EVENT_FIST);
-                    sound(SoundEvents.STONE_BREAK, 1.6F, 0.5F);
+                    sound(SoundEvents.STONE_BREAK, 0.8F, 0.5F);
                 } else RockUpheavalEntity.burst(this.hero, this.aim);
             }
             case BUILD -> {
                 RockCairnEntity.raise(this.hero, this.aim, this.aimYaw);
-                sound(SoundEvents.BASALT_BREAK, 1.2F, 0.7F);
+                sound(HeroSounds.ROCK_CAIRN.get(), 1.2F, 1.0F);
             }
             case ROLL -> {
                 if (beat == 0) RockBoulderEntity.lift(this.hero, ahead(level), this.aimYaw);
@@ -206,7 +212,7 @@ final class RockBrain {
         Vec3 hand = this.hero.position().add(way.scale(0.9D)).add(-way.z * side, 1.3D, way.x * side);
         RockStoneEntity.hurl(this.hero, hand, this.prey, STONES[index], this.hero.stoneDamage() * (index == 4 ? LAST_STONE : 1.0D));
         level.broadcastEntityEvent(this.hero, RockKidEntity.EVENT_THROW);
-        sound(SoundEvents.SNOWBALL_THROW, 1.0F, 0.9F - index * 0.08F);
+        sound(HeroSounds.ROCK_THROW.get(), 1.0F, 1.05F - index * 0.05F);
     }
 
     // ── 땅 튕기기 ──
@@ -321,7 +327,7 @@ final class RockBrain {
         }
         this.hero.setRunning(true);
         this.hero.setSurfing(surf);
-        if (surf) sound(SoundEvents.BASALT_BREAK, 1.0F, 0.8F);
+        if (surf) sound(HeroSounds.ROCK_SURF.get(), 1.0F, 1.0F);
         this.moveTick = 0;
     }
 

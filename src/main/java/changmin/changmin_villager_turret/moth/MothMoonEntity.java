@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.moth;
 
+import changmin.changmin_villager_turret.api.HeroSounds;
 import changmin.changmin_villager_turret.combat.Foes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
@@ -57,10 +58,7 @@ public class MothMoonEntity extends Entity {
         super.tick();
         if (!(this.level instanceof ServerLevel server)) return;
         int t = this.tickCount;
-        if (t == 1) sound(SoundEvents.BEACON_ACTIVATE, 1.6F, 0.8F);
-        if (t <= 17 && t % 2 == 1) sound(SoundEvents.AMETHYST_BLOCK_CHIME, 2.0F, 0.7F + t * 0.06F);
-        if (t == 17 || t == 42) sound(SoundEvents.PHANTOM_FLAP, 2.4F, 0.6F);
-        if (t == 40) sound(SoundEvents.BEACON_POWER_SELECT, 1.6F, 1.5F);
+        if (t == 1) sound(HeroSounds.MOTH_MOON.get(), 1.8F, 1.0F);
         if (t < BEAM_TICK && t % 5 == 1) {
             for (LivingEntity foe : foes(server)) foe.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 12, 5, false, false));
         }
@@ -84,9 +82,7 @@ public class MothMoonEntity extends Entity {
     }
 
     private void strike(ServerLevel server) {
-        sound(SoundEvents.GENERIC_EXPLODE, 1.6F, 0.7F);
-        sound(SoundEvents.TRIDENT_THUNDER, 0.8F, 1.7F);
-        sound(SoundEvents.AMETHYST_BLOCK_BREAK, 2.0F, 0.6F);
+        sound(HeroSounds.MOTH_MOONBEAM.get(), 2.2F, 1.0F);
         MothDust.burst(server, this.position().add(0.0D, 0.6D, 0.0D), 30, 2.0D);
         for (LivingEntity foe : foes(server)) {
             double edge = Math.min(1.0D, foe.position().subtract(this.position()).horizontalDistance() / RADIUS);

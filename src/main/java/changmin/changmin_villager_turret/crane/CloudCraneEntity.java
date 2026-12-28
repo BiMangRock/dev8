@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.crane;
 
+import changmin.changmin_villager_turret.api.UnitVoice;
 import changmin.changmin_villager_turret.api.ModSounds;
 import changmin.changmin_villager_turret.banners.BannerEffects;
 import changmin.changmin_villager_turret.combat.Foes;
@@ -453,4 +454,6 @@ public class CloudCraneEntity extends AbstractTurretEntity {
         refreshAttributes();
         if (tag.contains("Health")) this.setHealth(Math.min(tag.getFloat("Health"), this.getMaxHealth()));
     }
+
+    @Override protected UnitVoice voice() { return UnitVoice.CRANE; }
 }

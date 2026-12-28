@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.moth;
 
+import changmin.changmin_villager_turret.api.HeroSounds;
 import changmin.changmin_villager_turret.combat.Foes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
@@ -72,8 +73,7 @@ public class MothChainEntity extends Entity {
         Vec3 way = foe.position().subtract(witch.position());
         chain.moveTo(foe.getX(), foe.getY(), foe.getZ(), (float) Math.toDegrees(Math.atan2(way.z, way.x)) - 90.0F, 0.0F);
         witch.level.addFreshEntity(chain);
-        chain.playSound(SoundEvents.CHAIN_PLACE, 1.4F, 1.3F);
-        chain.playSound(SoundEvents.FISHING_BOBBER_THROW, 1.0F, 0.7F);
+        chain.playSound(HeroSounds.MOTH_CHAIN.get(), 1.3F, 1.0F);
         return chain;
     }
 
@@ -144,7 +144,7 @@ public class MothChainEntity extends Entity {
         Foes.hurt(this.bound, this, this.witch, damage);
         this.bound.setDeltaMovement(speed);
         MothDust.burst(server, MothShotEntity.chest(this.bound), 18, 0.3D);
-        this.playSound(SoundEvents.CHAIN_HIT, 1.6F, 0.8F + this.random.nextFloat() * 0.3F);
+        this.playSound(HeroSounds.MOTH_CHAIN_HIT.get(), 1.3F, 0.92F + this.random.nextFloat() * 0.16F);
     }
 
     /** 묶인 적은 걷지도 때리지도 못합니다. 보스는 느려지기만 합니다. */
@@ -163,7 +163,7 @@ public class MothChainEntity extends Entity {
         double damage = MothConfig.CHAIN_PULL_DAMAGE.get() * this.power * strikes();
         finish();
         MothDust.burst(server, MothShotEntity.chest(this.bound), 60, 0.6D);
-        this.playSound(SoundEvents.CHAIN_BREAK, 1.8F, 0.8F);
+        this.playSound(HeroSounds.MOTH_CHAIN_HIT.get(), 1.8F, 0.75F);
         this.playSound(SoundEvents.AMETHYST_CLUSTER_BREAK, 1.8F, 0.8F);
         Foes.hurt(this.bound, this, this.witch, damage);
     }

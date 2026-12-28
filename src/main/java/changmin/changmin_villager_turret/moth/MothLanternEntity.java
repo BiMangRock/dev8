@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.moth;
 
+import changmin.changmin_villager_turret.api.HeroSounds;
 import changmin.changmin_villager_turret.combat.Foes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
@@ -42,7 +43,7 @@ public class MothLanternEntity extends Entity {
         lantern.damage = witch.lanternDamage();
         lantern.moveTo(at.x, at.y, at.z, witch.yBodyRot, 0.0F);
         witch.level.addFreshEntity(lantern);
-        lantern.playSound(SoundEvents.BEACON_ACTIVATE, 0.9F, 1.7F);
+        lantern.playSound(HeroSounds.MOTH_LANTERN.get(), 1.2F, 1.0F);
     }
 
     @Override
@@ -78,8 +79,7 @@ public class MothLanternEntity extends Entity {
     }
 
     private void burst(ServerLevel server) {
-        this.playSound(SoundEvents.GENERIC_EXPLODE, 0.8F, 1.6F);
-        this.playSound(SoundEvents.AMETHYST_BLOCK_BREAK, 1.6F, 0.7F);
+        this.playSound(HeroSounds.MOTH_LANTERN_BURST.get(), 1.5F, 1.0F);
         MothDust.burst(server, this.position().add(0.0D, 1.4D, 0.0D), 120, 1.3D);
         for (LivingEntity foe : Foes.around(server, this.position().add(0.0D, -1.0D, 0.0D), BURST_RADIUS, 5.0D, true)) {
             Foes.hurt(foe, this, this.witch, this.damage);

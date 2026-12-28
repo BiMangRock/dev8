@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.queen;
 
+import changmin.changmin_villager_turret.api.HeroSounds;
 import changmin.changmin_villager_turret.combat.Foes;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -9,7 +10,6 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -135,7 +135,7 @@ public class QueenShotEntity extends Entity {
         }
         this.touched.add(victim);
         Foes.hurt(victim, this, this.queen, this.queen.tossDamage() * (kind() == INGOT ? 1.4D : 1.0D));
-        this.playSound(SoundEvents.CHAIN_HIT, 0.9F, 1.7F);
+        this.playSound(HeroSounds.QUEEN_HIT.get(), 0.9F, 1.0F);
         LivingEntity next = this.bounces-- > 0 ? next(server, victim) : null;
         if (next == null) fall();
         else aim(next);

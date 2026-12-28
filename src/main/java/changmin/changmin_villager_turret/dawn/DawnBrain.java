@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.dawn;
 
+import changmin.changmin_villager_turret.api.HeroSounds;
 import changmin.changmin_villager_turret.combat.Foes;
 import changmin.changmin_villager_turret.combat.carry.CarryMode;
 import changmin.changmin_villager_turret.feature.turret.common.AbstractTurretEntity;
@@ -111,6 +112,11 @@ final class DawnBrain {
         this.move = move;
         this.moveTick = 0;
         this.hero.getAnimator().play(move.action);
+        switch (move) {
+            case DAY -> this.hero.cry();
+            case HURT, DEATH -> {}
+            default -> this.hero.shout();
+        }
     }
 
     /** 정해 둔 쪽을 보고 쓰는 기술을 시작하고 화면에 알립니다. */
@@ -175,11 +181,10 @@ final class DawnBrain {
         switch (this.move) {
             case THROW1, THROW2, THROW3 -> cast(level);
             case DIAL -> {
-                sound(SoundEvents.STONE_PLACE, 1.4F, 0.7F);
-                sound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.4F, 0.8F);
+                sound(HeroSounds.DAWN_DIAL.get(), 1.3F, 1.0F);
             }
             case VEIL -> {
-                if (beat == 0) sound(SoundEvents.BEACON_ACTIVATE, 0.9F, 1.6F);
+                if (beat == 0) sound(HeroSounds.DAWN_VEIL.get(), 1.2F, 1.0F);
                 else giveBack(level);
             }
             case LEAP -> {
@@ -249,7 +254,7 @@ final class DawnBrain {
         if (this.prey == null) return;
         boolean big = this.move == DawnMove.THROW3;
         launch(level, big ? DawnShow.Kind.BIG : DawnShow.Kind.ORB, List.of(this.prey));
-        sound(big ? SoundEvents.FIREWORK_ROCKET_LARGE_BLAST : SoundEvents.FIREWORK_ROCKET_LAUNCH, big ? 0.8F : 0.6F, big ? 1.3F : 1.6F);
+        sound(HeroSounds.DAWN_THROW.get(), big ? 1.0F : 0.8F, big ? 0.85F : 1.0F);
     }
 
     /** 햇살을 날려 보냅니다. 맞는 때는 여기서 셈하고, 화면은 같은 틱만큼 날아가는 모습을 그립니다. */
@@ -290,12 +295,12 @@ final class DawnBrain {
                     strike(near, this.hero.burstDamage(), 0.0D);
                     if (!Foes.isBoss(near)) Foes.fling(near, this.hero.position(), 0.3D, 0.18D);
                 }
-                foe.playSound(SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, 1.2F, 1.0F);
+                foe.playSound(HeroSounds.DAWN_BURST.get(), 1.2F, 1.0F);
             }
             case MOON -> strike(foe, this.hero.leapDamage(), 0.35D);
             case SHARD -> strike(foe, this.hero.veilDamage(), 0.3D);
         }
-        if (shot.kind != DawnShow.Kind.BIG) foe.playSound(SoundEvents.AMETHYST_BLOCK_HIT, 1.0F, 1.5F);
+        if (shot.kind != DawnShow.Kind.BIG) foe.playSound(HeroSounds.DAWN_HIT.get(), 0.9F, 1.0F);
     }
 
     // ── 해시계 ──
@@ -325,7 +330,7 @@ final class DawnBrain {
             strike(foe, this.hero.dialDamage(), 0.0D);
             if (!Foes.isBoss(foe)) Foes.fling(foe, this.stage, 0.65D, 0.2D);
             if (foe.isAlive() && DawnConfig.DIAL_SLOW.get() > 0) foe.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, DawnConfig.DIAL_SLOW.get() * 20, Foes.isBoss(foe) ? 1 : 2, false, true));
-            foe.playSound(SoundEvents.AMETHYST_BLOCK_HIT, 1.2F, 1.2F);
+            foe.playSound(HeroSounds.DAWN_HIT.get(), 0.8F, 1.1F);
         }
     }
 
@@ -411,12 +416,12 @@ final class DawnBrain {
         tag.putInt("n", this.blocked.size());
         for (int i = 0; i < this.blocked.size(); i++) DawnShow.put(tag, "p" + i, this.blocked.get(i));
         this.hero.showBlocked(tag);
-        sound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.4F, 1.1F + this.blocked.size() * 0.08F);
+        sound(HeroSounds.DAWN_BLOCK.get(), 1.2F, 1.0F + this.blocked.size() * 0.05F);
     }
 
     /** 받은 만큼 빛 조각으로 되돌려 보냅니다. 받은 것이 없어도 하나는 보냅니다. */
     private void giveBack(ServerLevel level) {
-        sound(SoundEvents.FIREWORK_ROCKET_BLAST, 1.2F, 0.9F);
+        sound(HeroSounds.DAWN_VEIL_RETURN.get(), 1.2F, 1.0F);
         List<LivingEntity> near = seen(level, this.hero.range() + 6.0D);
         if (near.isEmpty()) return;
         near.sort(Comparator.comparingDouble(this.hero::distanceToSqr));
@@ -453,8 +458,7 @@ final class DawnBrain {
         List<LivingEntity> foes = seen(level, LEAP_REACH + 1.5D);
         foes.removeIf(foe -> !inFront(foe, this.stage, way));
         foes.sort(Comparator.comparingDouble(this.hero::distanceToSqr));
-        sound(SoundEvents.TRIDENT_RIPTIDE_1, 0.7F, 1.6F);
-        sound(SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, 1.0F, 1.3F);
+        sound(HeroSounds.DAWN_LEAP.get(), 1.2F, 1.0F);
         if (!foes.isEmpty()) launch(level, DawnShow.Kind.MOON, new ArrayList<>(foes.subList(0, Math.min(LEAP_FOES, foes.size()))));
     }
 
@@ -475,8 +479,7 @@ final class DawnBrain {
         for (LivingEntity ally : Foes.around(level, this.hero.position(), DawnConfig.NOON_RADIUS.get(), 6.0D, false)) {
             if (ally instanceof AbstractTurretEntity) DawnNoon.shine(ally, this.hero.noonTicks());
         }
-        sound(SoundEvents.BEACON_ACTIVATE, 1.4F, 1.3F);
-        sound(SoundEvents.PLAYER_LEVELUP, 0.6F, 1.5F);
+        sound(HeroSounds.DAWN_NOON.get(), 1.8F, 1.0F);
     }
 
     /** 해가 기울기 직전에, 그동안 움직인 적들의 한가운데로 다시 맞춥니다. */
@@ -492,8 +495,7 @@ final class DawnBrain {
             strike(foe, this.hero.dayDamage(), 0.0D);
             if (!Foes.isBoss(foe)) Foes.fling(foe, this.spot, 0.7D, 0.4D);
         }
-        level.playSound(null, this.spot.x, this.spot.y, this.spot.z, SoundEvents.GENERIC_EXPLODE, this.hero.getSoundSource(), 1.6F, 1.1F);
-        level.playSound(null, this.spot.x, this.spot.y, this.spot.z, SoundEvents.FIREWORK_ROCKET_TWINKLE_FAR, this.hero.getSoundSource(), 2.0F, 0.9F);
+        level.playSound(null, this.spot.x, this.spot.y, this.spot.z, HeroSounds.DAWN_SUNSET.get(), this.hero.getSoundSource(), 2.2F, 1.0F);
     }
 
     /** 둘레에 적이 가장 많이 모인 적. 보스는 셋으로 칩니다. */

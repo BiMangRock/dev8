@@ -1,7 +1,8 @@
 package changmin.changmin_villager_turret.feature.turret.common;
 
 import changmin.changmin_villager_turret.effects.ModParticles;
-import changmin.changmin_villager_turret.api.ModSounds;
+import changmin.changmin_villager_turret.api.Shouter;
+import changmin.changmin_villager_turret.api.UnitVoice;
 import changmin.changmin_villager_turret.combat.carry.CarryUnit;
 import changmin.changmin_villager_turret.screens.menu.UpgradeMenu;
 import changmin.changmin_villager_turret.feature.animation.TurretBodyControl;
@@ -235,7 +236,20 @@ public abstract class AbstractTurretEntity extends PathfinderMob implements IAll
     @Override public boolean removeWhenFarAway(double distanceToClosestPlayer) { return false; }
 
     // ── 목소리 ──
-    @Override protected SoundEvent getAmbientSound() { return ModSounds.TURRET_COMMON_IDLE.get(); }
-    @Override protected SoundEvent getHurtSound(DamageSource source) { return ModSounds.TURRET_COMMON_HURT.get(); }
-    @Override protected SoundEvent getDeathSound() { return ModSounds.TURRET_COMMON_DEATH.get(); }
+    private final Shouter shouter = new Shouter(this, voice());
+
+    /** 이 유닛의 목소리. 따로 정하지 않으면 모든 터렛이 같이 쓰는 목소리입니다. 생성자에서 불리므로 상수만 돌려주세요. */
+    protected UnitVoice voice() { return UnitVoice.COMMON; }
+
+    /** 공격 기합. 너무 잦지 않게 가끔만 냅니다. */
+    public void shout() { this.shouter.shout(); }
+
+    /** 궁극기 외침 */
+    public void cry() { this.shouter.cry(); }
+
+    /** 영웅의 혼잣말은 터렛보다 뜸하게 냅니다. */
+    @Override public int getAmbientSoundInterval() { return voice().isHero() ? UnitVoice.HERO_IDLE_TICKS : super.getAmbientSoundInterval(); }
+    @Override protected SoundEvent getAmbientSound() { return voice().idle(); }
+    @Override protected SoundEvent getHurtSound(DamageSource source) { return voice().hurt(); }
+    @Override protected SoundEvent getDeathSound() { return voice().death(); }
 }

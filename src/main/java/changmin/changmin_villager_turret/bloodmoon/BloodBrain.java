@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.bloodmoon;
 
+import changmin.changmin_villager_turret.api.HeroSounds;
 import changmin.changmin_villager_turret.combat.Foes;
 import changmin.changmin_villager_turret.combat.carry.CarryMode;
 import net.minecraft.core.particles.ParticleTypes;
@@ -110,6 +111,11 @@ final class BloodBrain {
         this.moveTick = 0;
         this.touched.clear();
         this.hero.getAnimator().play(move.action);
+        switch (move) {
+            case ECLIPSE -> this.hero.cry();
+            case HURT, DEATH -> {}
+            default -> this.hero.shout();
+        }
         this.hero.perform(new BloodScene(move, this.hero.position(), to, start, end, BloodScene.yaw(way), far,
                 this.caught.stream().mapToInt(LivingEntity::getId).toArray(), level.getGameTime()));
     }
@@ -197,7 +203,7 @@ final class BloodBrain {
 
     private void tickMoon(ServerLevel level) {
         if (this.moon > 0.999D && this.move != BloodMove.ECLIPSE) {
-            if (this.ripe++ == 0) sound(SoundEvents.RESPAWN_ANCHOR_CHARGE, 1.0F, 0.8F);
+            if (this.ripe++ == 0) sound(HeroSounds.BLOOD_RIPE.get(), 1.2F, 1.0F);
             if (this.ripe > RIPE_TICKS) burst(level);
         }
         this.hero.setMoon((float) this.moon);
@@ -210,8 +216,7 @@ final class BloodBrain {
         level.broadcastEntityEvent(this.hero, BloodMoonEntity.EVENT_BURST);
         for (LivingEntity foe : foes(level, this.hero.position(), BloodConfig.MOON_RADIUS.get())) strike(foe, this.hero.moonDamage(), 0.5D);
         this.hero.heal((float) (this.hero.getMaxHealth() * this.hero.moonHeal()));
-        sound(SoundEvents.GENERIC_EXPLODE, 0.9F, 1.2F);
-        sound(SoundEvents.FIRECHARGE_USE, 1.0F, 0.7F);
+        sound(HeroSounds.BLOOD_MOON.get(), 1.6F, 1.0F);
     }
 
     // ── 마검 베기 ──
@@ -236,8 +241,7 @@ final class BloodBrain {
             spark(level, foe, 5);
         }
         if (!hit.isEmpty()) fillMoon();
-        sound(SoundEvents.PLAYER_ATTACK_SWEEP, 0.9F, last ? 0.6F : 0.8F);
-        if (last) sound(SoundEvents.RAVAGER_STEP, 1.2F, 0.7F);
+        sound(last ? HeroSounds.BLOOD_CHOP.get() : HeroSounds.BLOOD_SLASH.get(), last ? 1.2F : 0.9F, 1.0F);
         if (!hit.isEmpty()) sound(SoundEvents.PLAYER_ATTACK_STRONG, 0.8F, 0.7F);
     }
 
@@ -280,8 +284,7 @@ final class BloodBrain {
         this.waveFar = scene.far();
         this.waveTick = 0;
         this.waved.clear();
-        sound(SoundEvents.BLAZE_SHOOT, 1.0F, 0.6F);
-        sound(SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 0.5F);
+        sound(HeroSounds.BLOOD_WAVE.get(), 1.3F, 1.0F);
     }
 
     private void tickWave(ServerLevel level) {
@@ -320,8 +323,7 @@ final class BloodBrain {
     private void tickChain(ServerLevel level) {
         BloodScene scene = this.hero.scene();
         if (at(0)) {
-            sound(SoundEvents.CHAIN_PLACE, 1.6F, 0.7F);
-            sound(SoundEvents.FISHING_BOBBER_THROW, 1.0F, 0.5F);
+            sound(HeroSounds.BLOOD_CHAIN.get(), 1.5F, 1.0F);
         }
         if (at(1)) {
             for (LivingEntity foe : this.caught) {
@@ -329,8 +331,7 @@ final class BloodBrain {
                 spark(level, foe, 8);
             }
             if (!this.caught.isEmpty()) fillMoon();
-            sound(SoundEvents.CHAIN_BREAK, 1.6F, 0.6F);
-            sound(SoundEvents.ANVIL_LAND, 0.35F, 1.4F);
+            sound(HeroSounds.BLOOD_BIND.get(), 1.5F, 1.0F);
         }
         if (at(2)) sound(SoundEvents.CHAIN_STEP, 1.6F, 0.5F);
         if (this.moveTick < this.move.beat(1) || scene == null) return;
@@ -372,8 +373,7 @@ final class BloodBrain {
 
     private void tickGlide(ServerLevel level) {
         if (at(0)) {
-            sound(SoundEvents.ENDER_DRAGON_FLAP, 0.8F, 1.0F);
-            sound(SoundEvents.FIRECHARGE_USE, 0.8F, 0.6F);
+            sound(HeroSounds.BLOOD_GLIDE.get(), 1.3F, 1.0F);
         }
         if (this.moveTick < this.move.beat(0) || this.moveTick > this.move.beat(1)) return;
         Vec3 here = this.hero.position();
@@ -397,18 +397,13 @@ final class BloodBrain {
         this.eclipseIn = BloodConfig.ECLIPSE_COOLDOWN.get() * 20;
         this.ripe = 0;
         begin(level, BloodMove.ECLIPSE, here, 1.0F, 1.0F, flat(target.position().subtract(here)), 0.0D);
-        sound(SoundEvents.WITHER_AMBIENT, 0.6F, 0.6F);
         return true;
     }
 
     private void tickEclipse(ServerLevel level) {
         int from = this.move.beat(2), to = this.move.beat(3), slam = this.move.beat(4);
         double radius = BloodConfig.ECLIPSE_RADIUS.get();
-        if (at(0)) sound(SoundEvents.ENDER_DRAGON_FLAP, 1.0F, 0.7F);
-        if (at(1)) {
-            sound(SoundEvents.RAVAGER_ROAR, 1.2F, 0.7F);
-            sound(SoundEvents.WITHER_SHOOT, 0.5F, 0.5F);
-        }
+        if (at(0)) sound(HeroSounds.BLOOD_ECLIPSE.get(), 1.8F, 1.0F);
         if (this.moveTick >= from && this.moveTick < to && (this.moveTick - from) * DRAINS % (to - from) < DRAINS) drain(level, radius);
         if (this.moveTick >= from && this.moveTick < slam) for (LivingEntity foe : this.caught) {
             if (!Foes.isEnemy(foe)) continue;
@@ -424,8 +419,7 @@ final class BloodBrain {
         this.doubled = BloodConfig.ECLIPSE_SECONDS.get() * 20;
         // 힘을 빨아들여 다 찬 달은 마검과 함께 떨어져 터집니다
         if (this.moon > 0.999D) burst(level);
-        sound(SoundEvents.GENERIC_EXPLODE, 1.6F, 0.7F);
-        sound(SoundEvents.LIGHTNING_BOLT_IMPACT, 1.0F, 0.6F);
+        sound(HeroSounds.BLOOD_SLAM.get(), 2.2F, 1.0F);
     }
 
     private void drain(ServerLevel level, double radius) {
@@ -440,7 +434,7 @@ final class BloodBrain {
         if (near.isEmpty()) return;
         this.hero.heal((float) (this.hero.getMaxHealth() * heal));
         this.moon = Math.min(1.0D, this.moon + 1.0D / DRAINS);
-        sound(SoundEvents.SOUL_ESCAPE, 1.6F, 0.6F);
+        sound(HeroSounds.BLOOD_DRAIN.get(), 1.3F, 1.0F);
     }
 
     /** 쓰러졌습니다. */

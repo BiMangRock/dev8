@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.tide;
 
+import changmin.changmin_villager_turret.api.HeroSounds;
 import changmin.changmin_villager_turret.combat.Foes;
 import changmin.changmin_villager_turret.combat.carry.CarryMode;
 import net.minecraft.core.particles.ParticleTypes;
@@ -127,6 +128,11 @@ final class TideBrain {
         this.move = move;
         this.moveTick = 0;
         this.hero.getAnimator().play(move.action);
+        switch (move) {
+            case WAVE -> this.hero.cry();
+            case HURT, DEATH -> {}
+            default -> this.hero.shout();
+        }
         this.hero.leap(new TideLeap(here, to, start, end, way.horizontalDistance() < 0.1D ? this.hero.yBodyRot : TideLeap.yaw(way), high, level.getGameTime()));
     }
 
@@ -144,18 +150,18 @@ final class TideBrain {
             case CALL -> {
                 Vec3 way = TideLeap.ahead(this.hero.yBodyRot);
                 this.arms.giant(level, this.hero.position().add(way.z * 0.95D, 0.0D, -way.x * 0.95D).add(way.scale(0.3D)), this.hero.position().add(way.scale(CALL_REACH)));
-                sound(SoundEvents.PLAYER_SPLASH_HIGH_SPEED, 1.0F, 0.6F);
+                sound(HeroSounds.TIDE_CALL.get(), 1.3F, 1.0F);
             }
             case LEAP -> {
                 if (beat == 0) {
-                    sound(SoundEvents.PHANTOM_FLAP, 1.0F, 0.7F);
+                    sound(HeroSounds.TIDE_LEAP.get(), 1.0F, 1.0F);
                     return;
                 }
                 slam(level, LEAP_AHEAD, LEAP_RADIUS, this.hero.leapDamage(), 0.3D, TideAnchorEntity.EVENT_LEAP_SLAM);
                 if (this.prey != null && this.prey.isAlive()) this.arms.gather(level, this.prey);
             }
             case SOUL -> {
-                if (beat == 0) sound(SoundEvents.FISHING_BOBBER_THROW, 1.4F, 0.5F);
+                if (beat == 0) sound(HeroSounds.TIDE_HOOK.get(), 1.2F, 1.0F);
                 else yank(level);
             }
             case WAVE -> {
@@ -242,24 +248,21 @@ final class TideBrain {
             return to.horizontalDistance() - half < SWEEP_RADIUS && to.x * way.x + to.z * way.z > -0.3D * to.horizontalDistance() - half;
         }, this.hero.anchorDamage(), 0.22D, here);
         level.broadcastEntityEvent(this.hero, TideAnchorEntity.EVENT_SWEEP);
-        sound(SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 0.6F);
-        sound(SoundEvents.PLAYER_SPLASH, 0.8F, 0.8F);
+        sound(HeroSounds.TIDE_SWEEP.get(), 1.0F, 1.0F);
     }
 
     private void slam(ServerLevel level, double ahead, double radius, double damage, double push, byte event) {
         Vec3 middle = this.hero.position().add(TideLeap.ahead(this.hero.yBodyRot).scale(ahead));
         strikeWhere(level, middle, radius + 1.0D, (at, half) -> at.subtract(middle).horizontalDistance() - half < radius, damage, push, this.hero.position());
         level.broadcastEntityEvent(this.hero, event);
-        sound(SoundEvents.ANVIL_LAND, 0.35F, 0.6F);
-        sound(SoundEvents.GENERIC_EXPLODE, 0.45F, 1.4F);
-        sound(SoundEvents.PLAYER_SPLASH_HIGH_SPEED, 0.9F, 0.9F);
+        sound(HeroSounds.TIDE_SLAM.get(), 1.2F, 1.0F);
     }
 
     // ── 솟는 촉수 ──
 
     private void stomp(ServerLevel level) {
         level.broadcastEntityEvent(this.hero, TideAnchorEntity.EVENT_THUMP);
-        sound(SoundEvents.ANVIL_LAND, 0.3F, 0.5F);
+        sound(HeroSounds.TIDE_STOMP.get(), 1.0F, 1.0F);
         List<LivingEntity> near = foes(level, this.hero.position(), 9.0D);
         near.sort((a, b) -> Double.compare(a.distanceToSqr(this.hero), b.distanceToSqr(this.hero)));
         if (near.isEmpty() && this.prey != null) near.add(this.prey);
@@ -270,7 +273,7 @@ final class TideBrain {
     void drain(ServerLevel level, int count) {
         this.hero.heal((float) (this.hero.getMaxHealth() * TideConfig.CALL_HEAL.get() * count));
         level.broadcastEntityEvent(this.hero, TideAnchorEntity.EVENT_HEAL);
-        sound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.2F, 0.9F);
+        sound(HeroSounds.TIDE_HEAL.get(), 1.1F, 1.0F);
     }
 
     // ── 덮치는 닻 ──
@@ -335,8 +338,7 @@ final class TideBrain {
         TideLeap.put(tag, "", this.soul);
         tag.putInt("n", this.soulLeft);
         this.hero.showSoul(tag);
-        sound(SoundEvents.FISHING_BOBBER_RETRIEVE, 1.4F, 0.6F);
-        sound(SoundEvents.SOUL_ESCAPE, 2.0F, 0.9F);
+        sound(HeroSounds.TIDE_SOUL.get(), 1.5F, 1.0F);
     }
 
     private void tickSoul() {
@@ -373,9 +375,7 @@ final class TideBrain {
             double k = Math.max(0.0D, foe.distanceTo(this.hero) - 1.2D) / Math.max(1.0D, reach - 0.9D);
             this.caught.add(new Caught(foe, 1 + (int) Math.round(21.0D * (1.0D - Math.pow(1.0D - Math.min(1.0D, k), 0.625D)))));
         }
-        sound(SoundEvents.GENERIC_EXPLODE, 1.0F, 0.7F);
-        sound(SoundEvents.PLAYER_SPLASH_HIGH_SPEED, 2.0F, 0.5F);
-        sound(SoundEvents.TRIDENT_RIPTIDE_3, 0.9F, 0.6F);
+        sound(HeroSounds.TIDE_WAVE.get(), 2.2F, 1.0F);
     }
 
     private void tickWave(ServerLevel level) {

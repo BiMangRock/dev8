@@ -1,11 +1,11 @@
 package changmin.changmin_villager_turret.rock;
 
+import changmin.changmin_villager_turret.api.HeroSounds;
 import changmin.changmin_villager_turret.combat.Foes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
@@ -68,7 +68,7 @@ public class RockStoneEntity extends RockProp {
             this.target.setDeltaMovement(speed);
             if (size() > 1.3F && this.hero != null && !Foes.isBoss(this.target) && this.target.isAlive()) Foes.fling(this.target, this.hero.position(), 0.42D, 0.2D);
         }
-        sound(SoundEvents.STONE_BREAK, 1.0F, 1.5F - size() * 0.4F);
+        sound(HeroSounds.ROCK_HIT.get(), 1.0F, 1.3F - size() * 0.3F);
         end();
     }
 

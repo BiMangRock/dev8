@@ -1,5 +1,7 @@
 package changmin.changmin_villager_turret.feature.hero.healer_hero;
 
+import changmin.changmin_villager_turret.api.Shouter;
+import changmin.changmin_villager_turret.api.UnitVoice;
 import changmin.changmin_villager_turret.api.ModSounds;
 import net.minecraft.sounds.SoundEvent;
 import changmin.changmin_villager_turret.feature.turret.common.TurretTradeUtil;
@@ -209,6 +211,7 @@ public class HealerHeroEntity extends PathfinderMob implements IAlly, MountedHer
     }
 
     private void triggerUltimateStorm() {
+        this.shouter.cry();
         this.animator.playIfFree(this.mount.isMounted() ? RIDE_ATTACK : ATTACK);
         int count = 10 + (this.getHeroLevel() / 5) * 5;
 
@@ -260,6 +263,7 @@ public class HealerHeroEntity extends PathfinderMob implements IAlly, MountedHer
     public void beginAttack(LivingEntity target) {
         this.aim = target;
         beginAction(this.mount.isMounted() ? RIDE_ATTACK : ATTACK);
+        this.shouter.shout();
     }
 
     /** 토템을 놓기 시작합니다. */
@@ -477,6 +481,10 @@ public class HealerHeroEntity extends PathfinderMob implements IAlly, MountedHer
     }
 
     // ── 목소리 ──
-    @Override protected SoundEvent getHurtSound(DamageSource source) { return ModSounds.HERO_HEALER_HURT.get(); }
-    @Override protected SoundEvent getDeathSound() { return ModSounds.HERO_COMMON_DEATH.get(); }
+    private final Shouter shouter = new Shouter(this, UnitVoice.HEALER);
+
+    @Override public int getAmbientSoundInterval() { return UnitVoice.HERO_IDLE_TICKS; }
+    @Override protected SoundEvent getAmbientSound() { return UnitVoice.HEALER.idle(); }
+    @Override protected SoundEvent getHurtSound(DamageSource source) { return UnitVoice.HEALER.hurt(); }
+    @Override protected SoundEvent getDeathSound() { return UnitVoice.HEALER.death(); }
 }

@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.rock;
 
+import changmin.changmin_villager_turret.api.HeroSounds;
 import changmin.changmin_villager_turret.combat.Foes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -39,7 +40,7 @@ public class RockBoulderEntity extends RockProp {
     static void lift(RockKidEntity hero, Vec3 at, float yaw) {
         RockBoulderEntity boulder = new RockBoulderEntity(RockEntities.BOULDER.get(), hero.level);
         boulder.place(hero, at, yaw, hero.boulderDamage());
-        boulder.sound(SoundEvents.BASALT_BREAK, 1.6F, 0.5F);
+        boulder.sound(HeroSounds.ROCK_BOULDER.get(), 1.4F, 1.0F);
     }
 
     @Override
@@ -53,8 +54,7 @@ public class RockBoulderEntity extends RockProp {
             return;
         }
         if (age() == PUNCH_TICK) {
-            sound(SoundEvents.GENERIC_EXPLODE, 0.7F, 1.5F);
-            sound(SoundEvents.ANVIL_LAND, 0.5F, 0.6F);
+            sound(HeroSounds.ROCK_PUNCH.get(), 1.3F, 1.0F);
         }
         double reach = RockConfig.BOULDER_REACH.get(), step = SPEED * (1.0D - 0.35D * this.gone / reach);
         Vec3 next = this.position().add(ahead().scale(step)), ground = Foes.ground(level, next.add(0.0D, 0.6D, 0.0D), this);
@@ -69,7 +69,7 @@ public class RockBoulderEntity extends RockProp {
         for (LivingEntity foe : Foes.around(level, this.position(), TOUCH, 2.4D, true)) {
             if (!this.touched.add(foe)) continue;
             strike(foe, this.damage);
-            sound(SoundEvents.ZOMBIE_ATTACK_IRON_DOOR, 0.5F, 0.8F);
+            sound(HeroSounds.ROCK_HIT.get(), 1.0F, 0.8F);
             if (Foes.isBoss(foe)) {
                 crumble();
                 return;
@@ -84,8 +84,7 @@ public class RockBoulderEntity extends RockProp {
     }
 
     private void crumble() {
-        sound(SoundEvents.STONE_BREAK, 1.8F, 0.5F);
-        sound(SoundEvents.BASALT_BREAK, 1.5F, 0.6F);
+        sound(HeroSounds.ROCK_CRUMBLE.get(), 1.6F, 1.0F);
         end();
     }
 

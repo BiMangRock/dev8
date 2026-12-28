@@ -196,7 +196,7 @@ public final class ModSounds {
 
     private ModSounds() {}
 
-    private static RegistryObject<SoundEvent> sound(String name) {
+    static RegistryObject<SoundEvent> sound(String name) {
         return SOUNDS.register(name, () -> new SoundEvent(new ResourceLocation(changmin_villager_turret.MODID, name)));
     }
 }

@@ -1,6 +1,8 @@
 package changmin.changmin_villager_turret.screens;
 
+import changmin.changmin_villager_turret.api.HeroSounds;
 import changmin.changmin_villager_turret.api.ModSounds;
+import changmin.changmin_villager_turret.api.UnitVoice;
 import changmin.changmin_villager_turret.changmin_villager_turret;
 import changmin.changmin_villager_turret.screens.flag.AttackMarkEntity;
 import changmin.changmin_villager_turret.screens.flag.CommandFlagEntity;
@@ -64,6 +66,8 @@ public final class ScreensModule {
         ITEMS.register(modBus);
         ENTITY_TYPES.register(modBus);
         MENUS.register(modBus);
+        HeroSounds.init();
+        UnitVoice.init();
         ModSounds.SOUNDS.register(modBus);
         registerConfig(ScreensConfig.SPEC);
         DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ModLoadingContext.get().registerConfig(

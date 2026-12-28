@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.queen;
 
+import changmin.changmin_villager_turret.api.HeroSounds;
 import changmin.changmin_villager_turret.combat.Foes;
 import changmin.changmin_villager_turret.combat.carry.CarryMode;
 import changmin.changmin_villager_turret.feature.animation.UnitAction;
@@ -105,6 +106,11 @@ final class QueenBrain {
         this.move = move;
         this.action = this.queen.action(move);
         this.queen.getAnimator().begin(this.action, 1.0D);
+        switch (move) {
+            case VAULT, AWAKEN -> this.queen.cry();
+            case COLLECT, HURT, DEATH -> {}
+            default -> this.queen.shout();
+        }
         this.moveTicks = (int) Math.round(this.action.seconds() * 20.0D) + 3;
     }
 
@@ -126,19 +132,18 @@ final class QueenBrain {
                 this.queen.setTier(this.queen.tier() + 1);
                 this.queen.flecks(50, 0.7D);
                 this.queen.heal(this.queen.getMaxHealth() * 0.15F);
-                this.queen.playSound(SoundEvents.ARMOR_EQUIP_GOLD, 1.4F, 0.8F);
-                this.queen.playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.6F, 0.8F + this.queen.tier() * 0.15F);
+                this.queen.playSound(HeroSounds.QUEEN_RISE.get(), 1.5F, 0.9F + this.queen.tier() * 0.06F);
             }
             case TWIRL -> {
                 this.queen.announceTwirl();
-                this.queen.playSound(SoundEvents.CHAIN_PLACE, 1.2F, 1.6F);
+                this.queen.playSound(HeroSounds.QUEEN_TWIRL.get(), 1.2F, 1.0F);
                 double damage = this.queen.tossDamage() * 1.5D;
                 for (LivingEntity foe : foes(level, this.queen.position().add(0.0D, -4.0D, 0.0D), 3.6D, 9.0D)) Foes.hurt(foe, this.queen, this.queen, damage);
             }
             case AWAKEN -> {
                 this.queen.setAwake(true);
                 this.queen.flecks(70, 0.9D);
-                this.queen.playSound(SoundEvents.TOTEM_USE, 0.7F, 1.3F);
+                this.queen.playSound(HeroSounds.QUEEN_AWAKEN.get(), 1.8F, 1.0F);
             }
             default -> {}
         }
@@ -175,7 +180,7 @@ final class QueenBrain {
         if (this.vaultIn <= 0 && this.queen.tier() >= 2 && worthVault(near)) {
             begin(QueenMove.VAULT);
             this.vaultIn = QueenConfig.VAULT_COOLDOWN.get() * 20;
-            this.queen.playSound(SoundEvents.CHAIN_PLACE, 1.4F, 0.6F);
+            this.queen.playSound(HeroSounds.QUEEN_VAULT_CALL.get(), 1.4F, 1.0F);
             return;
         }
         if (this.bribeIn <= 0 && near.size() >= 2 && bribed(level) < QueenConfig.BRIBE_LIMIT.get()) {
@@ -218,8 +223,7 @@ final class QueenBrain {
         for (int i = 0; i < count; i++) {
             level.addFreshEntity(QueenShotEntity.coin(this.queen, hand(), prey.get(i % prey.size()), tier == 3 && i % 2 == 1, (i - (count - 1) / 2.0D) * 0.35D, i * 2));
         }
-        this.queen.playSound(SoundEvents.ARMOR_EQUIP_GOLD, 1.0F, 1.5F);
-        this.queen.playSound(SoundEvents.CHAIN_PLACE, 0.8F, 1.9F);
+        this.queen.playSound(HeroSounds.QUEEN_TOSS.get(), 1.0F, 1.0F);
     }
 
     /** 부채를 든 손 언저리 */
@@ -234,7 +238,7 @@ final class QueenBrain {
     private void sendPurse(ServerLevel level) {
         if (this.bribing == null || !BribedEntity.canBribe(this.bribing)) return;
         level.addFreshEntity(QueenShotEntity.purse(this.queen, hand(), this.bribing));
-        this.queen.playSound(SoundEvents.CHAIN_FALL, 1.2F, 1.3F);
+        this.queen.playSound(HeroSounds.QUEEN_BRIBE.get(), 1.2F, 1.0F);
         this.bribing = null;
     }
 
@@ -340,7 +344,7 @@ final class QueenBrain {
             if (gift.getItem().isEmpty()) gift.discard();
             else gift.setItem(gift.getItem().copy());
         }
-        this.queen.playSound(SoundEvents.CHAIN_STEP, 1.0F, 1.7F);
+        this.queen.playSound(HeroSounds.QUEEN_COLLECT.get(), 1.0F, 1.0F);
     }
 
     /** 걸어가서 주울 만한 가장 가까운 금 */

@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.prism;
 
+import changmin.changmin_villager_turret.api.HeroSounds;
 import changmin.changmin_villager_turret.combat.Foes;
 import changmin.changmin_villager_turret.combat.carry.CarryMode;
 import net.minecraft.core.particles.ParticleTypes;
@@ -129,6 +130,11 @@ final class PrismBrain {
         this.move = move;
         this.moveTick = 0;
         this.hero.getAnimator().play(move.action);
+        switch (move) {
+            case CAGE, CLONE, GAZE -> this.hero.cry();
+            case BURST, HURT, DEATH -> {}
+            default -> this.hero.shout();
+        }
     }
 
     private void act() {
@@ -222,7 +228,7 @@ final class PrismBrain {
         if (this.prismsIn <= 0 && this.prismsLeft <= 0 && turretLevel >= PrismConfig.PRISMS_LEVEL.get() && foes(level, target.position(), 7.0D).size() >= 2) {
             this.prismsIn = (PrismConfig.PRISMS_COOLDOWN.get() + PrismConfig.PRISMS_SECONDS.get()) * 20;
             start(level, PrismMove.CAST, PrismSpell.Kind.PRISMS, target.position(), placePrisms(level, target));
-            sound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.4F, 1.6F);
+            sound(HeroSounds.PRISM_PRISMS.get(), 1.3F, 1.0F);
             return true;
         }
         return false;
@@ -248,7 +254,7 @@ final class PrismBrain {
                 bends.forEach((foe, from) -> points.add(reach(level, this.prisms.get(from), chest(foe).subtract(this.prisms.get(from)), this.prisms.get(from).distanceTo(chest(foe)) + 1.4D)));
                 this.spell = this.spell.release(points, bends.values().stream().mapToInt(Integer::intValue).toArray(), bends.keySet());
                 bends.keySet().forEach(foe -> strike(foe, this.hero.beamDamage() * PrismConfig.BEND_SHARE.get(), 0.15D, this.hero.position()));
-                sound(SoundEvents.GLASS_PLACE, 1.0F, 1.7F);
+                sound(HeroSounds.PRISM_BEND.get(), 1.0F, 1.0F);
             } else {
                 Vec3 way = target == null ? this.hero.getForward() : chest(target).subtract(eye());
                 Vec3 end = reach(level, eye(), way, this.hero.range() + 4.0D);
@@ -256,8 +262,7 @@ final class PrismBrain {
             }
             this.hero.showSpell(this.spell);
             this.hero.setLights(Math.min(ALL_LIGHTS, this.hero.lights() + 1));
-            sound(SoundEvents.BEACON_POWER_SELECT, 0.7F, 1.9F);
-            sound(SoundEvents.TRIDENT_RETURN, 1.0F, 1.6F);
+            sound(HeroSounds.PRISM_BEAM.get(), 1.1F, 1.0F);
         }
         if (at(PrismSpell.BEAM_FIRE + 0.25D) && this.spell.via().length == 0) pierce(level, this.spell.points().get(0), 0.5D);
         return at(PrismSpell.BEAM_END);
@@ -316,9 +321,7 @@ final class PrismBrain {
             this.spell = this.spell.release(ends, new int[0], hit);
             this.hero.showSpell(this.spell);
             this.hero.setLights(0);
-            sound(SoundEvents.TRIDENT_THUNDER, 0.4F, 1.9F);
-            sound(SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, 1.0F, 1.5F);
-            sound(SoundEvents.BEACON_POWER_SELECT, 1.0F, 1.6F);
+            sound(HeroSounds.PRISM_RAYS.get(), 1.5F, 1.0F);
         }
         return at(PrismSpell.RAYS_END);
     }
@@ -364,8 +367,7 @@ final class PrismBrain {
         List<Vec3> ends = Arrays.stream(angles).mapToObj(a -> reach(level, hold, frame.way(new Vec3(Math.sin(a), -0.05D, -Math.cos(a))), PrismSpell.FAN_LENGTH / 16.0D)).toList();
         this.spell = this.spell.release(ends, new int[0], hit);
         this.hero.showSpell(this.spell);
-        sound(SoundEvents.BEACON_POWER_SELECT, 1.0F, 1.8F);
-        sound(SoundEvents.GLASS_BREAK, 0.7F, 1.8F);
+        sound(HeroSounds.PRISM_SPLIT.get(), 1.3F, 1.0F);
         return false;
     }
 
@@ -436,7 +438,7 @@ final class PrismBrain {
         this.prisms = List.of();
         this.prismsLeft = 0;
         this.hero.showPrisms(new CompoundTag());
-        sound(SoundEvents.GLASS_BREAK, 0.6F, 1.7F);
+        sound(HeroSounds.PRISM_FADE.get(), 0.9F, 1.0F);
     }
 
     // ── 눈부신 섬광 ──
@@ -449,8 +451,7 @@ final class PrismBrain {
             if (Foes.isBoss(foe)) slow(foe, ticks(this.hero.dazeSeconds()), 1);
             else mark(foe).daze = ticks(this.hero.dazeSeconds());
         }
-        sound(SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, 1.6F, 1.3F);
-        sound(SoundEvents.AMETHYST_BLOCK_CHIME, 2.0F, 0.9F);
+        sound(HeroSounds.PRISM_FLASH.get(), 1.7F, 1.0F);
         return true;
     }
 
@@ -466,8 +467,7 @@ final class PrismBrain {
         if (way.horizontalDistance() < least) middle = here.add(flat(way).scale(least)).add(0.0D, way.y, 0.0D);
         PrismMove move = kind == PrismSpell.Kind.CAGE ? PrismMove.CAGE : kind == PrismSpell.Kind.CLONE ? PrismMove.CLONE : PrismMove.GAZE;
         start(level, move, kind, Foes.ground(level, middle.add(0.0D, 0.5D, 0.0D), this.hero), List.of());
-        sound(SoundEvents.BEACON_ACTIVATE, 1.4F, 1.4F);
-        sound(SoundEvents.AMETHYST_BLOCK_CHIME, 2.0F, 0.6F);
+        sound(HeroSounds.PRISM_CALL.get(), 1.5F, 1.0F);
     }
 
     /** 유리 감옥에 가두고, 튕길 때마다 빨라지는 빛으로 때린 뒤 통째로 깨뜨립니다. */
@@ -477,7 +477,7 @@ final class PrismBrain {
         if (this.spellTick >= PrismMove.tick(0.5D) && this.spellTick <= PrismMove.tick(PrismSpell.CAGE_SHUT)) {
             for (LivingEntity foe : foes(level, middle, CAGE_PULL)) if (!this.caged.contains(foe)) this.caged.add(foe);
         }
-        if (at(PrismSpell.CAGE_SHUT)) sound(SoundEvents.ANVIL_LAND, 0.5F, 1.7F);
+        if (at(PrismSpell.CAGE_SHUT)) sound(HeroSounds.PRISM_CAGE.get(), 1.6F, 1.0F);
         this.caged.removeIf(foe -> !foe.isAlive());
         for (LivingEntity foe : this.caged) confine(foe, middle, CAGE_ROOM);
 
@@ -486,9 +486,7 @@ final class PrismBrain {
         if (at(PrismSpell.CAGE_HUSH)) sound(SoundEvents.BEACON_DEACTIVATE, 1.4F, 1.9F);
         if (!at(PrismSpell.CAGE_BREAK)) return false;
         for (LivingEntity foe : foes(level, middle, CAGE_PULL)) strike(foe, PrismConfig.CAGE_BREAK_DAMAGE.get() * this.hero.ultimatePower(), 1.0D, middle);
-        soundAt(level, middle, SoundEvents.GLASS_BREAK, 3.0F, 0.6F);
-        soundAt(level, middle, SoundEvents.GLASS_BREAK, 3.0F, 1.0F);
-        soundAt(level, middle, SoundEvents.GENERIC_EXPLODE, 1.6F, 1.4F);
+        soundAt(level, middle, HeroSounds.PRISM_CAGE_BREAK.get(), 2.6F, 1.0F);
         return true;
     }
 
@@ -508,8 +506,7 @@ final class PrismBrain {
         Vec3 middle = this.spell.to();
         double power = this.hero.ultimatePower();
         if (at(PrismSpell.CLONE_LEAVE)) {
-            sound(SoundEvents.ILLUSIONER_MIRROR_MOVE, 1.4F, 1.4F);
-            sound(SoundEvents.FIREWORK_ROCKET_BLAST, 1.2F, 1.4F);
+            sound(HeroSounds.PRISM_CLONE.get(), 1.5F, 1.0F);
         }
         // 몸이 보이지 않는 동안 적의 한가운데로 옮겨 둡니다. 설 수 없는 자리면 제자리에서 다시 나타납니다
         if (at(1.0D) && level.noCollision(this.hero, this.hero.getType().getDimensions().makeBoundingBox(middle.x, middle.y + 0.01D, middle.z))) {
@@ -528,7 +525,7 @@ final class PrismBrain {
             Set<LivingEntity> hit = new HashSet<>(inLine(level, from, far, 0.7D));
             if (hit.isEmpty()) near.stream().min(Comparator.comparingDouble(foe -> distance(chest(foe), from, far))).ifPresent(hit::add);
             for (LivingEntity foe : hit) strike(foe, PrismConfig.CLONE_BEAM_DAMAGE.get() * power, 0.0D, from);
-            soundAt(level, from, SoundEvents.BEACON_POWER_SELECT, 1.2F, 1.4F + i * 0.1F);
+            soundAt(level, from, HeroSounds.PRISM_BEAM.get(), 1.2F, 1.0F + i * 0.05F);
         }
         if (between(PrismSpell.CLONE_GATHER, PrismSpell.CLONE_END) && this.spellTick % 5 == 0) {
             for (LivingEntity foe : near) strike(foe, PrismConfig.CLONE_BEAM_DAMAGE.get() * 0.4D * power, 0.0D, middle);
@@ -536,8 +533,7 @@ final class PrismBrain {
         }
         if (!at(PrismSpell.CLONE_JOIN)) return false;
         for (LivingEntity foe : foes(level, middle, CLONE_REACH + 0.6D)) strike(foe, PrismConfig.CLONE_BURST_DAMAGE.get() * power, 1.0D, middle);
-        soundAt(level, middle, SoundEvents.GENERIC_EXPLODE, 1.6F, 1.5F);
-        soundAt(level, middle, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, 2.4F, 1.0F);
+        soundAt(level, middle, HeroSounds.PRISM_JOIN.get(), 2.2F, 1.0F);
         return true;
     }
 
@@ -545,8 +541,7 @@ final class PrismBrain {
     private boolean gaze(ServerLevel level) {
         double power = this.hero.ultimatePower(), sweep = PrismSpell.GAZE_END - PrismSpell.GAZE_FIRE;
         if (at(1.36D)) {
-            sound(SoundEvents.CONDUIT_ACTIVATE, 2.0F, 1.3F);
-            sound(SoundEvents.EVOKER_PREPARE_ATTACK, 1.0F, 1.6F);
+            sound(HeroSounds.PRISM_EYE.get(), 1.8F, 1.0F);
         }
         if (between(PrismSpell.GAZE_FIRE + 0.05D, PrismSpell.GAZE_END + 0.1D)) {
             double u = ((this.spellTick - PrismMove.tick(0.0D)) / 20.0D - PrismSpell.GAZE_FIRE) / sweep;
@@ -556,13 +551,12 @@ final class PrismBrain {
                 if (this.struck.add(foe)) strike(foe, PrismConfig.GAZE_BEAM_DAMAGE.get() * power, 0.0D, at);
             }
             if (this.spellTick % 3 == 0) soundAt(level, at, SoundEvents.AMETHYST_CLUSTER_PLACE, 1.6F, 0.9F + (float) u * 0.5F);
-            if (at(PrismSpell.GAZE_FIRE + 0.05D)) sound(SoundEvents.BEACON_POWER_SELECT, 2.0F, 0.7F);
+            if (at(PrismSpell.GAZE_FIRE + 0.05D)) sound(HeroSounds.PRISM_GAZE.get(), 2.0F, 1.0F);
         }
         for (int i = 0; i <= 8; i++) if (at(PrismSpell.GAZE_BOOM + 0.55D * i / 8.0D)) {
             Vec3 at = this.spell.frame().world(PrismSpell.sweep(i / 8.0D));
             for (LivingEntity foe : foes(level, at, 1.9D)) if (this.burst.add(foe)) strike(foe, PrismConfig.GAZE_CRYSTAL_DAMAGE.get() * power, 0.8D, at);
-            soundAt(level, at, SoundEvents.AMETHYST_CLUSTER_BREAK, 2.0F, 0.8F + i * 0.06F);
-            soundAt(level, at, SoundEvents.FIREWORK_ROCKET_BLAST, 1.4F, 0.9F + i * 0.05F);
+            soundAt(level, at, HeroSounds.PRISM_CRYSTAL.get(), 1.7F, 0.9F + i * 0.03F);
         }
         return at(PrismSpell.GAZE_BOOM + 0.6D);
     }

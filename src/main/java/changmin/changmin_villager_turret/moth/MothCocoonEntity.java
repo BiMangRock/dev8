@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.moth;
 
+import changmin.changmin_villager_turret.api.HeroSounds;
 import changmin.changmin_villager_turret.changmin_villager_turret;
 import changmin.changmin_villager_turret.combat.Foes;
 import net.minecraft.nbt.CompoundTag;
@@ -62,8 +63,7 @@ public class MothCocoonEntity extends Entity {
         cocoon.moveTo(ally.getX(), ally.getY(), ally.getZ(), ally.getYRot(), 0.0F);
         witch.level.addFreshEntity(cocoon);
         WRAPPED.put(ally, cocoon);
-        cocoon.playSound(SoundEvents.WOOL_PLACE, 1.4F, 0.8F);
-        cocoon.playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.4F, 1.4F);
+        cocoon.playSound(HeroSounds.MOTH_COCOON.get(), 1.3F, 1.0F);
     }
 
     static boolean isWrapped(LivingEntity ally) {

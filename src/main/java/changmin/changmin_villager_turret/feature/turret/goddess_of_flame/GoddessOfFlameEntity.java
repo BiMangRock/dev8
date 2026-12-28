@@ -1,6 +1,7 @@
 package changmin.changmin_villager_turret.feature.turret.goddess_of_flame;
 
-import changmin.changmin_villager_turret.api.ModSounds;
+import changmin.changmin_villager_turret.api.Shouter;
+import changmin.changmin_villager_turret.api.UnitVoice;
 import net.minecraft.sounds.SoundEvent;
 import changmin.changmin_villager_turret.ally.IAlly;
 import changmin.changmin_villager_turret.feature.animation.UnitAction;
@@ -128,6 +129,7 @@ public class GoddessOfFlameEntity extends Monster implements MountedHero, IAlly,
             this.attackAge = 0;
             this.shotsFired = 0;
             this.aim = target;
+            this.shouter.shout();
         }
     }
 
@@ -199,6 +201,7 @@ public class GoddessOfFlameEntity extends Monster implements MountedHero, IAlly,
     }
 
     private void onLevelUp() {
+        this.shouter.cry();
         applyGrowth();
         this.heal((float) MountsConfig.GODDESS_HEALTH.get().doubleValue());
         this.playSound(SoundEvents.PLAYER_LEVELUP, 1.0F, 0.8F);
@@ -331,6 +334,10 @@ public class GoddessOfFlameEntity extends Monster implements MountedHero, IAlly,
     }
 
     // ── 목소리 ──
-    @Override protected SoundEvent getHurtSound(DamageSource source) { return ModSounds.HERO_GODDESS_HURT.get(); }
-    @Override protected SoundEvent getDeathSound() { return ModSounds.HERO_COMMON_DEATH.get(); }
+    private final Shouter shouter = new Shouter(this, UnitVoice.GODDESS);
+
+    @Override public int getAmbientSoundInterval() { return UnitVoice.HERO_IDLE_TICKS; }
+    @Override protected SoundEvent getAmbientSound() { return UnitVoice.GODDESS.idle(); }
+    @Override protected SoundEvent getHurtSound(DamageSource source) { return UnitVoice.GODDESS.hurt(); }
+    @Override protected SoundEvent getDeathSound() { return UnitVoice.GODDESS.death(); }
 }

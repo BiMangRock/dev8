@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.crane;
 
+import changmin.changmin_villager_turret.api.HeroSounds;
 import changmin.changmin_villager_turret.combat.Foes;
 import changmin.changmin_villager_turret.combat.carry.CarryMode;
 import net.minecraft.core.particles.ParticleTypes;
@@ -132,6 +133,11 @@ final class CraneBrain {
         this.move = move;
         this.moveTick = 0;
         this.hero.getAnimator().play(move.action);
+        switch (move) {
+            case FALL, MARK -> this.hero.cry();
+            case EVADE, PIERCE1, PIERCE2, HURT, DEATH -> {}
+            default -> this.hero.shout();
+        }
     }
 
     private void act(ServerLevel level, @Nullable LivingEntity target) {
@@ -171,8 +177,7 @@ final class CraneBrain {
         switch (this.move) {
             case THRUST1, THRUST2, THRUST3 -> stab(level, this.hero.thrustDamage() * (this.move == CraneMove.THRUST3 ? 1.5D : 1.0D), this.move == CraneMove.THRUST3 ? 0.35D : 0.1D);
             case DASH -> {
-                sound(SoundEvents.PHANTOM_FLAP, 1.0F, 1.6F);
-                sound(SoundEvents.TRIDENT_RIPTIDE_1, 0.5F, 1.9F);
+                sound(HeroSounds.CRANE_DASH.get(), 1.0F, 1.0F);
             }
             case RIPOSTE -> {
                 if (beat == 1) riposte(level);
@@ -256,8 +261,7 @@ final class CraneBrain {
             strike(foe, damage, push);
             addFeathers(foe, 1);
         }
-        sound(SoundEvents.PLAYER_ATTACK_SWEEP, 0.7F, 1.6F);
-        sound(SoundEvents.PLAYER_ATTACK_CRIT, 0.6F, 1.4F);
+        sound(HeroSounds.CRANE_THRUST.get(), 0.9F, 1.0F);
     }
 
     private List<LivingEntity> inLine(ServerLevel level) {
@@ -318,7 +322,7 @@ final class CraneBrain {
         CraneFeather.burst(level, at, 16, 0.3D);
         level.sendParticles(ParticleTypes.END_ROD, at.x, at.y, at.z, 6, 0.1D, 0.1D, 0.1D, 0.12D);
         Foes.hurt(foe, this.hero, this.hero, this.hero.featherDamage() * share);
-        foe.playSound(SoundEvents.FIREWORK_ROCKET_BLAST, 0.9F, 1.5F);
+        foe.playSound(HeroSounds.CRANE_FEATHER.get(), 0.9F, 1.0F);
     }
 
     private static void stun(LivingEntity foe) {
@@ -375,7 +379,7 @@ final class CraneBrain {
             addFeathers(foe, 1);
             Vec3 at = chest(foe);
             level.sendParticles(ParticleTypes.CRIT, at.x, at.y, at.z, 8, 0.2D, 0.3D, 0.2D, 0.4D);
-            sound(SoundEvents.PLAYER_ATTACK_CRIT, 0.8F, 1.5F);
+            sound(HeroSounds.CRANE_THRUST.get(), 0.7F, 1.15F);
         }
     }
 
@@ -413,7 +417,7 @@ final class CraneBrain {
         Vec3 here = this.hero.position(), at = here.add(flat(foe.position().subtract(here)).scale(0.9D)).add(0.0D, 1.5D, 0.0D);
         level.sendParticles(ParticleTypes.CRIT, at.x, at.y, at.z, 14, 0.1D, 0.2D, 0.1D, 0.5D);
         level.broadcastEntityEvent(this.hero, CloudCraneEntity.EVENT_CLASH);
-        sound(SoundEvents.SHIELD_BLOCK, 0.9F, 1.5F);
+        sound(HeroSounds.CRANE_GUARD.get(), 1.0F, 1.0F);
     }
 
     /** 되찌릅니다. 공격했던 적은 기절하고 깃털 셋이 한꺼번에 꽂힙니다. */
@@ -424,8 +428,7 @@ final class CraneBrain {
             addFeathers(foe, foe == this.prey ? FEATHERS : 1);
             if (foe == this.prey && foe.isAlive()) this.marks.computeIfAbsent(foe, key -> new Mark()).stunned = (int) Math.round(CraneConfig.RIPOSTE_STUN.get() * 20.0D);
         }
-        sound(SoundEvents.TRIDENT_HIT, 1.0F, 1.4F);
-        sound(SoundEvents.PLAYER_ATTACK_STRONG, 1.0F, 1.3F);
+        sound(HeroSounds.CRANE_RIPOSTE.get(), 1.2F, 1.0F);
     }
 
     /** 곧 몸에 닿을 적의 화살이나 구슬 */
@@ -447,7 +450,7 @@ final class CraneBrain {
         halt();
         begin(CraneMove.EVADE);
         this.hero.leap(new CraneLeap(CraneLeap.Kind.EVADE, here, here, from, 1.0F, CraneMove.tick(1.62D), CraneLeap.yaw(from.subtract(here)), level.getGameTime()));
-        sound(SoundEvents.PHANTOM_FLAP, 0.9F, 1.5F);
+        sound(HeroSounds.CRANE_EVADE.get(), 1.0F, 1.0F);
         return true;
     }
 
@@ -485,9 +488,7 @@ final class CraneBrain {
             if (mark != null) pluck(level, foe, mark.feathers * 0.5D);
             strike(foe, this.hero.fallDamage(), 0.6D);
         }
-        sound(SoundEvents.TRIDENT_THUNDER, 0.5F, 1.8F);
-        sound(SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, 1.3F, 0.9F);
-        sound(SoundEvents.PHANTOM_FLAP, 1.8F, 0.8F);
+        sound(HeroSounds.CRANE_FALL.get(), 1.8F, 1.0F);
     }
 
     // ── 네 방향 약점 ──
@@ -501,7 +502,7 @@ final class CraneBrain {
         this.vitalYaw = out.horizontalDistance() < 0.1D ? 0.0F : (float) Math.atan2(out.z, out.x);
         begin(CraneMove.MARK);
         this.hero.leap(new CraneLeap(CraneLeap.Kind.STEP, here, here, boss.position(), 1.0F, 8.0F, CraneLeap.yaw(out.scale(-1.0D)), level.getGameTime()));
-        sound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.6F, 0.7F);
+        sound(HeroSounds.CRANE_VITAL.get(), 1.5F, 1.0F);
     }
 
     private void reveal(ServerLevel level) {
@@ -512,7 +513,6 @@ final class CraneBrain {
         tag.putInt("done", 4 - this.vitalsLeft);
         tag.putLong("t", level.getGameTime());
         this.hero.showVitals(tag);
-        sound(SoundEvents.BEACON_ACTIVATE, 1.0F, 1.7F);
     }
 
     /** 다음 약점의 자리로 돌아 들어갑니다. 넷을 다 찔렀거나 보스가 쓰러졌으면 등을 돌리고 멈춥니다. */
@@ -531,7 +531,7 @@ final class CraneBrain {
         Vec3 here = this.hero.position(), middle = this.boss.position(), to = beside(level, index);
         begin(index % 2 == 0 ? CraneMove.PIERCE1 : CraneMove.PIERCE2);
         this.hero.leap(new CraneLeap(CraneLeap.Kind.ORBIT, here, to == null ? here : to, middle, 0.0F, this.move.firstBeat(), CraneLeap.yaw(middle.subtract(here)), level.getGameTime()));
-        sound(SoundEvents.PHANTOM_FLAP, 0.8F, 1.5F + index * 0.1F);
+        sound(HeroSounds.CRANE_DASH.get(), 0.6F, 1.05F + index * 0.05F);
     }
 
     /** index번째 약점 앞의 설 자리. 땅이 없으면 보스의 발 높이에서 구름을 밟고 섭니다. */
@@ -555,8 +555,7 @@ final class CraneBrain {
         CraneFeather.burst(level, at, 10, 0.3D);
         strike(this.boss, this.hero.vitalDamage(), 0.0D);
         reveal(level);
-        sound(SoundEvents.PLAYER_ATTACK_CRIT, 1.2F, 1.0F + (4 - this.vitalsLeft) * 0.12F);
-        sound(SoundEvents.GLASS_BREAK, 0.8F, 1.4F + (4 - this.vitalsLeft) * 0.1F);
+        sound(HeroSounds.CRANE_PIERCE.get(), 1.2F, 1.0F + (4 - this.vitalsLeft) * 0.06F);
     }
 
     // ── 회복하는 꽃 ──
@@ -571,8 +570,7 @@ final class CraneBrain {
         tag.putLong("t", level.getGameTime());
         this.hero.showBloom(tag);
         CraneFeather.burst(level, this.bloom.add(0.0D, 0.6D, 0.0D), 40, 0.4D);
-        sound(SoundEvents.AMETHYST_BLOCK_CHIME, 2.0F, 1.0F);
-        sound(SoundEvents.PLAYER_LEVELUP, 0.7F, 1.4F);
+        sound(HeroSounds.CRANE_BLOOM.get(), 1.8F, 1.0F);
     }
 
     private void tickBloom(ServerLevel level) {
