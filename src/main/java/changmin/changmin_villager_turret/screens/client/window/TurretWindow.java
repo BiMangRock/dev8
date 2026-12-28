@@ -5,6 +5,7 @@ import changmin.changmin_villager_turret.api.TurretLook;
 import changmin.changmin_villager_turret.client.geo.UnitGeoRenderer;
 import changmin.changmin_villager_turret.feature.animation.UnitAnimationSet;
 import changmin.changmin_villager_turret.feature.animation.AnimatedUnit;
+import changmin.changmin_villager_turret.queen.client.Piece;
 import changmin.changmin_villager_turret.screens.menu.Payment;
 import changmin.changmin_villager_turret.screens.menu.WindowMenu;
 import com.mojang.blaze3d.platform.Lighting;
@@ -31,10 +32,13 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import software.bernie.geckolib3.geo.render.built.GeoBone;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BiConsumer;
+import java.util.function.Predicate;
 
 /**
  * 상점 창과 업그레이드 창의 공통 부분.
@@ -414,17 +418,6 @@ public abstract class TurretWindow<M extends WindowMenu> extends AbstractContain
                 ? renderer.modelHeight(entity) : entity.getBbHeight();
         float wide = entity.getBbWidth() * TurretLook.scale(entity);
         float size = Math.min((height - 20) / (tall * 1.2F), (width - 6) / (wide * 2.2F));
-        PoseStack view = RenderSystem.getModelViewStack();
-        view.pushPose();
-        view.translate(this.leftPos + x + width / 2.0F, this.topPos + y + height - 8.0F, 1050.0D);
-        view.scale(1.0F, 1.0F, -1.0F);
-        RenderSystem.applyModelViewMatrix();
-        PoseStack model = new PoseStack();
-        model.translate(0.0D, 0.0D, 1000.0D);
-        model.scale(size, size, size);
-        model.mulPose(Vector3f.ZP.rotationDegrees(180.0F));
-        model.mulPose(Vector3f.XP.rotationDegrees(9.0F));
-
         float body = entity.yBodyRot;
         float bodyOld = entity.yBodyRotO;
         float yaw = entity.getYRot();
@@ -439,16 +432,12 @@ public abstract class TurretWindow<M extends WindowMenu> extends AbstractContain
         entity.setXRot(0.0F);
         entity.xRotO = 0.0F;
 
-        Lighting.setupForEntityInInventory();
-        RenderSystem.enableDepthTest();
         EntityRenderDispatcher dispatcher = Minecraft.getInstance().getEntityRenderDispatcher();
         dispatcher.setRenderShadow(false);
-        MultiBufferSource.BufferSource buffer = Minecraft.getInstance().renderBuffers().bufferSource();
         drawingModel = true;
         try {
-            RenderSystem.runAsFancy(() -> dispatcher.render(entity, 0.0D, 0.0D, 0.0D, 0.0F,
+            stage(x, y, width, height, size, (model, buffer) -> dispatcher.render(entity, 0.0D, 0.0D, 0.0D, 0.0F,
                     Minecraft.getInstance().getFrameTime(), model, buffer, LightTexture.FULL_BRIGHT));
-            buffer.endBatch();
         } finally {
             drawingModel = false;
             dispatcher.setRenderShadow(true);
@@ -459,6 +448,58 @@ public abstract class TurretWindow<M extends WindowMenu> extends AbstractContain
             entity.xRotO = pitchOld;
             entity.yHeadRot = head;
             entity.yHeadRotO = headOld;
+        }
+    }
+
+    /**
+     * 엔티티가 아닌 도안 모델을 그립니다. 끌면 돌아갑니다.
+     *
+     * @param boulder 경사 도안일 때 위에 얹을 바위. 아니면 null
+     * @param shown   그릴 뼈
+     * @param turn    처음에 돌려 둘 각도
+     * @param wide    도안의 너비(블록)
+     * @param tall    도안의 높이(블록)
+     */
+    protected void piece(Piece piece, @Nullable Piece boulder, float ticks, Predicate<GeoBone> shown, float turn, float wide, float tall, int x, int y, int width, int height) {
+        area(x, y, width, height, () -> this.spinning = true);
+        float size = Math.min((height - 22) / (tall * 1.1F), (width - 14) / (wide * 1.2F));
+        clip(x, y, width, height);
+        stage(x, y, width, height, size, (model, buffer) -> {
+            model.mulPose(Vector3f.XP.rotationDegrees(-12.0F));
+            model.mulPose(Vector3f.YP.rotationDegrees(turn + this.spin));
+            draw(piece, ticks, shown, model, buffer);
+            if (boulder == null) return;
+            model.translate(0.0D, 1.45D, 0.0D);
+            draw(boulder, 0.0F, bone -> true, model, buffer);
+        });
+        RenderSystem.disableScissor();
+    }
+
+    private static void draw(Piece piece, float ticks, Predicate<GeoBone> shown, PoseStack pose, MultiBufferSource buffer) {
+        piece.pose(ticks);
+        piece.draw(pose, buffer, LightTexture.FULL_BRIGHT, shown, null);
+        piece.drawGlow(pose, buffer, shown);
+    }
+
+    /** 창 안의 이 자리에 입체 모델을 그릴 준비를 하고 그린 뒤 되돌립니다. */
+    private void stage(int x, int y, int width, int height, float size, BiConsumer<PoseStack, MultiBufferSource> drawing) {
+        PoseStack view = RenderSystem.getModelViewStack();
+        view.pushPose();
+        view.translate(this.leftPos + x + width / 2.0F, this.topPos + y + height - 8.0F, 1050.0D);
+        view.scale(1.0F, 1.0F, -1.0F);
+        RenderSystem.applyModelViewMatrix();
+        PoseStack model = new PoseStack();
+        model.translate(0.0D, 0.0D, 1000.0D);
+        model.scale(size, size, size);
+        model.mulPose(Vector3f.ZP.rotationDegrees(180.0F));
+        model.mulPose(Vector3f.XP.rotationDegrees(9.0F));
+        Lighting.setupForEntityInInventory();
+        RenderSystem.enableDepthTest();
+        MultiBufferSource.BufferSource buffer = Minecraft.getInstance().renderBuffers().bufferSource();
+        try {
+            RenderSystem.runAsFancy(() -> drawing.accept(model, buffer));
+            buffer.endBatch();
+        } finally {
             view.popPose();
             RenderSystem.applyModelViewMatrix();
             Lighting.setupFor3DItems();

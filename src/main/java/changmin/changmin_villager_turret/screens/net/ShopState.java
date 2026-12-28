@@ -2,6 +2,7 @@ package changmin.changmin_villager_turret.screens.net;
 
 import changmin.changmin_villager_turret.api.ShotUpgrades;
 import changmin.changmin_villager_turret.screens.client.window.ShopScreen;
+import changmin.changmin_villager_turret.screens.shop.Loyalty;
 import changmin.changmin_villager_turret.screens.shop.ShopSale;
 import changmin.changmin_villager_turret.screens.shop.ShopStock;
 import net.minecraft.nbt.CompoundTag;
@@ -20,10 +21,11 @@ public record ShopState(int containerId, CompoundTag state) {
     private static final String STOCK = "Stock";
     private static final String SALE = "Sale";
     private static final String FREE = "Free";
+    private static final String SPENT = "Spent";
     private static final String SHOTS = "Shots";
     private static final String OFF = "PermanentOff";
 
-    public static CompoundTag of(ShopStock stock, ShopSale sale, int free, ServerLevel level, UUID player) {
+    public static CompoundTag of(ShopStock stock, ShopSale sale, int free, long spent, ServerLevel level, UUID player) {
         CompoundTag state = new CompoundTag();
         CompoundTag shots = new CompoundTag();
         CompoundTag off = new CompoundTag();
@@ -31,7 +33,10 @@ public record ShopState(int containerId, CompoundTag state) {
             shots.putInt(shot, ShotUpgrades.bought(level, player, shot));
             off.putBoolean(shot, ShotUpgrades.isPermanentOff(level, player, shot));
         }
-        state.put(STOCK, stock.on(sale).save());
+        ShopStock seen = stock.on(sale);
+        if (Loyalty.Grade.of(spent).opensRare()) seen.openRare();
+        state.put(STOCK, seen.save());
+        state.putLong(SPENT, spent);
         state.putDouble(SALE, sale.share());
         state.putInt(FREE, free);
         state.put(SHOTS, shots);
@@ -39,7 +44,7 @@ public record ShopState(int containerId, CompoundTag state) {
         return state;
     }
 
-    /** 할인 배너로 이미 깎은 값이 적힌 재고 */
+    /** 할인 배너와 단골 카드로 이미 깎은 값이 적힌 재고 */
     public ShopStock stock() {
         return ShopStock.load(this.state.getCompound(STOCK));
     }
@@ -51,6 +56,11 @@ public record ShopState(int containerId, CompoundTag state) {
     /** 공짜로 가져갈 수 있는 물건의 수 */
     public int free() {
         return this.state.getInt(FREE);
+    }
+
+    /** 단골 카드에 쌓인 값 (에메랄드 * {@link Loyalty#UNIT}) */
+    public long spent() {
+        return this.state.getLong(SPENT);
     }
 
     public int shotLevel(String shot) {

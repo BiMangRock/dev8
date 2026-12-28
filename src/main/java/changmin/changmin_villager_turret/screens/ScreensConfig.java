@@ -17,6 +17,7 @@ public final class ScreensConfig {
     public static final ForgeConfigSpec.IntValue FOCUS_SECONDS;
 
     public static final ForgeConfigSpec.IntValue SHOP_REFRESH_MINUTES;
+    public static final ForgeConfigSpec.IntValue SHOP_ROLL_PRICE;
     public static final ForgeConfigSpec.DoubleValue RARE_CHANCE;
     public static final ForgeConfigSpec.IntValue RARE_HEALER_HERO_PRICE;
     public static final ForgeConfigSpec.IntValue RARE_GODDESS_PRICE;
@@ -47,6 +48,7 @@ public final class ScreensConfig {
         FOCUS_SECONDS = b.comment("집중 공격이 이어지는 시간(초)").defineInRange("focusSeconds", 20, 1, 600);
         b.pop().push("shop");
         SHOP_REFRESH_MINUTES = b.comment("특가와 희귀 장터 물건이 바뀌는 시간(분)").defineInRange("refreshMinutes", 20, 1, 1440);
+        SHOP_ROLL_PRICE = price(b, "rollPrice", "물건을 바로 새로 뽑는 첫 값 (에메랄드). 뽑을 때마다 두 배가 되고 64를 넘지 않습니다", 4);
         RARE_CHANCE = b.comment("물건이 바뀔 때 희귀 장터가 열릴 확률").defineInRange("rareChance", 0.25D, 0.0D, 1.0D);
         RARE_HEALER_HERO_PRICE = price(b, "rareHealerHero", "힐러 영웅 값 (응축된 에메랄드)", 5);
         RARE_GODDESS_PRICE = price(b, "rareGoddess", "화염의 여신 값 (응축된 에메랄드)", 3);

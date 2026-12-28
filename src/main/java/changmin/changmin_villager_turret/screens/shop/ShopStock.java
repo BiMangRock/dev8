@@ -27,12 +27,17 @@ import java.util.Random;
 public final class ShopStock {
 
     private static final int EGG_DEALS = 2;
+    private static final int MAX_ROLL_COST = 64;
     /** 물물교환 특가: 거래 번호, 내는 개수, 받는 개수 */
     private static final int[][] BARTER_DEALS = {{0, 1, 8}, {1, 1, 2}, {2, 3, 1}, {2, 2, 1}, {4, 1, 32}, {6, 2, 1}, {7, 16, 1}};
 
     private List<ShopDeal> deals = List.of();
     private List<ShopDeal> rare = List.of();
     private boolean rareOpen;
+    /** 이번 물건을 새로 뽑은 횟수. 새 물건이 들어오면 0 */
+    private int rolls;
+    /** 찜한 희귀 장터 칸. 없으면 -1 */
+    private int wish = -1;
     /** 새 물건이 들어오는 게임 시각 */
     private long until;
 
@@ -57,23 +62,65 @@ public final class ShopStock {
         return this.until;
     }
 
+    /** 찜한 희귀 장터 칸. 없으면 -1 */
+    public int wish() {
+        return this.wish;
+    }
+
+    /** 찜합니다. 이미 찜한 칸이면 풉니다. 찜한 물건은 물건이 바뀌어도 팔릴 때까지 그 자리에 남습니다. */
+    public boolean toggleWish(int index) {
+        if (index < 0 || index >= this.rare.size() || this.rare.get(index).left() < 1) return false;
+        this.wish = this.wish == index ? -1 : index;
+        return true;
+    }
+
+    /** 기다리지 않고 새로 뽑는 값(에메랄드). 뽑을 때마다 두 배가 되고, 새 물건이 들어오면 처음 값으로 돌아갑니다. */
+    public ItemStack rollCost() {
+        return rollCost(this.rolls);
+    }
+
+    public ItemStack nextRollCost() {
+        return rollCost(this.rolls + 1);
+    }
+
+    private static ItemStack rollCost(int rolls) {
+        int first = ScreensConfig.SHOP_ROLL_PRICE.get();
+        return new ItemStack(Items.EMERALD, Math.min(MAX_ROLL_COST, first << Math.min(rolls, 6)));
+    }
+
+    /** 바로 새로 뽑습니다. 새 물건이 들어올 때는 바뀌지 않고, 열린 희귀 장터는 닫히지 않습니다. */
+    public void roll(double rareChance, Random random) {
+        this.rolls++;
+        restock(random);
+        this.rareOpen |= random.nextDouble() < rareChance;
+    }
+
+    private void restock(Random random) {
+        List<ShopDeal> fresh = new ArrayList<>(rollRare(random));
+        if (this.wish >= 0) fresh.set(this.wish, this.rare.get(this.wish));
+        this.deals = rollDeals(random);
+        this.rare = List.copyOf(fresh);
+    }
+
     /** 때가 되었으면 새로 뽑습니다. */
     public void refresh(long gameTime, double rareChance, Random random) {
         long period = ScreensConfig.SHOP_REFRESH_MINUTES.get() * 1200L;
         if (!this.deals.isEmpty() && gameTime < this.until && this.until - gameTime <= period) return;
         this.until = gameTime + period;
-        this.deals = rollDeals(random);
-        this.rare = rollRare(random);
+        this.rolls = 0;
+        restock(random);
         this.rareOpen = random.nextDouble() < rareChance;
     }
 
-    /** 할인 배너로 값을 깎은 재고 */
+    /** 할인 배너와 단골 카드로 값을 깎은 재고 */
     public ShopStock on(ShopSale sale) {
         ShopStock stock = new ShopStock();
         stock.deals = this.deals.stream().map(sale::of).toList();
         stock.rare = this.rare.stream().map(sale::of).toList();
         stock.rareOpen = this.rareOpen;
         stock.until = this.until;
+        stock.rolls = this.rolls;
+        stock.wish = this.wish;
         return stock;
     }
 
@@ -81,6 +128,7 @@ public final class ShopStock {
     public void sold(ShopDeal deal, int amount) {
         this.deals = replace(this.deals, deal, amount);
         this.rare = replace(this.rare, deal, amount);
+        if (this.wish >= 0 && this.rare.get(this.wish).left() < 1) this.wish = -1;
     }
 
     private static List<ShopDeal> replace(List<ShopDeal> list, ShopDeal deal, int amount) {
@@ -170,6 +218,8 @@ public final class ShopStock {
         tag.put("Rare", list(this.rare));
         tag.putBoolean("RareOpen", this.rareOpen);
         tag.putLong("Until", this.until);
+        tag.putInt("Rolls", this.rolls);
+        tag.putInt("Wish", this.wish);
         return tag;
     }
 
@@ -179,6 +229,9 @@ public final class ShopStock {
         stock.rare = list(tag.getList("Rare", Tag.TAG_COMPOUND));
         stock.rareOpen = tag.getBoolean("RareOpen");
         stock.until = tag.getLong("Until");
+        stock.rolls = tag.getInt("Rolls");
+        int wish = tag.contains("Wish") ? tag.getInt("Wish") : -1;
+        stock.wish = wish < stock.rare.size() ? wish : -1;
         return stock;
     }
 
