@@ -3,6 +3,7 @@ package changmin.changmin_villager_turret.client.geo;
 import changmin.changmin_villager_turret.api.TurretLook;
 import changmin.changmin_villager_turret.feature.animation.AnimatedUnit;
 import changmin.changmin_villager_turret.roulette.client.ClientLooks;
+import changmin.changmin_villager_turret.seolya.client.SeolyaTumble;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -48,6 +49,13 @@ public class UnitGeoRenderer<T extends LivingEntity & AnimatedUnit> extends GeoE
         ClientLooks.scale(entity, pose);
         super.render(entity, yaw, partialTick, pose, buffers, light);
         pose.popPose();
+    }
+
+    /** 설야의 빙판에서 넘어진 몹은 몸만 눕힙니다. 이름표는 그대로 섭니다. */
+    @Override
+    protected void applyRotations(T entity, PoseStack pose, float age, float yaw, float partialTick) {
+        SeolyaTumble.tilt(entity, partialTick, pose);
+        super.applyRotations(entity, pose, age, yaw, partialTick);
     }
 
     @Override
