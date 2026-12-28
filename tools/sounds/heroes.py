@@ -7,7 +7,7 @@ ITEMS = []
 RPG, WET, BRK, MET = "80-cc0-rpg-sfx", "40-cc0-water-splash-slime-sfx", "75-cc0-breaking-falling-hit-sfx", "100-cc0-metal-and-wood-sfx"
 FEM, VN, CHEER = "female-rpg-voice-starter-pack", "voice-clip-packs-for-visual-novels-and-rpgs", "female-warrior-cheer"
 SWD, DEM, CHANT, WING = "20-sword-sound-effects-attacks-and-clashes", "demon-voice", "creepy-incoherent-chanting", "large-wings-flap"
-SHORTS = "/mnt/project-files/video/voices-female"      # 쇼츠와 같이 쓰는 맞는 소리
+SHORTS = os.environ.get("VOICES_DIR", "/tmp/voices-female")      # 쇼츠와 같이 쓰는 맞는 소리 폴더
 
 
 def S(key, ko, en, *makes, loud=-17.0):
