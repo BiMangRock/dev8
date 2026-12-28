@@ -354,7 +354,7 @@ final class SeolyaBrain {
         Vec3 here = this.hero.position(), way = middle.position().subtract(here);
         double far = way.horizontalDistance();
         this.snowIn = SeolyaConfig.SNOW_COOLDOWN.get() * 20;
-        this.snow = Foes.ground(level, here.add(way.scale(far < 1.0D ? 1.0D : (far - Math.min(2.2D, far * 0.4D)) / far)).add(0.0D, 0.5D, 0.0D), this.hero);
+        this.snow = Foes.ground(level, here.add(way.scale(far < 1.0D ? 1.0D : (far - Math.min(4.0D, far * 0.45D)) / far)).add(0.0D, 0.5D, 0.0D), this.hero);
         perform(level, SeolyaMove.SNOW, flat(way));
         this.snowAt = level.getGameTime() + SeolyaMove.tick(0.0D);
         this.snowEnd = this.snowAt + ICE_TICK + this.hero.iceTicks();
@@ -374,7 +374,7 @@ final class SeolyaBrain {
             } else {
                 if (age == ICE_TICK - 14L) level.playSound(null, this.snow.x, this.snow.y, this.snow.z, SoundEvents.GLASS_PLACE, this.hero.getSoundSource(), 1.6F, 0.8F);
                 if (age >= SNOW_TICK) for (LivingEntity foe : near(level, this.snow, SeolyaConfig.SNOW_RADIUS.get(), 1.5D)) {
-                    slow(foe, 15, Foes.isBoss(foe) ? 0 : 1);
+                    slow(foe, 15, Foes.isBoss(foe) ? 0 : 3);
                     if (age < ICE_TICK || Foes.isBoss(foe) || Frozen.isFrozen(foe) || Foes.isHeld(foe) || !this.slipped.add(foe)) continue;
                     this.fallen.put(foe, now);
                     Vec3 speed = foe.getDeltaMovement().multiply(1.0D, 0.0D, 1.0D), look = Vec3.directionFromRotation(0.0F, foe.yBodyRot);
