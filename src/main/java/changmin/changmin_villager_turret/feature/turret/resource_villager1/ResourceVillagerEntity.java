@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.feature.turret.resource_villager1;
 
+import changmin.changmin_villager_turret.feature.zombie.RetiredMobs;
 import changmin.changmin_villager_turret.feature.animation.UnitAnimationSet;
 import changmin.changmin_villager_turret.feature.animation.UnitAction;
 import changmin.changmin_villager_turret.feature.turret.common.AbstractResourceVillagerEntity;
@@ -216,7 +217,7 @@ public class ResourceVillagerEntity extends AbstractResourceVillagerEntity {
         }
         if (level == 4) {
             float r = this.random.nextFloat();
-            if (r < 0.20F) return ModEntityTypes.ZOMBIE_COMMANDER.get().create(this.level);
+            if (r < 0.20F) return createCommander();
             if (r < 0.40F) return ModEntityTypes.ANGEL_ZOMBIE.get().create(this.level);
             if (r < 0.50F) return ModEntityTypes.ZOMBIE_BOSS.get().create(this.level);
             Zombie zombie = EntityType.ZOMBIE.create(this.level);
@@ -235,12 +236,18 @@ public class ResourceVillagerEntity extends AbstractResourceVillagerEntity {
             }
             case 1 -> { return ModEntityTypes.HEALER_ZOMBIE.get().create(this.level); }
             case 2 -> { return ModEntityTypes.ASSASSIN2.get().create(this.level); }
-            case 3 -> { return ModEntityTypes.ZOMBIE_COMMANDER.get().create(this.level); }
+            case 3 -> { return createCommander(); }
             case 4 -> { return ModEntityTypes.ANGEL_ZOMBIE.get().create(this.level); }
             case 5 -> { return ModEntityTypes.RAGED_ANGEL_ZOMBIE.get().create(this.level); }
             case 6 -> { return ModEntityTypes.ZOMBIE_BOSS.get().create(this.level); }
             default -> { return ModEntityTypes.APOSTLE_OF_THE_END.get().create(this.level); }
         }
+    }
+
+    /** 커맨더의 자리. 커맨더가 빠져 있으면 힐러 좀비와 암살자가 반반씩 대신 나옵니다. */
+    private Mob createCommander() {
+        if (!RetiredMobs.ZOMBIE_COMMANDER.retired) return ModEntityTypes.ZOMBIE_COMMANDER.get().create(this.level);
+        return this.random.nextBoolean() ? ModEntityTypes.HEALER_ZOMBIE.get().create(this.level) : ModEntityTypes.ASSASSIN2.get().create(this.level);
     }
 
     private void applyLeatherGoldGear(Zombie zombie) {

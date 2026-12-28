@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.roulette;
 
+import changmin.changmin_villager_turret.feature.zombie.RetiredMobs;
 import net.minecraft.network.chat.TranslatableComponent;
 
 import javax.annotation.Nullable;
@@ -297,9 +298,10 @@ public enum Fx {
         return Arrays.stream(VALUES).filter(fx -> fx.id().equals(id)).findFirst().orElse(BLANK);
     }
 
+    /** 그 갈래에서 나올 수 있는 것. 게임에서 뺀 좀비를 부르는 것은 들어가지 않습니다. */
     public static List<Fx> in(Section... sections) {
         List<Section> wanted = List.of(sections);
-        return Arrays.stream(VALUES).filter(fx -> wanted.contains(fx.section)).toList();
+        return Arrays.stream(VALUES).filter(fx -> wanted.contains(fx.section) && !RetiredMobs.isRetired(fx)).toList();
     }
 
     public boolean isBad() {

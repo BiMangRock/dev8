@@ -39,7 +39,7 @@ public final class RouletteModule {
     public static final RegistryObject<Item> CANDY = ITEMS.register("devil_candy", () -> new CandyItem(new Item.Properties().tab(CreativeModeTab.TAB_FOOD)
             .food(new FoodProperties.Builder().nutrition(2).saturationMod(0.6F).alwaysEat().fast()
                     .effect(() -> new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 200, 0), 1.0F).build())));
-    /** 하드 도장 84번을 깬 사람이 받는 증표 */
+    /** 하드 도장을 끝까지(82번) 깬 사람이 받는 증표 */
     public static final RegistryObject<Item> EQUAL_TOKEN = ITEMS.register("equal_token", () -> new EqualTokenItem(
             new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant().tab(CreativeModeTab.TAB_MISC)));
 

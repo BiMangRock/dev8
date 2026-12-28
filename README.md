@@ -6,6 +6,11 @@ Minecraft **1.18.2** / Forge **40.3.12** / GeckoLib **3.0.57**
 
 ![터렛 11종](docs/images/v3/turrets.png)
 
+## v10에서 바뀐 것
+
+- 옛 모습 그대로였던 크리킹, 악마 좀비 1, 좀비 커맨더를 뺐습니다. 웨이브에서 커맨더가 나오던 자리에는 힐러 좀비와 암살자 좀비 II가 나옵니다
+- 룰렛에서 삐걱대는 숲과 커맨더의 깃발이 나오지 않습니다. 도장은 이지 76번, 하드 82번까지입니다
+
 ## v9에서 새로 들어간 것
 
 - 영웅 목소리와 스킬 소리: 영웅 12명이 저마다 혼잣말, 기합, 궁극기 외침, 맞는 소리, 쓰러지는 소리를 내고, 스킬마다 새 소리가 납니다. 치유 토템, 벌 소환사, 눈골렘 터렛, 자원 수확 주민(쉬움)의 목소리도 바뀌었습니다
@@ -37,7 +42,7 @@ Minecraft **1.18.2** / Forge **40.3.12** / GeckoLib **3.0.57**
 
 ## v5에서 새로 들어간 것
 
-- 악마의 룰렛: 웨이브가 시작될 때 악마와 이지나 하드 도장을 찍고, 룰렛에서 나온 나쁜 것과 좋은 것을 걸고 싸웁니다. 하드 84번을 깨면 악마와 대등한 자의 증표를 받습니다
+- 악마의 룰렛: 웨이브가 시작될 때 악마와 이지나 하드 도장을 찍고, 룰렛에서 나온 나쁜 것과 좋은 것을 걸고 싸웁니다. 하드 도장을 끝까지 깨면 악마와 대등한 자의 증표를 받습니다
 - 나방 마녀 영웅: 빛나방, 달빛 등불, 잠가루, 고치 보호막을 쓰고 5레벨에 궁극기 보름달을 배웁니다
 - 상점 묶음 구매: 터렛, 특가, 토큰, 물물교환을 1번, 10번, 살 수 있는 만큼 한꺼번에 삽니다
 
@@ -54,7 +59,7 @@ Minecraft **1.18.2** / Forge **40.3.12** / GeckoLib **3.0.57**
 
 1. [Forge 1.18.2-40.3.12 설치 파일](https://maven.minecraftforge.net/net/minecraftforge/forge/1.18.2-40.3.12/forge-1.18.2-40.3.12-installer.jar)을 받아 설치합니다.
 2. [GeckoLib 3.0.57](https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/software/bernie/geckolib/geckolib-forge-1.18/3.0.57/geckolib-forge-1.18-3.0.57.jar)을 받습니다. 이 모드가 돌아가려면 꼭 필요합니다.
-3. [모드 v9 jar](https://github.com/BiMangRock/dev8/raw/main/download/changmin_villager_turret-1.18.2-v9.jar)를 받습니다.
+3. [모드 v10 jar](https://github.com/BiMangRock/dev8/raw/main/download/changmin_villager_turret-1.18.2-v10.jar)를 받습니다.
 4. jar 두 개를 `.minecraft/mods` 폴더에 넣고 Forge 1.18.2로 게임을 켭니다. 서버라면 서버의 `mods` 폴더에도 똑같이 넣습니다.
 
 예전 버전의 모드 jar가 있으면 지우고 새것만 남깁니다.

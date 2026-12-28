@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.registry;
 
+import changmin.changmin_villager_turret.feature.zombie.RetiredMobs;
 import changmin.changmin_villager_turret.changmin_villager_turret;
 import changmin.changmin_villager_turret.feature.hero.healer_hero.GuardLinkerItem;
 import changmin.changmin_villager_turret.guide.GuideBookItem;
@@ -231,13 +232,13 @@ public class ModItems {
     public static final RegistryObject<Item> CREAKING_SPAWN_EGG =
             ITEMS.register("creaking_spawn_egg",
                     () -> new ForgeSpawnEggItem(ModEntityTypes.CREAKING, 0x3E382F, 0xE9B113,
-                            new Item.Properties().tab(CreativeModeTab.TAB_MISC)));
+                            new Item.Properties().tab(RetiredMobs.CREAKING.eggTab())));
 
     // 악마 1 스폰알 등록 (진한 자색 0x1E0D1C 과 붉은 피색 0x8A1212 테마)
     public static final RegistryObject<Item> DEMON1_SPAWN_EGG =
             ITEMS.register("demon1_spawn_egg",
                     () -> new ForgeSpawnEggItem(ModEntityTypes.DEMON1, 0x1E0D1C, 0x8A1212,
-                            new Item.Properties().tab(CreativeModeTab.TAB_MISC)));
+                            new Item.Properties().tab(RetiredMobs.DEMON1.eggTab())));
 
     // 주황색 바탕 0xFF8500 에 황금빛 불꽃 무늬 0xFFD700 스폰알 등록
     public static final RegistryObject<Item> GODDESS_OF_FLAME_SPAWN_EGG =
@@ -248,7 +249,7 @@ public class ModItems {
     public static final RegistryObject<Item> ZOMBIE_COMMANDER_SPAWN_EGG =
             ITEMS.register("zombie_commander_spawn_egg",
                     () -> new ForgeSpawnEggItem(ModEntityTypes.ZOMBIE_COMMANDER, 0x1D2D1B, 0xDAA520,
-                            new Item.Properties().tab(CreativeModeTab.TAB_MISC)));
+                            new Item.Properties().tab(RetiredMobs.ZOMBIE_COMMANDER.eggTab())));
 
     // 💡 [수정 완료] 중복된 ID를 고유 ID인 "healer_zombie_spawn_egg"로 수정하여 빌드 오류를 방지했습니다.
     public static final RegistryObject<Item> HEALER_ZOMBIE_SPAWN_EGG =

@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.roulette.effect;
 
+import changmin.changmin_villager_turret.feature.zombie.RetiredMobs;
 import changmin.changmin_villager_turret.combat.Fields;
 import changmin.changmin_villager_turret.combat.ShotKind;
 import changmin.changmin_villager_turret.feature.zombie.demon1.Demon1BatEntity;
@@ -70,6 +71,7 @@ final class Guests {
     /** 주민 둘레에 나타납니다. */
     @Nullable
     static Mob come(Battle battle, EntityType<? extends Mob> type, int stars) {
+        if (RetiredMobs.isRetired(type)) return null;
         Mob guest = type.create(battle.level);
         if (guest == null) return null;
         Vec3 at = battle.around(11.0D, 15.0D);

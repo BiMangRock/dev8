@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.screens.client;
 
+import changmin.changmin_villager_turret.feature.zombie.RetiredMobs;
 import changmin.changmin_villager_turret.api.WaveMutation;
 import changmin.changmin_villager_turret.roulette.Fx;
 import changmin.changmin_villager_turret.roulette.Live;
@@ -58,8 +59,9 @@ public final class BattleHud {
 
     private static final List<List<String>> ENEMIES = List.of(
             List.of("zombie"), List.of("zombie_gold"), List.of("zombie_iron", "healer_zombie", "assassin2"),
-            List.of("zombie_diamond", "zombie_commander", "angel_zombie", "zombie_boss"),
-            List.of("zombie_netherite", "healer_zombie", "assassin2", "zombie_commander", "angel_zombie", "raged_angel_zombie", "zombie_boss", "apostle"));
+            commander(List.of("zombie_diamond", "healer_zombie", "assassin2", "angel_zombie", "zombie_boss"), List.of("zombie_diamond", "zombie_commander", "angel_zombie", "zombie_boss")),
+            commander(List.of("zombie_netherite", "healer_zombie", "assassin2", "angel_zombie", "raged_angel_zombie", "zombie_boss", "apostle"),
+                    List.of("zombie_netherite", "healer_zombie", "assassin2", "zombie_commander", "angel_zombie", "raged_angel_zombie", "zombie_boss", "apostle")));
     /** 쉬움 주민은 바닐라 좀비만 부르고, 단계가 오르면 갑옷이 좋아집니다. */
     private static final List<List<String>> EASY_ENEMIES = List.of(
             List.of("zombie"), List.of("zombie", "zombie_gold"), List.of("zombie", "zombie_gold", "zombie_iron"),
@@ -77,6 +79,11 @@ public final class BattleHud {
     private final float ticksLeft;
     private final int c;
     private final int top;
+
+    /** 커맨더가 나오지 않으면 without */
+    private static List<String> commander(List<String> without, List<String> with) {
+        return RetiredMobs.ZOMBIE_COMMANDER.retired ? without : with;
+    }
 
     private BattleHud(PoseStack pose, int c, int top) {
         this.pose = pose;
