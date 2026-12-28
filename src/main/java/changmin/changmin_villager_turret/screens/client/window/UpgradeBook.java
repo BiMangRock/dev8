@@ -20,6 +20,10 @@ import changmin.changmin_villager_turret.prism.PrismConfig;
 import changmin.changmin_villager_turret.prism.PrismItems;
 import changmin.changmin_villager_turret.prism.PrismMageEntity;
 import changmin.changmin_villager_turret.prism.PrismUpgrade;
+import changmin.changmin_villager_turret.seolya.SeolyaConfig;
+import changmin.changmin_villager_turret.seolya.SeolyaEntity;
+import changmin.changmin_villager_turret.seolya.SeolyaItems;
+import changmin.changmin_villager_turret.seolya.SeolyaUpgrade;
 import changmin.changmin_villager_turret.allies.AlliesConfig;
 import changmin.changmin_villager_turret.allies.AlliesItems;
 import changmin.changmin_villager_turret.allies.bat.BatUpgrade;
@@ -121,6 +125,7 @@ final class UpgradeBook {
         if (turret instanceof TideAnchorEntity) return tide();
         if (turret instanceof BloodMoonEntity) return bloodMoon();
         if (turret instanceof PrismMageEntity) return prism();
+        if (turret instanceof SeolyaEntity) return seolya();
         return EMPTY;
     }
 
@@ -469,6 +474,24 @@ final class UpgradeBook {
 
     private static Entry prism(PrismUpgrade upgrade, IntFunction<String> value) {
         return levels(upgrade.id, upgrade.max, (PrismMageEntity hero) -> hero.upgrade(upgrade), value).needs(upgrade.needLevel());
+    }
+
+    private static Page seolya() {
+        return new Page(SeolyaItems.TOKEN_LOW.get(), SeolyaItems.TOKEN_MID.get(), SeolyaItems.TOKEN_HIGH.get(), List.of(
+                List.of(
+                        seolya(SeolyaUpgrade.ICICLE, unit("damage", SeolyaConfig.ICICLE_DAMAGE.get(), 1)).icon("damage"),
+                        seolya(SeolyaUpgrade.FROST, unit("damage", SeolyaConfig.FROST_DAMAGE.get(), 2)).icon("frost"),
+                        seolya(SeolyaUpgrade.HEALTH, unit("hp", 0, 6))),
+                List.of(
+                        seolya(SeolyaUpgrade.HAND, unit("damage", SeolyaConfig.HAND_DAMAGE.get(), SeolyaConfig.HAND_DAMAGE.get() * 0.2D)).icon("freeze"),
+                        seolya(SeolyaUpgrade.SNOW, unit("damage", SeolyaConfig.SNOW_DAMAGE.get(), SeolyaConfig.SNOW_DAMAGE.get() * 0.2D)).icon("blizzard"),
+                        seolya(SeolyaUpgrade.BUD, unit("of_health", SeolyaConfig.BUD_MEND.get() * 100.0D, 3)).icon("golden_heart")),
+                List.of(
+                        seolya(SeolyaUpgrade.WINTER, unit("damage", SeolyaConfig.WINTER_DAMAGE.get(), SeolyaConfig.WINTER_DAMAGE.get() * 0.2D)).icon("permafrost"))));
+    }
+
+    private static Entry seolya(SeolyaUpgrade upgrade, IntFunction<String> value) {
+        return levels(upgrade.id, upgrade.max, (SeolyaEntity hero) -> hero.upgrade(upgrade), value).needs(upgrade.needLevel());
     }
 
     private static Entry queen(QueenUpgrade upgrade, IntFunction<String> value) {
