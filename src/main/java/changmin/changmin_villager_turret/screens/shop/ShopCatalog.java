@@ -5,6 +5,10 @@ import changmin.changmin_villager_turret.config.TurretConfig;
 import changmin.changmin_villager_turret.registry.ModEntityTypes;
 import changmin.changmin_villager_turret.registry.ModItems;
 import changmin.changmin_villager_turret.screens.ScreensConfig;
+import changmin.changmin_villager_turret.traps.TrapKind;
+import changmin.changmin_villager_turret.traps.TrapsConfig;
+import changmin.changmin_villager_turret.traps.TrapsEntities;
+import changmin.changmin_villager_turret.traps.TrapsItems;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
@@ -12,8 +16,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ItemLike;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 /** 상점에 늘 있는 물건들. 화면과 서버가 같은 목록을 봅니다. (값 설정은 서버에서 화면으로 전해집니다) */
 public final class ShopCatalog {
@@ -33,7 +39,41 @@ public final class ShopCatalog {
         }
     }
 
-    public record Trade(Supplier<ItemStack> cost, Supplier<ItemStack> result) {}
+    public record Trade(Supplier<ItemStack> cost, Supplier<ItemStack> result) {
+
+        /** 도로 바꿀 수 있는 거래(에메랄드 압축) */
+        public boolean returns() {
+            ItemStack cost = this.cost.get(), result = this.result.get();
+            return BARTER.stream().anyMatch(back -> back.cost.get().sameItem(result) && back.result.get().sameItem(cost));
+        }
+
+        /** 가진 것을 에메랄드로 파는 거래. 한번에 팔기가 모두 팝니다. */
+        public boolean sells() {
+            return this.result.get().is(Items.EMERALD);
+        }
+    }
+
+    /**
+     * 도구 쪽에서 에메랄드로 파는 물건
+     *
+     * @param id    언어 키 이름 (shop.tool.(이름))
+     * @param tiers 등급마다의 아이템. 등급이 없으면 하나
+     */
+    public record Tool(String id, List<? extends Supplier<Item>> tiers) {
+
+        public ItemStack result(int tier) {
+            return new ItemStack(this.tiers.get(tier).get(), count());
+        }
+
+        /** 한 번에 받는 개수 */
+        public int count() {
+            return this.id.equals(TrapKind.SPIKE.id) || this.id.equals(TrapKind.STICKY.id) ? 4 : 1;
+        }
+
+        public ItemStack cost(int tier) {
+            return new ItemStack(Items.EMERALD, TrapsConfig.price(this.tiers.size() > 1 ? this.id + "_" + (tier + 1) : this.id));
+        }
+    }
 
     public static final List<Egg> EGGS = List.of(
             egg("villager_turret", ModItems.VILLAGER_TURRET_SPAWN_EGG, ModEntityTypes.VILLAGER_TURRET, Items.COBBLESTONE, "VILLAGER_TURRET_SPAWN_EGG", 3),
@@ -48,7 +88,8 @@ public final class ShopCatalog {
             egg("iron_golem_turret", ModItems.IRON_GOLEM_TURRET_SPAWN_EGG, ModEntityTypes.IRON_GOLEM_TURRET, Items.IRON_BLOCK, "IRON_GOLEM_TURRET_SPAWN_EGG", 2),
             new Egg("snow_golem_turret", ModItems.SNOW_GOLEM_TURRET_SPAWN_EGG, ModEntityTypes.SNOW_GOLEM_TURRET, () -> List.of(
                     List.of(new ItemStack(Items.SNOW_BLOCK, TurretConfig.eggCost("SNOW_GOLEM_TURRET_SPAWN_EGG", 4)), new ItemStack(Items.CARVED_PUMPKIN)),
-                    List.of(new ItemStack(Items.EMERALD, 8)))));
+                    List.of(new ItemStack(Items.EMERALD, 8)))),
+            new Egg("trap_turret", TrapsItems.TURRET_EGG, TrapsEntities.TRAP_TURRET, () -> List.of(List.of(new ItemStack(Items.DIAMOND, TrapsConfig.TURRET_PRICE.get())))));
 
     public static final List<Tokens> TOKENS = List.of(
             new Tokens("villager_turret", ModItems.TURRET_POINT_TOKEN_LOW, ModItems.TURRET_POINT_TOKEN_MID, ModItems.TURRET_POINT_TOKEN_HIGH),
@@ -60,6 +101,12 @@ public final class ShopCatalog {
             new Tokens("bee_summoner_turret", ModItems.BEE_POINT_TOKEN_LOW, ModItems.BEE_POINT_TOKEN_MID, ModItems.BEE_POINT_TOKEN_HIGH),
             new Tokens("iron_golem_turret", ModItems.IRON_GOLEM_POINT_TOKEN_LOW, ModItems.IRON_GOLEM_POINT_TOKEN_MID, ModItems.IRON_GOLEM_POINT_TOKEN_HIGH),
             new Tokens("snow_golem_turret", ModItems.SNOW_GOLEM_POINT_TOKEN_LOW, ModItems.SNOW_GOLEM_POINT_TOKEN_MID, ModItems.SNOW_GOLEM_POINT_TOKEN_HIGH));
+
+    public static final List<Tool> TOOLS = Stream.concat(Arrays.stream(TrapKind.values()).map(kind -> new Tool(kind.id, List.of(TrapsItems.TRAPS.get(kind)))), Stream.of(
+            new Tool("signal_golem", TrapsItems.GOLEM_SIGNALS),
+            new Tool("signal_arrow", List.of(TrapsItems.ARROW_SIGNAL)),
+            new Tool("repair_kit", List.of(TrapsItems.REPAIR_KIT)),
+            new Tool("mystery_egg", List.of(TrapsItems.MYSTERY_EGG)))).toList();
 
     /** 앞의 여섯은 에메랄드로 사기, 다음 둘은 에메랄드로 바꾸기, 나머지는 압축 */
     public static final List<Trade> BARTER = List.of(

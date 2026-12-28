@@ -9,6 +9,7 @@ import changmin.changmin_villager_turret.screens.ScreensModule;
 import changmin.changmin_villager_turret.screens.net.ScreensNetwork;
 import changmin.changmin_villager_turret.screens.net.ShopAction;
 import changmin.changmin_villager_turret.screens.net.ShopState;
+import changmin.changmin_villager_turret.screens.shop.Loyalty;
 import changmin.changmin_villager_turret.screens.shop.ShopCatalog;
 import changmin.changmin_villager_turret.screens.shop.ShopDeal;
 import changmin.changmin_villager_turret.screens.shop.ShopSale;
@@ -17,6 +18,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -68,8 +71,12 @@ public class ShopMenu extends WindowMenu {
             case TOKEN -> inRange(action.index(), ShopCatalog.TOKENS.size() * 2) && buyToken(action.index(), amount);
             case BARTER -> inRange(action.index(), ShopCatalog.BARTER.size()) && buyTrade(ShopCatalog.BARTER.get(action.index()), amount);
             case DEAL -> buyDeal(stock().deals(), action.index(), amount);
-            case RARE -> stock().isRareOpen() && buyDeal(stock().rare(), action.index(), 1);
+            case RARE -> (stock().isRareOpen() || loyalty().grade(this.player.getUUID()).opensRare()) && buyDeal(stock().rare(), action.index(), 1);
             case SHOT -> inRange(action.index(), ShotUpgrades.ALL.size()) && buyShot(ShotUpgrades.ALL.get(action.index()));
+            case TOOL -> inRange(action.index(), ShopCatalog.TOOLS.size()) && buyTool(ShopCatalog.TOOLS.get(action.index()), action.option(), amount);
+            case ROLL -> roll();
+            case WISH -> stock().toggleWish(action.index());
+            case SELL_ALL -> sellAll();
             case SHOT_SWITCH -> inRange(action.index(), ShotUpgrades.ALL.size()) && switchShot(ShotUpgrades.ALL.get(action.index()));
             case REFUSED -> {
                 this.refused = true;
@@ -87,9 +94,14 @@ public class ShopMenu extends WindowMenu {
         return this.store.stock();
     }
 
-    /** 할인 배너와 단골 도장이 깎아 주는 값 */
+    private Loyalty loyalty() {
+        return Loyalty.get((ServerLevel) this.player.level);
+    }
+
+    /** 할인 배너, 단골 도장, 단골 카드가 깎아 주는 값 */
     private ShopSale sale() {
         double paid = 1.0D - BannerPower.sale(this.store.level, this.store.blockPosition());
+        paid *= 1.0D - loyalty().grade(this.player.getUUID()).sale;
         return new ShopSale(1.0D - paid * (1.0D - REGULAR_SALE * this.perk(Records.Perk.SALE)));
     }
 
@@ -101,7 +113,15 @@ public class ShopMenu extends WindowMenu {
     /** 외상 장부가 있으면 하나를 공짜로 가져갑니다. */
     private boolean pay(List<ItemStack> cost, int amount) {
         if (amount == 1 && this.perk(Records.Perk.FREE) > 0) return Records.get((ServerLevel) this.player.level).use(this.player.getUUID(), Records.Perk.FREE, this.player.level.getGameTime());
-        return Payment.pay(this.player, cost, amount);
+        if (!Payment.pay(this.player, cost, amount)) return false;
+        this.collect(cost, amount);
+        return true;
+    }
+
+    /** 낸 값을 단골 카드에 쌓습니다. */
+    private void collect(List<ItemStack> cost, int amount) {
+        if (this.player.getAbilities().instabuild || !loyalty().add(this.player.getUUID(), cost, amount)) return;
+        this.player.level.playSound(null, this.player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.7F, 1.3F);
     }
 
     private boolean buyEgg(int index, int option, int amount) {
@@ -122,7 +142,40 @@ public class ShopMenu extends WindowMenu {
     }
 
     private boolean buyTrade(ShopCatalog.Trade trade, int amount) {
-        return trade(List.of(sale().of(trade)), trade.result().get(), amount);
+        List<ItemStack> cost = List.of(sale().of(trade));
+        // 에메랄드를 뭉쳤다 풀었다 하는 것은 산 것이 아니라서 단골 카드에 쌓이지 않습니다
+        if (!trade.returns()) return trade(cost, trade.result().get(), amount);
+        if (!Payment.pay(this.player, cost, amount)) return false;
+        give(cost.get(0), trade.result().get(), amount);
+        return true;
+    }
+
+    private boolean buyTool(ShopCatalog.Tool tool, int tier, int amount) {
+        return inRange(tier, tool.tiers().size()) && trade(List.of(sale().of(tool.cost(tier))), tool.result(tier), amount);
+    }
+
+    /** 특가와 희귀 장터 물건을 바로 새로 뽑습니다. 외상 장부로는 뽑을 수 없습니다. */
+    private boolean roll() {
+        List<ItemStack> cost = List.of(sale().of(stock().rollCost()));
+        if (!Payment.pay(this.player, cost, 1)) return false;
+        this.collect(cost, 1);
+        this.store.rollStock();
+        this.store.playSound(SoundEvents.WOODEN_TRAPDOOR_CLOSE, 1.0F, 0.8F);
+        return true;
+    }
+
+    /** 경험치 병과 썩은 살점을 가진 만큼 모두 에메랄드로 바꿉니다. */
+    private boolean sellAll() {
+        boolean sold = false;
+        for (ShopCatalog.Trade trade : ShopCatalog.BARTER) {
+            if (!trade.sells()) continue;
+            ItemStack cost = sale().of(trade);
+            int times = Payment.count(this.player, cost.getItem()) / cost.getCount();
+            if (times < 1 || !Payment.pay(this.player, List.of(cost), times)) continue;
+            give(cost, trade.result().get(), times);
+            sold = true;
+        }
+        return sold;
     }
 
     private boolean buyDeal(List<ShopDeal> deals, int index, int amount) {
@@ -139,8 +192,13 @@ public class ShopMenu extends WindowMenu {
 
     private boolean trade(List<ItemStack> cost, ItemStack result, int amount) {
         if (!this.pay(cost, amount)) return false;
+        give(cost.isEmpty() ? ItemStack.EMPTY : cost.get(0), result, amount);
+        return true;
+    }
+
+    private void give(ItemStack cost, ItemStack result, int amount) {
         this.sold = result.copy();
-        this.paid = cost.isEmpty() ? ItemStack.EMPTY : cost.get(0).copy();
+        this.paid = cost.copy();
         int left = result.getCount() * amount;
         while (left > 0) {
             ItemStack part = result.copy();
@@ -149,7 +207,6 @@ public class ShopMenu extends WindowMenu {
             ItemHandlerHelper.giveItemToPlayer(this.player, part);
         }
         this.store.playSound(ModSounds.SHOP_TRADE.get(), 1.0F, 1.0F);
-        return true;
     }
 
     private boolean buyShot(String shot) {
@@ -176,7 +233,7 @@ public class ShopMenu extends WindowMenu {
         if (this.store == null || this.player.level.isClientSide) return;
         this.store.refreshStock();
         if (this.perk(Records.Perk.RARE) > 0) stock().openRare();
-        CompoundTag state = ShopState.of(stock(), sale(), this.perk(Records.Perk.FREE), (ServerLevel) this.player.level, this.player.getUUID());
+        CompoundTag state = ShopState.of(stock(), sale(), this.perk(Records.Perk.FREE), loyalty().spent(this.player.getUUID()), (ServerLevel) this.player.level, this.player.getUUID());
         if (state.equals(this.sent)) return;
         this.sent = state;
         ScreensNetwork.send((ServerPlayer) this.player, new ShopState(this.containerId, state));

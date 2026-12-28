@@ -54,6 +54,10 @@ import changmin.changmin_villager_turret.rock.RockConfig;
 import changmin.changmin_villager_turret.rock.RockItems;
 import changmin.changmin_villager_turret.rock.RockKidEntity;
 import changmin.changmin_villager_turret.rock.RockUpgrade;
+import changmin.changmin_villager_turret.traps.TrapTurretEntity;
+import changmin.changmin_villager_turret.traps.TrapUpgrade;
+import changmin.changmin_villager_turret.traps.TrapsConfig;
+import changmin.changmin_villager_turret.traps.TrapsItems;
 import net.minecraft.world.item.Item;
 
 import java.util.Arrays;
@@ -126,6 +130,7 @@ final class UpgradeBook {
         if (turret instanceof BloodMoonEntity) return bloodMoon();
         if (turret instanceof PrismMageEntity) return prism();
         if (turret instanceof SeolyaEntity) return seolya();
+        if (turret instanceof TrapTurretEntity) return trapTurret();
         return EMPTY;
     }
 
@@ -492,6 +497,24 @@ final class UpgradeBook {
 
     private static Entry seolya(SeolyaUpgrade upgrade, IntFunction<String> value) {
         return levels(upgrade.id, upgrade.max, (SeolyaEntity hero) -> hero.upgrade(upgrade), value).needs(upgrade.needLevel());
+    }
+
+    // ── 함정 터렛 ──
+
+    private static Page trapTurret() {
+        return new Page(TrapsItems.TOKEN_LOW.get(), TrapsItems.TOKEN_MID.get(), TrapsItems.TOKEN_HIGH.get(), List.of(
+                List.of(
+                        trapTurret(TrapUpgrade.SHARP, unit("more_damage", 0, 10)).icon("damage"),
+                        trapTurret(TrapUpgrade.HEALTH, unit("hp", 0, 5)),
+                        trapTurret(TrapUpgrade.FINE, unit("level", 0, 1)).icon("enchant_all")),
+                List.of(
+                        trapTurret(TrapUpgrade.QUICK, unit("minus_sec", 0, 0.4D)).icon("reload"),
+                        trapTurret(TrapUpgrade.MORE, unit("count", TrapsConfig.TOSS_LIMIT.get(), 1)).icon("arrow_count"),
+                        trapTurret(TrapUpgrade.REACH, unit("blocks", TrapsConfig.TOSS_REACH.get(), 1)).icon("range"))));
+    }
+
+    private static Entry trapTurret(TrapUpgrade upgrade, IntFunction<String> value) {
+        return levels(upgrade.id, upgrade.max, (TrapTurretEntity turret) -> turret.upgrade(upgrade), value);
     }
 
     private static Entry queen(QueenUpgrade upgrade, IntFunction<String> value) {

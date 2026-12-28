@@ -378,8 +378,17 @@ public class TurretStoreEntity extends PathfinderMob implements AnimatedUnit {
 
     /** 때가 되었으면 새 물건을 들입니다. */
     public void refreshStock() {
+        this.stock.refresh(this.level.getGameTime(), rareChance(), this.random);
+    }
+
+    /** 때를 기다리지 않고 새 물건을 들입니다. */
+    public void rollStock() {
+        this.stock.roll(rareChance(), this.random);
+    }
+
+    private double rareChance() {
         double bonus = this.level instanceof ServerLevel server ? StatueEffects.rareShopBonus(server, this.blockPosition()) : 0.0D;
-        this.stock.refresh(this.level.getGameTime(), ScreensConfig.RARE_CHANCE.get() + bonus, this.random);
+        return ScreensConfig.RARE_CHANCE.get() + bonus;
     }
 
     @Override

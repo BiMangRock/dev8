@@ -24,16 +24,17 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 import javax.annotation.Nullable;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/** 상점 창. 터렛, 투사체, 특가, 토큰, 물물교환, 희귀 장터 여섯 쪽입니다. */
+/** 상점 창. 터렛, 투사체, 특가, 토큰, 물물교환, 희귀 장터 도구 일곱 쪽과 단골 카드입니다. */
 public class ShopScreen extends TurretWindow<ShopMenu> {
 
     private enum Tab {
-        TURRETS(32), SHOTS(38), DEALS(32), TOKENS(32), BARTER(46), RARE(32);
+        TURRETS(32), SHOTS(38), DEALS(32), TOKENS(32), BARTER(46), RARE(32), TOOLS(32), LOYAL(0);
 
         private final int width;
 
@@ -97,6 +98,30 @@ public class ShopScreen extends TurretWindow<ShopMenu> {
     private static final int[] TRACE_SECONDS = {0, 4, 10, 0};
     private static final float FLY_SECONDS = 0.7F;
 
+    // 새로 뽑기
+    private static final int ROLL_Y = 47;
+    /** 덧문이 다 내려와 물건이 바뀌는 때와, 다시 다 올라간 때(초) */
+    private static final float SHUTTER_SHUT = 0.45F;
+    private static final float SHUTTER_SECONDS = 1.3F;
+    // 한번에 팔기
+    private static final int SELL_X = 160;
+    private static final int SELL_Y = 112;
+    private static final int SELL_WIDTH = 141;
+    private static final float COIN_SECONDS = 0.7F;
+
+    /** 날아가는 에메랄드 하나. 물물교환 칸에서 오른쪽 위의 가진 돈으로 갑니다. */
+    private record Coin(int x, int y, float start, int index) {}
+
+    private final LoyalPage loyal = new LoyalPage(this);
+    private final ToolPage tools = new ToolPage(this);
+    private float rolledAt = -SHUTTER_SECONDS;
+    /** 덧문이 내려오는 동안 받아 둔 새 물건 */
+    @Nullable
+    private ShopStock arriving;
+    private List<Coin> coins = new ArrayList<>();
+    private int earned;
+    private float earnedAt = -10.0F;
+
     @Nullable
     private ShopState state;
     private ShopStock stock = new ShopStock();
@@ -125,7 +150,9 @@ public class ShopScreen extends TurretWindow<ShopMenu> {
         if (!(Minecraft.getInstance().screen instanceof ShopScreen screen) || screen.menu.containerId != state.containerId()) return;
         boolean first = screen.state == null;
         screen.state = state;
-        screen.stock = state.stock();
+        if (screen.rolling() < SHUTTER_SHUT) screen.arriving = state.stock();
+        else screen.stock = state.stock();
+        screen.loyal.receive(state.spent(), first);
         screen.sale = state.sale();
         screen.free = state.free();
         if (first) screen.pickShot(0, screen.nextStage(0));
@@ -136,7 +163,21 @@ public class ShopScreen extends TurretWindow<ShopMenu> {
         this.models.values().forEach(entity -> entity.tickCount++);
     }
 
-    private void send(Kind kind, int index, int option, int amount, String key) {
+    /** 물건을 새로 뽑고 지난 시간(초) */
+    private float rolling() {
+        return seconds() - this.rolledAt;
+    }
+
+    ShopSale sale() {
+        return this.sale;
+    }
+
+    /** 한 번에 살 개수로 고른 묶음 */
+    int bundle() {
+        return this.bundle.times;
+    }
+
+    void send(Kind kind, int index, int option, int amount, String key) {
         ScreensNetwork.sendToServer(new ShopAction(this.menu.containerId, kind, index, option, amount));
         flash(key);
     }
@@ -151,13 +192,18 @@ public class ShopScreen extends TurretWindow<ShopMenu> {
 
     @Override
     protected void draw() {
-        background(this.tab == Tab.RARE && !this.stock.isRareOpen() ? "shop_rare_closed" : "shop_" + this.tab.key());
+        if (this.arriving != null && rolling() >= SHUTTER_SHUT) {
+            this.stock = this.arriving;
+            this.arriving = null;
+        }
+        background(this.tab == Tab.TOOLS ? "shop_turrets" : this.tab == Tab.RARE && !this.stock.isRareOpen() ? "shop_rare_closed" : "shop_" + this.tab.key());
         center(tr("shop.title"), 106, 100, 9, WHITE, BROWN_SHADOW);
         int x = 8;
-        for (Tab each : Tab.values()) x = tab(x, 28, each.width, tr("shop.tab." + each.key()), each == this.tab, () -> show(each));
+        for (Tab each : Tab.values()) if (each != Tab.LOYAL) x = tab(x, 28, each.width, tr("shop.tab." + each.key()), each == this.tab, () -> show(each));
         drawPurse();
-        if (this.tab != Tab.SHOTS && this.tab != Tab.RARE) drawBundles();
+        if (this.tab != Tab.SHOTS && this.tab != Tab.RARE && this.tab != Tab.LOYAL) drawBundles();
         if (this.state == null) return;
+        this.loyal.drawChip(this.tab == Tab.LOYAL, () -> show(this.tab == Tab.LOYAL ? Tab.TURRETS : Tab.LOYAL));
         if (this.free > 0) tag(WindowArt.TAG, tr("shop.free", this.free), 100, 7);
         else if (this.sale.share() > 0.0D) tag(WindowArt.TAG, tr("shop.sale", (int) (this.sale.share() * 100.0D)), 100, 7);
         switch (this.tab) {
@@ -167,7 +213,11 @@ public class ShopScreen extends TurretWindow<ShopMenu> {
             case TOKENS -> drawTokens();
             case BARTER -> drawBarter();
             case RARE -> drawRare();
+            case TOOLS -> this.tools.draw();
+            case LOYAL -> this.loyal.draw();
         }
+        drawCoins();
+        this.loyal.drawCheer();
     }
 
     private void show(Tab next) {
@@ -192,6 +242,7 @@ public class ShopScreen extends TurretWindow<ShopMenu> {
             boolean over = area(x, BUNDLE_Y, each.width, 15, on ? null : click(() -> {
                 this.bundle = each;
                 this.amount = each.times;
+                this.tools.setAmount(each.times);
             }), all ? new String[] {tr("shop.bundle.all"), tr("shop.bundle.limit", each.times)} : new String[] {tr("shop.bundle", each.times)});
             (on ? WindowArt.TAB_ON : over ? WindowArt.TAB_HOVER : WindowArt.TAB).stretch(this.pose, x, BUNDLE_Y, each.width, 15, 3);
             center(all ? tr("shop.all") : String.valueOf(each.times), x, each.width, BUNDLE_Y + 4, on ? INK : CREAM, on ? NONE : PLAIN_SHADOW);
@@ -216,12 +267,12 @@ public class ShopScreen extends TurretWindow<ShopMenu> {
     }
 
     /** 한 번 눌러 살 수 있는 가장 많은 횟수. 재료, 남은 수량, 가방 자리를 봅니다. 가방이 가득 차도 하나는 살 수 있습니다. */
-    private int limit(List<ItemStack> cost, ItemStack result, int left) {
+    int limit(List<ItemStack> cost, ItemStack result, int left) {
         int times = Math.min(Math.min(ShopMenu.MAX_AMOUNT, left), times(cost));
         return times < 1 ? 0 : Math.max(1, Payment.fitting(this.minecraft.player, cost, result, times));
     }
 
-    private String haveText(Item item) {
+    String haveText(Item item) {
         return tr("shop.have", have(item));
     }
 
@@ -366,6 +417,56 @@ public class ShopScreen extends TurretWindow<ShopMenu> {
     private void drawBarter() {
         for (int i = 0; i < BARTER_HEADS.length; i++) text(tr("shop.head" + i), BARTER_HEADS[i][0], BARTER_HEADS[i][1], SOFT);
         for (int i = 0; i < ShopCatalog.BARTER.size(); i++) drawTrade(i, BARTER_ROWS[i][0], BARTER_ROWS[i][1]);
+        drawSellAll();
+    }
+
+    /** 경험치 병과 썩은 살점을 가진 만큼 모두 팝니다. */
+    private void drawSellAll() {
+        int total = 0;
+        List<String> goods = new ArrayList<>();
+        List<Coin> flying = new ArrayList<>();
+        for (int i = 0; i < ShopCatalog.BARTER.size(); i++) {
+            ShopCatalog.Trade trade = ShopCatalog.BARTER.get(i);
+            if (!trade.sells()) continue;
+            ItemStack cost = this.sale.of(trade);
+            int times = have(cost.getItem()) / cost.getCount();
+            if (times < 1) continue;
+            total += times * trade.result().get().getCount();
+            goods.add(tr("item_count", name(cost), times * cost.getCount()));
+            for (int j = 0; j < Math.min(9, 2 + times * 2); j++) flying.add(new Coin(BARTER_ROWS[i][0] + 42, BARTER_ROWS[i][1] + 4, seconds() + j * 0.05F, j));
+        }
+        int sum = total;
+        int color = buyButton(SELL_X, SELL_Y, SELL_WIDTH, 17, sum == 0 ? null : () -> {
+            send(Kind.SELL_ALL, 0, 0, 1, "sell");
+            this.coins = flying;
+            this.earned = sum;
+            this.earnedAt = seconds();
+        });
+        if (sum == 0) {
+            center(tr(flashing("sell") ? "shop.sell.done" : "shop.sell.none"), SELL_X, SELL_WIDTH, SELL_Y + 5, color, BUY_SHADOW);
+            return;
+        }
+        String label = tr("shop.sell"), price = String.valueOf(sum);
+        int left = SELL_X + (SELL_WIDTH - width(label) - 24 - width(price)) / 2;
+        text(label, left, SELL_Y + 5, color, BUY_SHADOW);
+        item(new ItemStack(Items.EMERALD), left + width(label) + 6, SELL_Y + 1, 14);
+        text(price, left + width(label) + 24, SELL_Y + 5, WHITE, BUY_SHADOW);
+        area(SELL_X, SELL_Y, SELL_WIDTH, 17, null, goods.toArray(String[]::new));
+    }
+
+    /** 판 값이 오른쪽 위로 날아갑니다. */
+    private void drawCoins() {
+        this.coins.removeIf(coin -> seconds() > coin.start + COIN_SECONDS);
+        for (Coin coin : this.coins) {
+            float k = (seconds() - coin.start) / COIN_SECONDS;
+            if (k < 0.0F) continue;
+            float gone = k * k * (3.0F - 2.0F * k), arc = Mth.sin(k * Mth.PI);
+            item(new ItemStack(Items.EMERALD), Math.round(Mth.lerp(gone, coin.x, 268) + arc * (coin.index % 2 == 0 ? -20 : 14)), Math.round(Mth.lerp(gone, coin.y, 28) - arc * (10 + coin.index * 3)), 12);
+        }
+        float time = seconds() - this.earnedAt;
+        if (time < 0.5F || time > 1.8F) return;
+        String text = "+" + this.earned;
+        outlined(text, 302 - width(text), 50 - Math.round(time * 3.0F), 0xA8F5C0);
     }
 
     private void drawTrade(int index, int x, int y) {
@@ -408,12 +509,56 @@ public class ShopScreen extends TurretWindow<ShopMenu> {
         text(label, 14, 51, CREAM, 0x2B1A12);
         text(clock, 298 - width(clock), 51, GOLD, 0x2B1A12);
         String refresh = tr("shop.refresh");
-        text(refresh, 292 - width(clock) - width(refresh), 51, CREAM, 0x2B1A12);
+        int x = 292 - width(clock) - width(refresh);
+        text(refresh, x, 51, CREAM, 0x2B1A12);
+        drawRoll(x - 6);
+    }
+
+    /** 새로 뽑기 단추. 외상 장부로는 뽑을 수 없습니다. */
+    private void drawRoll(int right) {
+        ItemStack cost = this.sale.of(this.stock.rollCost());
+        boolean enough = super.enough(List.of(cost), 1) && rolling() > SHUTTER_SECONDS;
+        String label = tr("shop.roll"), price = String.valueOf(cost.getCount());
+        int width = 34 + width(label) + width(price), x = right - width;
+        int color = plainButton(x, ROLL_Y, width, 15, enough ? () -> {
+            send(Kind.ROLL, 0, 0, 1, "roll");
+            this.rolledAt = seconds();
+        } : null);
+        ShopParts.ROLL.draw(this.pose, x + 4, ROLL_Y + 3);
+        text(label, x + 17, ROLL_Y + 4, color, enough ? PLAIN_SHADOW : NONE);
+        item(cost, x + 18 + width(label), ROLL_Y + 1, 13);
+        text(price, x + 31 + width(label), ROLL_Y + 4, enough ? WHITE : 0xFFD0C4, enough ? PLAIN_SHADOW : NONE);
+        area(x, ROLL_Y, width, 15, null, tr("shop.roll.about"), tr("shop.roll.next", this.sale.of(this.stock.nextRollCost()).getCount()));
+    }
+
+    /** 물건을 새로 뽑을 때 칸마다 나무 덧문이 내려왔다 올라갑니다. */
+    private void drawShutter(int x, int y, int width, int height, int index) {
+        float time = rolling() - index % 4 * 0.06F;
+        float shut = time < 0.25F ? time / 0.25F : time < 0.62F ? 1.0F : 1.0F - (time - 0.62F) / 0.3F;
+        int down = Math.round(height * Mth.clamp(shut, 0.0F, 1.0F));
+        if (down < 1) return;
+        this.pose.pushPose();
+        this.pose.translate(0.0D, 0.0D, 350.0D);
+        clip(x, y, width, down);
+        for (int top = y + down - height - 11 + height % 11; top < y + down; top += 11) {
+            rect(x, top, width, 11, 0x92592C);
+            rect(x, top, width, 1, 0xB3763D);
+            rect(x, top + 10, width, 1, 0x6B3F20);
+        }
+        rect(x + 7, y, 4, down, 0x565D5B);
+        rect(x + width - 11, y, 4, down, 0x565D5B);
+        rect(x, y + down - 2, width, 2, 0x2B1A12);
+        ShopParts.ROLL.draw(this.pose, x + width / 2 - 10, y + down - height / 2 - 10, 2);
+        RenderSystem.disableScissor();
+        this.pose.popPose();
     }
 
     private void drawDeals() {
         drawStrip(tr("shop.today"));
-        for (int i = 0; i < this.stock.deals().size(); i++) drawDeal(this.stock.deals().get(i), i, DEAL_CARDS[i][0], DEAL_CARDS[i][1]);
+        for (int i = 0; i < this.stock.deals().size(); i++) {
+            drawDeal(this.stock.deals().get(i), i, DEAL_CARDS[i][0], DEAL_CARDS[i][1]);
+            drawShutter(DEAL_CARDS[i][0], DEAL_CARDS[i][1], 146, 76, i);
+        }
     }
 
     private void drawDeal(ShopDeal deal, int index, int x, int y) {
@@ -473,9 +618,13 @@ public class ShopScreen extends TurretWindow<ShopMenu> {
             center(tr("shop.closed0"), 72, 168, 131, INK);
             center(tr("shop.closed1"), 72, 168, 146, SOFT);
             center(tr("shop.closed2"), 72, 168, 157, SOFT);
+            if (this.stock.wish() >= 0) center(tr("shop.wish.kept"), 72, 168, 172, GREEN);
             return;
         }
-        for (int i = 0; i < this.stock.rare().size(); i++) drawRareCard(this.stock.rare().get(i), i, RARE_X + i * RARE_STEP);
+        for (int i = 0; i < this.stock.rare().size(); i++) {
+            drawRareCard(this.stock.rare().get(i), i, RARE_X + i * RARE_STEP);
+            if (i != this.stock.wish()) drawShutter(RARE_X + i * RARE_STEP, RARE_Y, RARE_WIDTH, 143, i);
+        }
     }
 
     private void drawRareCard(ShopDeal deal, int index, int x) {
@@ -492,6 +641,7 @@ public class ShopScreen extends TurretWindow<ShopMenu> {
             item(deal.result(), x + 30, RARE_Y + 12 + bob, 32);
             if (count > 1) outlined(String.valueOf(count), x + 62 - width(String.valueOf(count)), RARE_Y + 38 + bob, WHITE);
             area(x + 28, RARE_Y + 10, 36, 38, null, name(deal.result()));
+            drawWish(index, x);
         }
         center(name, x, RARE_WIDTH, RARE_Y + 67, INK);
         String about = deal.name().equals("tokens") ? tokensAbout(deal)
@@ -511,6 +661,30 @@ public class ShopScreen extends TurretWindow<ShopMenu> {
         item(deal.cost(), left, RARE_Y + 120);
         text(price, left + 20, RARE_Y + 124, enough ? WHITE : 0xFFD0C4, BUY_SHADOW);
         area(x + 7, RARE_Y + 119, 78, 19, buy, tr("item_count", name(deal.cost()), price));
+    }
+
+    /** 하트를 누르면 사슬이 감기고 자물쇠가 떨어져 잠깁니다. 잠긴 물건은 물건이 바뀌어도 남습니다. */
+    private void drawWish(int index, int x) {
+        boolean on = this.stock.wish() == index;
+        String key = "wish" + index;
+        if (on) {
+            float time = flashing(key) ? (1.0F - flashLeft()) * 1.3F : 10.0F;
+            float drop = Math.min(1.0F, time / 0.26F);
+            float shake = drop < 1.0F ? 0.0F : Mth.sin(time * 36.0F) * Math.max(0.0F, 1.0F - (time - 0.26F) / 0.42F) * 3.0F;
+            this.pose.pushPose();
+            this.pose.translate(0.0D, 0.0D, 200.0D);
+            for (int i = 0; i < Math.min(6, Math.round(8.4F * drop)); i++) {
+                ShopParts.CHAIN.draw(this.pose, x + 4 + i * 7, RARE_Y + 51);
+                ShopParts.CHAIN.draw(this.pose, x + 80 - i * 7, RARE_Y + 51);
+            }
+            ShopParts.GLOW.frame(this.pose, x + 1, RARE_Y + 1, 90, 141);
+            (time < 0.33F ? ShopParts.LOCK_OFF : ShopParts.LOCK_ON).draw(this.pose, x + 36 + Math.round(shake), RARE_Y + 38 - Math.round((1.0F - drop * drop) * 44.0F), 2);
+            this.pose.popPose();
+        }
+        boolean over = area(x + 4, RARE_Y + 31, 19, 18, click(() -> send(Kind.WISH, index, 0, 1, key)), on ? new String[]{tr("shop.wish.off")} : new String[]{tr("shop.wish.on"), tr("shop.wish.about")});
+        rect(x + 5, RARE_Y + 32, 17, 16, 0x2B1A12);
+        rect(x + 6, RARE_Y + 33, 15, 14, over ? 0x6E4160 : 0x4B2C45);
+        (on ? ShopParts.HEART : ShopParts.HEART_OFF).draw(this.pose, x + 9, RARE_Y + 36);
     }
 
     private static String tokensAbout(ShopDeal deal) {

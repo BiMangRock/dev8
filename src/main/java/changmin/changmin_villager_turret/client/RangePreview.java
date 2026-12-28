@@ -110,6 +110,7 @@ public final class RangePreview {
         if (type == changmin.changmin_villager_turret.bloodmoon.BloodEntities.BLOOD_MOON.get()) return changmin.changmin_villager_turret.bloodmoon.BloodConfig.RANGE.get();
         if (type == changmin.changmin_villager_turret.prism.PrismEntities.PRISM_MAGE.get()) return changmin.changmin_villager_turret.prism.PrismConfig.RANGE.get();
         if (type == changmin.changmin_villager_turret.seolya.SeolyaEntities.SEOLYA.get()) return changmin.changmin_villager_turret.seolya.SeolyaConfig.RANGE.get();
+        if (type == changmin.changmin_villager_turret.traps.TrapsEntities.TRAP_TURRET.get()) return changmin.changmin_villager_turret.traps.TrapsConfig.TOSS_REACH.get();
         return 0.0D;
     }
 
@@ -133,6 +134,7 @@ public final class RangePreview {
         if (turret instanceof changmin.changmin_villager_turret.bloodmoon.BloodMoonEntity bloodMoon) return bloodMoon.range();
         if (turret instanceof changmin.changmin_villager_turret.prism.PrismMageEntity prism) return prism.range();
         if (turret instanceof changmin.changmin_villager_turret.seolya.SeolyaEntity seolya) return seolya.range();
+        if (turret instanceof changmin.changmin_villager_turret.traps.TrapTurretEntity trapper) return trapper.range();
         return defaultRange(turret.getType());
     }
 

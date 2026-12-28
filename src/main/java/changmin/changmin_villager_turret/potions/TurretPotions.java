@@ -20,6 +20,7 @@ import changmin.changmin_villager_turret.swallow.NightSwallowEntity;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import changmin.changmin_villager_turret.tide.TideAnchorEntity;
+import changmin.changmin_villager_turret.traps.TrapTurretEntity;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -59,7 +60,7 @@ public final class TurretPotions {
 
     /** 이 물약을 마실 수 있는 몸인지 */
     public static boolean canDrink(Entity entity, PotionKind kind) {
-        return entity instanceof AbstractTurretEntity && !(entity instanceof GoldenBatEntity) && !(entity instanceof GoldenQueenEntity) && !(entity instanceof MothWitchEntity) && !(entity instanceof NightSwallowEntity) && !(entity instanceof CloudCraneEntity) && !(entity instanceof DawnMageEntity) && !(entity instanceof RockKidEntity) && !(entity instanceof TideAnchorEntity) && !(entity instanceof BloodMoonEntity) && !(entity instanceof PrismMageEntity) && !(entity instanceof SeolyaEntity)
+        return entity instanceof AbstractTurretEntity && !(entity instanceof GoldenBatEntity) && !(entity instanceof GoldenQueenEntity) && !(entity instanceof MothWitchEntity) && !(entity instanceof NightSwallowEntity) && !(entity instanceof CloudCraneEntity) && !(entity instanceof DawnMageEntity) && !(entity instanceof RockKidEntity) && !(entity instanceof TideAnchorEntity) && !(entity instanceof BloodMoonEntity) && !(entity instanceof PrismMageEntity) && !(entity instanceof SeolyaEntity) && !(entity instanceof TrapTurretEntity)
                 || entity instanceof AbstractResourceVillagerEntity && kind.suitsHarvester();
     }
 

@@ -6,7 +6,7 @@ import net.minecraft.world.item.ItemStack;
 import java.util.List;
 
 /**
- * 할인 배너가 깎아 주는 값. 화면과 서버가 같은 셈을 합니다.
+ * 할인 배너와 단골 카드가 깎아 주는 값. 화면과 서버가 같은 셈을 합니다.
  *
  * @param share 깎는 비율 (0 이상 1 미만). 개수는 1보다 적어지지 않습니다.
  */
@@ -31,8 +31,6 @@ public record ShopSale(double share) {
     /** 물물교환 값. 도로 바꿀 수 있는 거래는 깎지 않습니다. 깎으면 되풀이해서 재료를 늘릴 수 있습니다. */
     public ItemStack of(ShopCatalog.Trade trade) {
         ItemStack cost = trade.cost().get();
-        ItemStack result = trade.result().get();
-        boolean returns = ShopCatalog.BARTER.stream().anyMatch(back -> back.cost().get().sameItem(result) && back.result().get().sameItem(cost));
-        return returns ? cost : of(cost);
+        return trade.returns() ? cost : of(cost);
     }
 }
