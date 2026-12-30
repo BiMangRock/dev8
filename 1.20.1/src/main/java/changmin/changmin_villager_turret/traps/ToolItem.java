@@ -130,7 +130,7 @@ abstract class ToolItem extends Item {
             if (player.getAbilities().instabuild) return true;
             CompoundTag data = player.getPersistentData();
             String wave = level.getEntitiesOfClass(AbstractResourceVillagerEntity.class, player.getBoundingBox().inflate(WaveDirector.RANGE), WaveDirector::isActive).stream()
-                    .min(Comparator.comparingDouble(player::distanceToSqr)).map(villager -> villager.getUUID() + "/" + WaveDirector.number(villager)).orElse("");
+                    .min(Comparator.comparingDouble(player::distanceToSqr)).map(villager -> villager.getUUID() + "/" + WaveDirector.starts(villager)).orElse("");
             long rest = data.getLong(RAIN_AT) + RAIN_REST - level.getGameTime();
             if (!wave.isEmpty() && wave.equals(data.getString(RAIN_WAVE))) return refuse(player, "rain_used");
             if (wave.isEmpty() && data.contains(RAIN_AT) && rest > 0L && rest <= RAIN_REST) return refuse(player, "rain_rest", rest / 20L + 1L);

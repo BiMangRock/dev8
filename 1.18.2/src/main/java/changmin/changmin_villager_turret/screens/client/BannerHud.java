@@ -20,6 +20,7 @@ import java.util.stream.Collectors;
 public final class BannerHud {
 
     private static final int WHITE = 0xFFFFFF;
+    private static final int CREAM = 0xF3E6C8;
     private static final int DARK = 0x2B1A12;
     private static final int GOLD = 0xFFE08A;
     private static final int PINK = 0xFFE3DC;
@@ -104,6 +105,7 @@ public final class BannerHud {
             x += ICON + 2;
         }
         if (hasFace()) face(pose, x, y + 17, age);
+        if (banner.kind() == WaveBanner.Kind.RETRY) padSign(pose, font, width / 2, y + HEIGHT - 2, show);
         HudParts.alpha = 1.0F;
 
         int alpha = Math.max(8, (int) (255 * show)) << 24;
@@ -130,7 +132,7 @@ public final class BannerHud {
     }
 
     private static boolean isLost() {
-        return banner.kind() == WaveBanner.Kind.FAIL;
+        return banner.kind() == WaveBanner.Kind.FAIL || banner.kind() == WaveBanner.Kind.RETRY;
     }
 
     private static boolean isClear() {
@@ -157,6 +159,18 @@ public final class BannerHud {
         HudParts.TAG_OK.stretch(pose, -8, -7, 17, 14, 3);
         HudParts.CHECK.draw(pose, -4, -4);
         pose.popPose();
+    }
+
+    /** 판 아래에 걸리는 작은 팻말: RE 발판에 서면 다시 할 수 있다고 알려 줍니다. */
+    private static void padSign(PoseStack pose, Font font, int center, int y, float show) {
+        String how = tr("retry.how");
+        int w = font.width(how) + 29;
+        int x = center - w / 2;
+        HudParts.TAG_PAD.stretch(pose, x, y, w, 15, 3);
+        HudParts.PAD.draw(pose, x + 5, y + 3);
+        int alpha = Math.max(8, (int) (255 * show)) << 24;
+        font.draw(pose, how, x + 26, y + 5, alpha | DARK);
+        font.draw(pose, how, x + 25, y + 4, alpha | CREAM);
     }
 
     /** 지나온 단계만큼 불이 켜지고, 방금 막아 낸 단계는 톡 튀어나옵니다. */
@@ -220,6 +234,7 @@ public final class BannerHud {
     private static String title(WaveBanner banner) {
         return switch (banner.kind()) {
             case FAIL -> tr("fail");
+            case RETRY -> tr("retry");
             case CLEAR -> tr("clear", banner.stage());
             case BOSS -> tr("boss");
             case START -> banner.repeat() > 1 ? tr("repeat", banner.stage(), banner.repeat()) : tr("stage", banner.stage());
@@ -228,6 +243,7 @@ public final class BannerHud {
 
     private static List<String> lines(WaveBanner banner) {
         if (banner.kind() == WaveBanner.Kind.FAIL) return List.of(tr("fail.desc", banner.stage()));
+        if (banner.kind() == WaveBanner.Kind.RETRY) return List.of(tr("retry.desc", banner.stage()));
         List<String> lines = new ArrayList<>();
         if (isClear()) return lines;
         if (banner.kind() == WaveBanner.Kind.BOSS) {

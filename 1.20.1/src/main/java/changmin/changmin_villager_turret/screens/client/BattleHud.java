@@ -320,10 +320,10 @@ public final class BattleHud {
 
     /** 쉬는 시간: 다음 단계의 적 미리보기 */
     private void restPanel() {
-        int next = Math.min(5, state.stage() + 1);
+        int next = state.retry() ? state.stage() : Math.min(5, state.stage() + 1);
         List<String> enemies = (state.easy() ? EASY_ENEMIES : ENEMIES).get(next - 1);
         int shown = (int) (this.now / 1400L % enemies.size());
-        String title = tr("next", next);
+        String title = tr(state.retry() ? "again" : "next", next);
         String name = tr("enemy." + enemies.get(shown));
         int longest = enemies.stream().mapToInt(enemy -> width(tr("enemy." + enemy))).max().orElse(0);
         int w = Math.max(Math.max(118, enemies.size() * 20 + 12), width(title) + 24 + longest);
@@ -348,7 +348,7 @@ public final class BattleHud {
             padCount(y);
             return;
         }
-        String hint = tr("pad_hint");
+        String hint = tr(state.retry() ? "pad_retry" : "pad_hint");
         int w = width(hint) + 29;
         int x = this.c - w / 2;
         HudParts.TAG_PAD.stretch(this.gui, x, y, w, 15, 3);
@@ -422,8 +422,8 @@ public final class BattleHud {
                 HudParts.mutationIcon(this.gui, x + w - 19 - i * 17, y + 2, row.mutations().get(i));
             }
         } else {
-            String next = tr("next", Math.min(5, row.stage() + 1));
-            text(next, Math.min(rest, x + w - 6 - width(next)), y + 6, ICE, DARK);
+            String next = row.retry() ? tr("again", row.stage()) : tr("next", Math.min(5, row.stage() + 1));
+            text(next, Math.min(rest, x + w - 6 - width(next)), y + 6, row.retry() ? RED : ICE, DARK);
         }
     }
 

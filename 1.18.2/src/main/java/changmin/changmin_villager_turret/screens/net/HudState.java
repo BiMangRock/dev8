@@ -17,6 +17,7 @@ import java.util.function.Supplier;
  * @param present  근처에 자원 수확 주민이 있는지
  * @param stage    지금 단계 1~5. 쉬는 시간에는 방금 끝난 단계
  * @param cleared  쉬는 시간일 때, 방금 웨이브를 깼는지
+ * @param retry    쉬는 시간일 때, 다음에 같은 단계를 다시 하는지
  * @param danger   위험한 터렛 (급한 순서로 최대 둘)
  * @param more     그 밖의 위험한 터렛 수
  * @param villager 가장 가까운 자원 수확 주민의 엔티티 번호
@@ -26,7 +27,7 @@ import java.util.function.Supplier;
  * @param padTicks 발판에 서 있던 시간. 서 있지 않으면 -1
  */
 public record HudState(boolean present, boolean combat, boolean easy, int number, int stage, int ticksLeft, int zombies,
-                       List<WaveMutation> mutations, int streak, boolean cleared, List<Danger> danger, int more,
+                       List<WaveMutation> mutations, int streak, boolean cleared, boolean retry, List<Danger> danger, int more,
                        int padTicks, int padTotal, int villager, boolean spawnOver, int extraHealth, List<Row> rows) {
 
     /** @param type 엔티티 종류의 등록 번호, health 남은 체력 비율 */
@@ -34,7 +35,7 @@ public record HudState(boolean present, boolean combat, boolean easy, int number
 
     /** 주민 한 명의 웨이브 한 줄. 뜻은 위와 같습니다. */
     public record Row(int villager, boolean combat, boolean easy, int number, int stage, int ticksLeft, int zombies,
-                      List<WaveMutation> mutations, boolean cleared, boolean spawnOver) {
+                      List<WaveMutation> mutations, boolean cleared, boolean retry, boolean spawnOver) {
 
         private static void write(FriendlyByteBuf buf, Row row) {
             buf.writeVarInt(row.villager);
@@ -46,16 +47,17 @@ public record HudState(boolean present, boolean combat, boolean easy, int number
             buf.writeVarInt(row.zombies);
             buf.writeCollection(row.mutations, FriendlyByteBuf::writeEnum);
             buf.writeBoolean(row.cleared);
+            buf.writeBoolean(row.retry);
             buf.writeBoolean(row.spawnOver);
         }
 
         private static Row read(FriendlyByteBuf buf) {
             return new Row(buf.readVarInt(), buf.readBoolean(), buf.readBoolean(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
-                    buf.readCollection(ArrayList::new, b -> b.readEnum(WaveMutation.class)), buf.readBoolean(), buf.readBoolean());
+                    buf.readCollection(ArrayList::new, b -> b.readEnum(WaveMutation.class)), buf.readBoolean(), buf.readBoolean(), buf.readBoolean());
         }
     }
 
-    public static final HudState NONE = new HudState(false, false, false, 0, 0, 0, 0, List.of(), 0, false, List.of(), 0, -1, 0,
+    public static final HudState NONE = new HudState(false, false, false, 0, 0, 0, 0, List.of(), 0, false, false, List.of(), 0, -1, 0,
             0, false, 0, List.of());
 
     public static void write(HudState s, FriendlyByteBuf buf) {
@@ -70,6 +72,7 @@ public record HudState(boolean present, boolean combat, boolean easy, int number
         buf.writeCollection(s.mutations, FriendlyByteBuf::writeEnum);
         buf.writeVarInt(s.streak);
         buf.writeBoolean(s.cleared);
+        buf.writeBoolean(s.retry);
         buf.writeCollection(s.danger, (b, d) -> {
             b.writeVarInt(d.type);
             b.writeFloat(d.health);
@@ -86,7 +89,7 @@ public record HudState(boolean present, boolean combat, boolean easy, int number
     public static HudState read(FriendlyByteBuf buf) {
         if (!buf.readBoolean()) return NONE;
         return new HudState(true, buf.readBoolean(), buf.readBoolean(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
-                buf.readCollection(ArrayList::new, b -> b.readEnum(WaveMutation.class)), buf.readVarInt(), buf.readBoolean(),
+                buf.readCollection(ArrayList::new, b -> b.readEnum(WaveMutation.class)), buf.readVarInt(), buf.readBoolean(), buf.readBoolean(),
                 buf.readCollection(ArrayList::new, b -> new Danger(b.readVarInt(), b.readFloat())), buf.readVarInt(),
                 buf.readVarInt() - 1, buf.readVarInt(), buf.readVarInt(), buf.readBoolean(), buf.readVarInt(), buf.readCollection(ArrayList::new, Row::read));
     }

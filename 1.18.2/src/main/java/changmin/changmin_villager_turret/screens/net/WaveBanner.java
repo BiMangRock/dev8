@@ -18,7 +18,7 @@ import java.util.function.Supplier;
  */
 public record WaveBanner(Kind kind, int stage, int repeat, List<WaveMutation> mutations) {
 
-    public enum Kind { START, BOSS, CLEAR, FAIL }
+    public enum Kind { START, BOSS, CLEAR, FAIL, RETRY }
 
     public static void write(WaveBanner banner, FriendlyByteBuf buf) {
         buf.writeEnum(banner.kind);

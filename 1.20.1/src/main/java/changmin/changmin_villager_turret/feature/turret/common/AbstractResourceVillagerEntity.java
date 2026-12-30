@@ -74,6 +74,8 @@ public abstract class AbstractResourceVillagerEntity extends PathfinderMob imple
     /** 소환한 좀비에 붙는 표식 (좀비의 ForgeData에 소환한 주민의 소환 ID 저장) */
     private static final String SPAWNER_TAG = "changmin_resource_spawner";
     private static final int MAX_BOSS_LEVEL = 20;
+    /** 단계마다 전투가 시작되는 때 (틱) */
+    private static final int[] STAGE_STARTS = {0, 7200, 16800, 28800, 43200};
     /** 소환한 좀비를 셀 범위 (블록). 좀비는 주민을 향해 오므로 이 안에 있습니다. */
     private static final double ZOMBIE_COUNT_RANGE = 64.0D;
 
@@ -241,8 +243,15 @@ public abstract class AbstractResourceVillagerEntity extends PathfinderMob imple
         updatePhaseInfo();
     }
 
+    /** 못 막은 단계의 쉬는 시간이 끝나면 그 단계의 처음으로 시간을 되돌립니다. 5단계는 스스로 되풀이되니 그대로 둡니다. */
+    private void rewindStage() {
+        int stage = this.getTurretLevel();
+        if (stage < STAGE_STARTS.length && this.totalTicksAlive >= STAGE_STARTS[stage]) this.totalTicksAlive = STAGE_STARTS[stage - 1];
+    }
+
     // 전투 선순위 루프를 완벽히 통제하는 시간 계산기
     private void updatePhaseInfo() {
+        if (WaveDirector.isRetry(this)) rewindStage();
         int ticks = this.totalTicksAlive;
         int level;
         boolean isCombat;

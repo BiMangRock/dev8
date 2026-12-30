@@ -32,7 +32,7 @@ public final class ScreensClient {
 
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerEntityRenderer(ScreensModule.WAVE_PAD.get(), context -> new FlyingGeoRenderer<>(context, "wave_pad", PROP_SCALE));
+        event.registerEntityRenderer(ScreensModule.WAVE_PAD.get(), context -> new WavePadRenderer(context, PROP_SCALE));
         event.registerEntityRenderer(ScreensModule.COMMAND_FLAG.get(), context -> new FlyingGeoRenderer<>(context, "command_flag", PROP_SCALE));
         event.registerEntityRenderer(ScreensModule.RALLY_MARKER.get(), context -> new FlyingGeoRenderer<>(context, "rally_marker", PROP_SCALE));
         event.registerEntityRenderer(ScreensModule.ATTACK_MARK.get(), context -> new FlyingGeoRenderer<>(context, "attack_mark", PROP_SCALE));

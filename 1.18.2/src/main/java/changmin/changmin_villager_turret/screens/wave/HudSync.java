@@ -87,7 +87,7 @@ public final class HudSync {
         boolean combat = villager.isCombatPhase();
         return new HudState.Row(villager.getId(), combat, villager instanceof ResourceVillagerEasyEntity, WaveDirector.number(villager),
                 villager.getTurretLevel(), villager.getPhaseTimer(), combat ? villager.countWaveZombies() : 0,
-                List.copyOf(WaveDirector.mutations(villager)), WaveDirector.lastCleared(villager), WaveDirector.isSpawnOver(villager));
+                List.copyOf(WaveDirector.mutations(villager)), WaveDirector.lastCleared(villager), WaveDirector.isRetry(villager), WaveDirector.isSpawnOver(villager));
     }
 
     private static HudState describe(Player player, List<AbstractResourceVillagerEntity> villagers) {
@@ -103,7 +103,7 @@ public final class HudSync {
 
         return new HudState(true, combat, villager instanceof ResourceVillagerEasyEntity, WaveDirector.number(villager),
                 villager.getTurretLevel(), villager.getPhaseTimer(), combat ? villager.countWaveZombies() : 0,
-                List.copyOf(WaveDirector.mutations(villager)), WaveDirector.streak(villager), WaveDirector.lastCleared(villager),
+                List.copyOf(WaveDirector.mutations(villager)), WaveDirector.streak(villager), WaveDirector.lastCleared(villager), WaveDirector.isRetry(villager),
                 danger, hurt.size() - danger.size(), WavePadEntity.standingTicks(player), WavePadEntity.requiredTicks(),
                 villager.getId(), WaveDirector.isSpawnOver(villager), (int) Math.round(WaveDirector.extraHealth(villager) * 100.0D), rows(villagers));
     }

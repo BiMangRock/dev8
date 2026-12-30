@@ -60,7 +60,7 @@
   "guide.changmin_villager_turret.help.token.title": "Tokens",
   "guide.changmin_villager_turret.help.token.text": "Each turret type has its own tokens.\n\nThe shopkeeper trades 9 Low for 1 Mid, and 3 Mid for 1 High.\n\nModded zombies sometimes drop Low tokens, and the Zombie Boss drops Mid-grade Villager Turret tokens.",
   "guide.changmin_villager_turret.help.wave.title": "Waves",
-  "guide.changmin_villager_turret.help.wave.text": "Waves come while you have a Resource Villager. Stand on the pad to start right away.\n\nIf the Resource Villager falls in battle the wave is lost, so protect it.\n\nLater stages bring stronger zombies, and from stage 5 every fifth wave is a boss wave.",
+  "guide.changmin_villager_turret.help.wave.text": "Waves come while you have a Resource Villager. Stand on the pad to start right away.\n\nIf 4 or more zombies are left when time runs out, you replay the same level.\n\nIf the Resource Villager falls in battle the wave is lost, so protect it.\n\nLater stages bring stronger zombies, and from stage 5 every fifth wave is a boss wave.",
   "guide.changmin_villager_turret.help.roulette.title": "Roulette",
   "guide.changmin_villager_turret.help.roulette.text": "When a wave starts you sign a deal with the devil and spin the roulette.\n\nWith the Easy stamp, good effects help you fight. The Hard stamp is tougher, but its good effects become rewards when you clear it.",
   "guide.changmin_villager_turret.help.hero.title": "Heroes",
