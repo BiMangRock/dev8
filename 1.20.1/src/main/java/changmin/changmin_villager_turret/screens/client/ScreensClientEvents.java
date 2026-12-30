@@ -44,6 +44,8 @@ public final class ScreensClientEvents {
     @SubscribeEvent
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
         BattleHud.receive(HudState.NONE);
+        BannerHud.clear();
+        RisingGround.clear();
     }
 
     /** 창 안의 터렛 그림에는 머리 위 이름표를 그리지 않습니다. */

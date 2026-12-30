@@ -2,20 +2,26 @@ package changmin.changmin_villager_turret.feature.turret.resource_villager1;
 
 import changmin.changmin_villager_turret.client.geo.UnitGeoRenderer;
 import changmin.changmin_villager_turret.feature.turret.common.AbstractResourceVillagerEntity;
+import changmin.changmin_villager_turret.feature.turret.resource_easy.ResourceVillagerEasyEntity;
+import changmin.changmin_villager_turret.screens.client.PlatePainter;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import org.joml.Matrix4f;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
+
+import java.util.Locale;
 
 /**
  * 자원 수확 주민(일반·쉬움) 공용 렌더러.
  * 두 주민은 같은 부모 클래스({@link AbstractResourceVillagerEntity})를 쓰므로 렌더러도 하나로 합쳤습니다.
  */
 public class ResourceVillagerRenderer<T extends AbstractResourceVillagerEntity> extends UnitGeoRenderer<T> {
+
+    private static final String TAG = "changmin_villager_turret.plate.";
+    private static final float REST_TICKS = 4800.0F;
 
     public ResourceVillagerRenderer(EntityRendererProvider.Context context, String name) {
         super(context, name, 0.5F);
@@ -26,139 +32,36 @@ public class ResourceVillagerRenderer<T extends AbstractResourceVillagerEntity> 
         return entity.isAlive();
     }
 
+    /** 머리 위의 나무 판: 이름과 단계, 전투 중인지와 남은 시간, 체력 막대, 다음 자원(쉬는 시간에는 다음 전투)까지의 막대 */
     @Override
-    protected void renderNameTag(T entity, Component displayName, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
-        double d0 = this.entityRenderDispatcher.distanceToSqr(entity);
-        if (d0 <= 4096.0D) {
-            float heightOffset = nameTagHeight(entity);
-            poseStack.pushPose();
-            poseStack.translate(0.0D, (double)heightOffset, 0.0D);
-            poseStack.mulPose(this.entityRenderDispatcher.cameraOrientation());
-            poseStack.scale(-0.025F, -0.025F, 0.025F);
-            Matrix4f matrix4f = poseStack.last().pose();
+    protected void renderNameTag(T entity, Component displayName, PoseStack pose, MultiBufferSource buffers, int light) {
+        if (this.entityRenderDispatcher.distanceToSqr(entity) > 4096.0D) return;
+        Font font = this.getFont();
+        boolean combat = entity.isCombatPhase();
+        int stage = entity.getTurretLevel();
+        String name = entity.hasCustomName() ? displayName.getString() : I18n.get(entity instanceof ResourceVillagerEasyEntity ? TAG + "easy" : TAG + "name");
+        String phase = I18n.get(combat ? TAG + "combat" : TAG + "rest");
+        int seconds = Mth.ceil(entity.getPhaseTimer() / 20.0F);
+        String clock = String.format(Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60);
+        int width = Math.max(104, Math.max(font.width(name) + 44, font.width(phase) + font.width(clock) + 20));
+        int left = -width / 2;
+        int right = left + width;
 
-            Font font = this.getFont();
+        pose.pushPose();
+        pose.translate(0.0D, nameTagHeight(entity), 0.0D);
+        pose.mulPose(this.entityRenderDispatcher.cameraOrientation());
+        pose.scale(-0.025F, -0.025F, 0.025F);
+        PlatePainter plate = new PlatePainter(pose, buffers, font);
+        plate.board(left, -30, width, 38);
+        plate.text(name, left + 6, -25, 0xFFFFFF);
+        for (int i = 1; i <= 5; i++) plate.pip(right - 31 + (i - 1) * 5, -24, i - stage);
+        plate.text(phase, left + 6, -13, combat ? 0xFFB7A6 : 0xBFE3EA);
+        plate.text(clock, right - 5 - font.width(clock), -13, 0xFFFFFF);
 
-            // 0. 이름표 렌더링 (Y축: -32.0F)
-            // 이름은 언어 파일(entity.changmin_villager_turret.*)을 따릅니다. 게임 언어가 한국어면 한국어로 표시
-            Component nameComponent = entity.getType().getDescription();
-            float nameWidth = (float)font.width(nameComponent);
-            font.drawInBatch(nameComponent, -nameWidth / 2.0F, -32.0F, -1, false, matrix4f, buffer, Font.DisplayMode.NORMAL, 0, packedLight);
-
-            // 1. 레벨 정보 텍스트 (Y축: -22.0F)
-            int levelValue = entity.getTurretLevel();
-            String levelText = (levelValue >= 5) ? "Lv. INFINITE" : String.format("Lv. %d", levelValue);
-            Component textComponent = Component.literal(levelText);
-            float textWidth = (float)font.width(textComponent);
-            float textX = -textWidth / 2.0F;
-            float lvlTextY = -22.0F;
-
-            font.drawInBatch(textComponent, textX, lvlTextY, -1, false, matrix4f, buffer, Font.DisplayMode.NORMAL, 0, packedLight);
-
-            // 2. [수정] 전투 상태 및 실시간 MM:SS 카운트다운 출력 (Y축: -12.0F)
-            boolean isCombat = entity.isCombatPhase();
-            int phaseTicksLeft = entity.getPhaseTimer();
-            int totalSecs = phaseTicksLeft / 20;
-            int mins = totalSecs / 60;
-            int secs = totalSecs % 60;
-
-            String phaseText;
-            int textColor;
-            if (isCombat) {
-                phaseText = String.format("[COMBAT] Remaining: %02d:%02d", mins, secs);
-                textColor = 0xFFFF4444; // 붉은색 전투 텍스트
-            } else {
-                phaseText = String.format("[PREP] Next Wave: %02d:%02d", mins, secs);
-                textColor = 0xFF55FF55; // 녹색 정비 대기 텍스트
-            }
-
-            Component cdComponent = Component.literal(phaseText);
-            float cdTextWidth = (float)font.width(cdComponent);
-            float cdTextX = -cdTextWidth / 2.0F;
-            float cdTextY = -12.0F;
-
-            font.drawInBatch(cdComponent, cdTextX, cdTextY, textColor, false, matrix4f, buffer, Font.DisplayMode.NORMAL, 0, packedLight);
-
-            // 게이지 바 가로폭 선언
-            float barWidth = 50.0F;
-            float barHeight = 3.0F;
-            float barX = -barWidth / 2.0F;
-
-            // ==========================================
-            // 🟩 3. HP 바 및 우측 체력 수치 렌더링 (Y축: 2.0F)
-            // ==========================================
-            float hpBarY = 2.0F;
-            float hpRatio = (float)entity.getHealth() / (float)entity.getMaxHealth();
-            if (hpRatio > 1.0F) hpRatio = 1.0F;
-            float currentHpWidth = barWidth * hpRatio;
-
-            // HP 바 배경
-            drawSolidQuad(matrix4f, buffer, barX, hpBarY, barX + barWidth, hpBarY + barHeight, 0x80505050);
-
-            // HP 바 전경 색상 결정
-            int healthColor = 0xFF00FF00;
-            if (hpRatio < 0.25F) {
-                healthColor = 0xFFFF0000;
-            } else if (hpRatio < 0.5F) {
-                healthColor = 0xFFFFFF00;
-            }
-            drawSolidQuad(matrix4f, buffer, barX, hpBarY, barX + currentHpWidth, hpBarY + barHeight, healthColor);
-
-            // HP 수치 출력
-            String hpTextVal = String.format("%d/%d", (int)entity.getHealth(), (int)entity.getMaxHealth());
-            float hpTextX = barX + barWidth + 4.0F;
-            float hpTextY = hpBarY - 2.5F;
-            font.drawInBatch(Component.literal(hpTextVal), hpTextX, hpTextY, -1, false, matrix4f, buffer, Font.DisplayMode.NORMAL, 0, packedLight);
-
-            // ==========================================
-            // 🟦 4. [수정] 가변형 프로그레스 바 렌더링 (Y축: 7.0F)
-            // ==========================================
-            float xpBarY = 7.0F;
-            float xpRatio;
-            String progressTextVal;
-
-            if (isCombat) {
-                // 전투 상태: 15초 자원 드롭 쿨타임 % 표시
-                xpRatio = (float)entity.getXp() / (float)entity.getNeededXp();
-                progressTextVal = String.format("Drop: %d%%", (entity.getXp() * 100) / entity.getNeededXp());
-            } else {
-                // 대기 상태: 4분(4800틱) 정비 시간 충전 % 표시
-                int totalPrepTicks = 4800;
-                int elapsedPrep = totalPrepTicks - entity.getPhaseTimer();
-                xpRatio = (float)elapsedPrep / totalPrepTicks;
-                progressTextVal = String.format("Prep: %d%%", (int)(xpRatio * 100));
-            }
-
-            if (xpRatio > 1.0F) xpRatio = 1.0F;
-            if (xpRatio < 0.0F) xpRatio = 0.0F;
-            float currentXpWidth = barWidth * xpRatio;
-
-            // 프로그레스 바 배경
-            drawSolidQuad(matrix4f, buffer, barX, xpBarY, barX + barWidth, xpBarY + barHeight, 0x80505050);
-
-            // 프로그레스 바 전경
-            int xpColor = isCombat ? 0xFF33CCFF : 0xFF55FF55; // 전투 시 파란색, 정비 시 연두색으로 유연 변경
-            drawSolidQuad(matrix4f, buffer, barX, xpBarY, barX + currentXpWidth, xpBarY + barHeight, xpColor);
-
-            // 우측 상태 백분율 텍스트 출력
-            float xpTextX = barX + barWidth + 4.0F;
-            float xpTextY = xpBarY - 2.5F;
-            font.drawInBatch(Component.literal(progressTextVal), xpTextX, xpTextY, xpColor, false, matrix4f, buffer, Font.DisplayMode.NORMAL, 0, packedLight);
-
-            poseStack.popPose();
-        }
-    }
-
-    private void drawSolidQuad(Matrix4f matrix, MultiBufferSource buffer, float minX, float minY, float maxX, float maxY, int color) {
-        float alpha = (float)(color >> 24 & 255) / 255.0F;
-        float red = (float)(color >> 16 & 255) / 255.0F;
-        float green = (float)(color >> 8 & 255) / 255.0F;
-        float blue = (float)(color & 255) / 255.0F;
-
-        VertexConsumer consumer = buffer.getBuffer(RenderType.lightning());
-        consumer.vertex(matrix, minX, maxY, 0.0F).color(red, green, blue, alpha).endVertex();
-        consumer.vertex(matrix, maxX, maxY, 0.0F).color(red, green, blue, alpha).endVertex();
-        consumer.vertex(matrix, maxX, minY, 0.0F).color(red, green, blue, alpha).endVertex();
-        consumer.vertex(matrix, minX, minY, 0.0F).color(red, green, blue, alpha).endVertex();
+        float health = Mth.clamp(entity.getHealth() / entity.getMaxHealth(), 0.0F, 1.0F);
+        plate.bar(left + 6, -3, width - 12, health, health < 0.25F ? 0xE0483D : health < 0.5F ? 0xE9C949 : 0x6FD05A);
+        float progress = combat ? (float) entity.getXp() / entity.getNeededXp() : 1.0F - entity.getPhaseTimer() / REST_TICKS;
+        plate.bar(left + 6, 2, width - 12, Mth.clamp(progress, 0.0F, 1.0F), combat ? 0xE9B949 : 0x4A93A3);
+        pose.popPose();
     }
 }

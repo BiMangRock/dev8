@@ -10,6 +10,12 @@ public final class ScreensConfig {
     public static final ForgeConfigSpec.BooleanValue MUTATIONS;
     public static final ForgeConfigSpec.DoubleValue SECOND_MUTATION_CHANCE;
     public static final ForgeConfigSpec.IntValue CLEAR_LEFTOVER;
+    public static final ForgeConfigSpec.IntValue STOP_SPAWN_SECONDS;
+    public static final ForgeConfigSpec.DoubleValue REPEAT_HEALTH;
+    public static final ForgeConfigSpec.DoubleValue REPEAT_HEALTH_MAX;
+    public static final ForgeConfigSpec.IntValue REPEAT_COUNT;
+    public static final ForgeConfigSpec.IntValue REPEAT_COUNT_MAX;
+    public static final ForgeConfigSpec.IntValue BOSS_EVERY;
     public static final ForgeConfigSpec.DoubleValue DANGER_HEALTH;
     public static final ForgeConfigSpec.DoubleValue PAD_SECONDS;
     public static final ForgeConfigSpec.IntValue PAD_RANGE;
@@ -38,6 +44,12 @@ public final class ScreensConfig {
         MUTATIONS = b.comment("웨이브 변이를 쓸지").define("mutations", true);
         SECOND_MUTATION_CHANCE = b.comment("변이가 두 개 붙을 확률").defineInRange("secondMutationChance", 0.30D, 0.0D, 1.0D);
         CLEAR_LEFTOVER = b.comment("시간이 끝났을 때 남은 좀비가 이 수 이하면 깬 것으로 봅니다").defineInRange("clearLeftover", 3, 0, 100);
+        STOP_SPAWN_SECONDS = b.comment("전투가 끝나기 이만큼(초) 전부터는 새 좀비가 나오지 않습니다. 0이면 끝까지 나옵니다").defineInRange("stopSpawnSeconds", 30, 0, 100);
+        REPEAT_HEALTH = b.comment("5단계를 한 번 반복할 때마다 늘어나는 좀비 체력의 비율").defineInRange("repeatHealth", 0.10D, 0.0D, 10.0D);
+        REPEAT_HEALTH_MAX = b.comment("반복으로 늘어나는 좀비 체력의 한도").defineInRange("repeatHealthMax", 2.0D, 0.0D, 10.0D);
+        REPEAT_COUNT = b.comment("5단계를 한 번 반복할 때마다 늘어나는, 한꺼번에 있을 수 있는 좀비 수").defineInRange("repeatCount", 4, 0, 100);
+        REPEAT_COUNT_MAX = b.comment("반복으로 늘어나는 좀비 수의 한도").defineInRange("repeatCountMax", 20, 0, 200);
+        BOSS_EVERY = b.comment("5단계를 이만큼 반복할 때마다 보스 웨이브가 옵니다. 0이면 오지 않습니다").defineInRange("bossEvery", 5, 0, 100);
         b.pop().push("hud");
         DANGER_HEALTH = b.comment("체력이 이 비율 이하인 터렛을 위험으로 표시").defineInRange("dangerHealth", 0.30D, 0.0D, 1.0D);
         b.pop().push("pad");

@@ -3,6 +3,7 @@ package changmin.changmin_villager_turret.screens.net;
 import changmin.changmin_villager_turret.changmin_villager_turret;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraftforge.network.NetworkDirection;
 import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.PacketDistributor;
@@ -11,7 +12,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 /** 화면과 편의 묶음의 통신 */
 public final class ScreensNetwork {
 
-    private static final String VERSION = "1";
+    private static final String VERSION = "2";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(changmin_villager_turret.MODID, "screens"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -31,10 +32,19 @@ public final class ScreensNetwork {
                 .encoder(ShopState::write).decoder(ShopState::read).consumer(ShopState::handle).add();
         CHANNEL.messageBuilder(ShopAction.class, id++, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(ShopAction::write).decoder(ShopAction::read).consumer(ShopAction::handle).add();
+        CHANNEL.messageBuilder(WaveBanner.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(WaveBanner::write).decoder(WaveBanner::read).consumer(WaveBanner::handle).add();
+        CHANNEL.messageBuilder(FoeRising.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(FoeRising::write).decoder(FoeRising::read).consumer(FoeRising::handle).add();
     }
 
     public static void sendToServer(Object message) {
         CHANNEL.sendToServer(message);
+    }
+
+    /** 이 엔티티가 보이는 모든 플레이어에게 */
+    public static void sendToWatchers(Entity entity, Object message) {
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> entity), message);
     }
 
     public static void send(ServerPlayer player, Object message) {

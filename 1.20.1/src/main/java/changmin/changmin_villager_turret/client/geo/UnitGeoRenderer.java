@@ -4,6 +4,7 @@ import changmin.changmin_villager_turret.api.TurretLook;
 import changmin.changmin_villager_turret.feature.animation.AnimatedUnit;
 import changmin.changmin_villager_turret.roulette.client.ClientLooks;
 import changmin.changmin_villager_turret.seolya.client.SeolyaTumble;
+import changmin.changmin_villager_turret.screens.client.RisingGround;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -50,6 +51,7 @@ public class UnitGeoRenderer<T extends LivingEntity & AnimatedUnit> extends GeoE
     @Override
     public void render(T entity, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         pose.pushPose();
+        RisingGround.sink(entity, partialTick, pose);
         ClientLooks.scale(entity, pose);
         super.render(entity, yaw, partialTick, pose, buffers, light);
         pose.popPose();

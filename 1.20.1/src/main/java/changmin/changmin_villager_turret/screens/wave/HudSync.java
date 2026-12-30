@@ -35,6 +35,9 @@ public final class HudSync {
 
     private static final int INTERVAL = 10;
 
+    /** 현황판에 한 번에 보일 수 있는 주민 수. 더 많으면 가까운 주민부터 */
+    private static final int MAX_ROWS = 5;
+
     /** 현황판이 떠 있는 플레이어. 멀어지면 한 번만 지우라고 알립니다. */
     private static final Set<UUID> SHOWN = new HashSet<>();
 
@@ -52,23 +55,44 @@ public final class HudSync {
     }
 
     public static void update(ServerPlayer player) {
-        AbstractResourceVillagerEntity villager = nearestVillager(player, WaveDirector.RANGE);
-        if (villager == null) {
+        List<AbstractResourceVillagerEntity> villagers = villagersNear(player, WaveDirector.RANGE);
+        if (villagers.isEmpty()) {
             if (SHOWN.remove(player.getUUID())) ScreensNetwork.send(player, HudState.NONE);
             return;
         }
         SHOWN.add(player.getUUID());
-        ScreensNetwork.send(player, describe(player, villager));
+        ScreensNetwork.send(player, describe(player, villagers));
     }
 
     @Nullable
     public static AbstractResourceVillagerEntity nearestVillager(Entity from, double range) {
-        return from.level().getEntitiesOfClass(AbstractResourceVillagerEntity.class, from.getBoundingBox().inflate(range),
-                        villager -> villager.isAlive() && villager.distanceToSqr(from) <= range * range)
-                .stream().min(Comparator.comparingDouble(from::distanceToSqr)).orElse(null);
+        List<AbstractResourceVillagerEntity> villagers = villagersNear(from, range);
+        return villagers.isEmpty() ? null : villagers.get(0);
     }
 
-    private static HudState describe(Player player, AbstractResourceVillagerEntity villager) {
+    /** 가까운 순서 */
+    private static List<AbstractResourceVillagerEntity> villagersNear(Entity from, double range) {
+        List<AbstractResourceVillagerEntity> villagers = new ArrayList<>(from.level().getEntitiesOfClass(AbstractResourceVillagerEntity.class,
+                from.getBoundingBox().inflate(range), villager -> villager.isAlive() && villager.distanceToSqr(from) <= range * range));
+        villagers.sort(Comparator.comparingDouble(from::distanceToSqr));
+        return villagers;
+    }
+
+    /** 걸어 다녀도 줄이 바뀌지 않도록 거리와 상관없는 순서로 늘어놓습니다. */
+    private static List<HudState.Row> rows(List<AbstractResourceVillagerEntity> villagers) {
+        if (villagers.size() < 2) return List.of();
+        return villagers.stream().limit(MAX_ROWS).sorted(Comparator.comparing(Entity::getUUID)).map(HudSync::row).toList();
+    }
+
+    private static HudState.Row row(AbstractResourceVillagerEntity villager) {
+        boolean combat = villager.isCombatPhase();
+        return new HudState.Row(villager.getId(), combat, villager instanceof ResourceVillagerEasyEntity, WaveDirector.number(villager),
+                villager.getTurretLevel(), villager.getPhaseTimer(), combat ? villager.countWaveZombies() : 0,
+                List.copyOf(WaveDirector.mutations(villager)), WaveDirector.lastCleared(villager), WaveDirector.isSpawnOver(villager));
+    }
+
+    private static HudState describe(Player player, List<AbstractResourceVillagerEntity> villagers) {
+        AbstractResourceVillagerEntity villager = villagers.get(0);
         boolean combat = villager.isCombatPhase();
         AABB area = villager.getBoundingBox().inflate(WaveDirector.RANGE);
         double limit = ScreensConfig.DANGER_HEALTH.get();
@@ -81,6 +105,7 @@ public final class HudSync {
         return new HudState(true, combat, villager instanceof ResourceVillagerEasyEntity, WaveDirector.number(villager),
                 villager.getTurretLevel(), villager.getPhaseTimer(), combat ? villager.countWaveZombies() : 0,
                 List.copyOf(WaveDirector.mutations(villager)), WaveDirector.streak(villager), WaveDirector.lastCleared(villager),
-                danger, hurt.size() - danger.size(), WavePadEntity.standingTicks(player), WavePadEntity.requiredTicks());
+                danger, hurt.size() - danger.size(), WavePadEntity.standingTicks(player), WavePadEntity.requiredTicks(),
+                villager.getId(), WaveDirector.isSpawnOver(villager), (int) Math.round(WaveDirector.extraHealth(villager) * 100.0D), rows(villagers));
     }
 }

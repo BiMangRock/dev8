@@ -20,12 +20,15 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * 전투 현황판. 자리와 규칙은 도안(battle-hud)과 같습니다.
  * 좌표 c는 화면 가운데, top은 판의 위쪽입니다.
+ * 근처에 자원 수확 주민이 둘 이상이면 큰 판 대신 주민마다 한 줄씩 보여 줍니다.
  */
 public final class BattleHud {
 
@@ -46,6 +49,8 @@ public final class BattleHud {
     private static final int GREEN = 0xC9F0A8;
     private static final int RED = 0xFFB7A6;
     private static final int TEAL = 0x11302E;
+    private static final int ICE = 0xBFE3EA;
+    private static final int WARN_SHADOW = 0x5E1A17;
 
     private static final int TOP = 5;
     private static final int BOSS_BAR_STEP = 19;
@@ -53,6 +58,10 @@ public final class BattleHud {
     private static final int LATE_TICKS = 200;
     private static final long NAME_MS = 6000L;
     private static final long RESULT_MS = 4000L;
+
+    /** 주민마다 한 줄 */
+    private static final int ROW_HEIGHT = 19;
+    private static final int ROW_STEP = 21;
 
     private static final int[] FIGHT_TICKS = {2400, 4800, 7200, 9600, 12000};
     private static final int REST_TICKS = 4800;
@@ -72,6 +81,8 @@ public final class BattleHud {
     private static long namedAt;
     private static long resultAt = -RESULT_MS;
     private static int bossBars;
+    /** 방금 웨이브가 끝난 주민과 그때 */
+    private static final Map<Integer, Long> ENDED = new HashMap<>();
 
     private final GuiGraphics gui;
     private final Font font;
@@ -97,8 +108,15 @@ public final class BattleHud {
 
     public static void receive(HudState next) {
         long now = Util.getMillis();
-        if (next.present() && next.combat() && (!state.present() || !state.combat() || state.number() != next.number())) namedAt = now;
-        if (state.present() && state.combat() && next.present() && !next.combat()) resultAt = now;
+        // 가까운 주민이 바뀐 것은 웨이브가 끝난 것이 아닙니다
+        boolean same = state.present() && next.present() && state.villager() == next.villager();
+        if (next.present() && next.combat() && (!same || !state.combat() || state.number() != next.number())) namedAt = now;
+        if (same && state.combat() && !next.combat()) resultAt = now;
+        else if (!same) resultAt = -RESULT_MS;
+        ENDED.values().removeIf(at -> now - at >= RESULT_MS);
+        for (HudState.Row row : next.rows()) {
+            if (!row.combat() && state.rows().stream().anyMatch(old -> old.villager() == row.villager() && old.combat())) ENDED.put(row.villager(), now);
+        }
         state = next;
         receivedAt = now;
     }
@@ -136,6 +154,12 @@ public final class BattleHud {
         Mode mode = fit(ScreensClientConfig.HUD_MODE.get(), top);
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
+        if (mode == Mode.FULL && !state.rows().isEmpty()) {
+            // 룰렛이나 상자를 보는 동안에는 가리지 않게 한 줄로 줄입니다
+            if (PropRenderer.isSceneSeen()) hud.small();
+            else hud.rows();
+            return;
+        }
         switch (mode) {
             case FULL -> hud.full();
             case SMALL -> hud.small();
@@ -159,7 +183,7 @@ public final class BattleHud {
         if (!(mc.screen instanceof ChatScreen)) return mode;
         Window window = mc.getWindow();
         int chatTop = window.getGuiScaledHeight() - 48 - mc.gui.getChat().getHeight();
-        int need = top + (state.combat() ? 50 : 84);
+        int need = top + (!state.rows().isEmpty() ? state.rows().size() * ROW_STEP : state.combat() ? 50 : 84);
         if (mode == Mode.FULL && chatTop < need) mode = Mode.SMALL;
         if (mode == Mode.SMALL && chatTop < top + 7) mode = Mode.HIDDEN;
         return mode;
@@ -167,7 +191,8 @@ public final class BattleHud {
 
     private void full() {
         boolean combat = state.combat();
-        boolean late = combat && !isBoardHidden() && this.ticksLeft <= LATE_TICKS;
+        boolean soon = combat && !isBoardHidden() && this.ticksLeft <= LATE_TICKS;
+        boolean late = soon || combat && !isBoardHidden() && state.spawnOver();
         if (!PropRenderer.isSceneSeen()) {
             if (combat) zombieCount();
             else restPanel();
@@ -191,7 +216,7 @@ public final class BattleHud {
         }
 
         String clock = clock();
-        text(clock, this.c + 40 - width(clock), this.top + 3, late && !blink(600) ? RED : WHITE, DARK);
+        text(clock, this.c + 40 - width(clock), this.top + 3, late && !(soon && blink(600)) ? RED : WHITE, DARK);
         HudParts.BAR_BG.draw(this.gui, this.c - 41, this.top + 12);
         (combat ? late ? HudParts.BAR_LAST : HudParts.BAR_TIME : HudParts.BAR_REST)
                 .draw(this.gui, this.c - 40, this.top + 13, Mth.ceil(80 * progress()));
@@ -199,7 +224,7 @@ public final class BattleHud {
         if (combat) {
             mutations();
             streak();
-            danger();
+            danger(this.c + 47, this.top + 22);
         } else {
             HudParts.MUTATION_FRAME.draw(this.gui, this.c - 67, this.top);
             HudParts.UNKNOWN.draw(this.gui, this.c - 65, this.top + 2);
@@ -249,22 +274,35 @@ public final class BattleHud {
         boolean ok = !isBoardHidden() && state.zombies() <= 3;
         String count = isBoardHidden() ? "?" : String.valueOf(state.zombies());
         int w = 22 + width(count) + (ok ? 11 : 0);
-        int x = this.c - w / 2;
+        String side = countTag();
+        int sideWidth = side.isEmpty() ? 0 : width(side) + 9;
+        int x = Math.max(this.c - 46, this.c - (w + (side.isEmpty() ? 0 : sideWidth + 2)) / 2); // 왼쪽의 변이 이름과 겹치지 않게
         int y = this.top + 23;
         chains(this.top + 20);
+        if (!side.isEmpty()) {
+            HudParts.TAG_WARN.stretch(this.gui, x, y, sideWidth, 13, 3);
+            text(side, x + 5, y + 3, WHITE, WARN_SHADOW);
+            x += sideWidth + 2;
+        }
         (ok ? HudParts.TAG_OK : HudParts.TAG).stretch(this.gui, x, y, w, 13, 3);
         HudParts.ZOMBIE.draw(this.gui, x + 4, y + 2);
         text(count, x + 16, y + 3, ok ? WHITE : INK, ok ? 0x1C2A1A : -1);
         if (ok) HudParts.CHECK.draw(this.gui, x + w - 13, y + 3);
     }
 
+    /** 좀비 수 옆의 빨간 이름표. 없으면 빈 글 */
+    private static String countTag() {
+        if (isBoardHidden()) return "";
+        if (state.spawnOver()) return tr("spawn_over");
+        return state.extraHealth() > 0 ? tr("extra_health", state.extraHealth()) : "";
+    }
+
     /** 위험한 터렛. 얼굴이 아파하는 표정과 번갈아 깜빡입니다. */
-    private void danger() {
+    private void danger(int left, int y) {
         boolean on = blink(900);
         for (int i = 0; i < state.danger().size(); i++) {
             HudState.Danger turret = state.danger().get(i);
-            int x = this.c + 47 + i * 22;
-            int y = this.top + 22;
+            int x = left + i * 22;
             (on ? HudParts.FACE_WARN_2 : HudParts.FACE_WARN).draw(this.gui, x, y);
             HudParts.turretFace(this.gui, x + 2, y + 2, BuiltInRegistries.ENTITY_TYPE.getKey(BuiltInRegistries.ENTITY_TYPE.byId(turret.type())).getPath(), on);
             HudParts.HEALTH.draw(this.gui, x + 2, y + 21, Mth.clamp(Mth.ceil(18 * turret.health()), 1, 18));
@@ -272,8 +310,8 @@ public final class BattleHud {
         if (state.more() > 0) {
             String more = "+" + state.more();
             int w = width(more) + 7;
-            HudParts.TAG_WARN.stretch(this.gui, this.c + HALF_WIDTH - w, this.top + 45, w, 13, 3);
-            text(more, this.c + HALF_WIDTH - w + 4, this.top + 48, WHITE, 0x5E1A17);
+            HudParts.TAG_WARN.stretch(this.gui, left + 44 - w, y + 23, w, 13, 3);
+            text(more, left + 48 - w, y + 26, WHITE, WARN_SHADOW);
         }
     }
 
@@ -329,6 +367,70 @@ public final class BattleHud {
         text(left, x + 83, y + 4, GOLD, TEAL);
     }
 
+    /** 주민마다 한 줄. 노란 테두리가 가장 가까운 주민입니다. */
+    private void rows() {
+        List<HudState.Row> rows = state.rows();
+        int titles = rows.stream().mapToInt(row -> width(rowTitle(row))).max().orElse(0);
+        int bar = 24 + Math.max(titles, 28);
+        int w = bar + 140;
+        int x = this.c - w / 2;
+        for (int i = 0; i < rows.size(); i++) row(rows.get(i), x, this.top - 1 + i * ROW_STEP, w, bar);
+        danger(x + w + 3, this.top - 1);
+        if (!state.combat() && onPad()) padCount(this.top + 1 + rows.size() * ROW_STEP);
+    }
+
+    private static boolean justEnded(HudState.Row row) {
+        return !row.combat() && ENDED.containsKey(row.villager());
+    }
+
+    private static String rowTitle(HudState.Row row) {
+        if (justEnded(row)) return tr(row.cleared() ? "clear" : "failed");
+        if (!row.combat()) return tr("resting");
+        return row.stage() >= 5 && row.number() > 5 ? tr("repeat", row.number() - 4) : tr("stage", row.stage());
+    }
+
+    private void row(HudState.Row row, int x, int y, int w, int bar) {
+        boolean near = row.villager() == state.villager();
+        boolean hidden = row.combat() && isBoardHidden();
+        HudParts.MINI.stretch(this.gui, x, y, w, ROW_HEIGHT, 3);
+        if (near) {
+            fill(x, y, w, 1, GOLD);
+            fill(x, y + ROW_HEIGHT - 1, w, 1, GOLD);
+            fill(x, y + 1, 1, ROW_HEIGHT - 2, GOLD);
+            fill(x + w - 1, y + 1, 1, ROW_HEIGHT - 2, GOLD);
+        }
+        HudParts.turretFaceSmall(this.gui, x + 4, y + 3, 13, row.easy() ? "resource_villager_easy" : "resource_villager");
+        int title = justEnded(row) ? row.cleared() ? GREEN : RED : near ? GOLD : WHITE;
+        text(rowTitle(row), x + 21, y + 6, title, DARK);
+
+        float left = Math.max(0.0F, row.ticksLeft() - elapsedTicks());
+        boolean soon = row.combat() && !hidden && left <= LATE_TICKS;
+        boolean late = soon || row.combat() && !hidden && row.spawnOver();
+        float total = row.combat() ? FIGHT_TICKS[Mth.clamp(row.stage(), 1, 5) - 1] : REST_TICKS;
+        fill(x + bar, y + 7, 40, 5, DARK);
+        fill(x + bar + 1, y + 8, 38, 3, INK);
+        fill(x + bar + 1, y + 8, Mth.ceil(38 * (hidden ? 1.0F : Mth.clamp(left / total, 0.0F, 1.0F))), 3, !row.combat() ? 0x4A93A3 : late ? 0xC9483D : 0xE9B949);
+        text(hidden ? "?:??" : clock(left), x + bar + 45, y + 6, late && !(soon && blink(600)) ? RED : WHITE, DARK);
+        int rest = x + bar + 72;
+        if (row.combat()) {
+            HudParts.ZOMBIE.draw(this.gui, rest, y + 5);
+            text(hidden ? "?" : String.valueOf(row.zombies()), rest + 12, y + 6, !hidden && row.zombies() <= 3 ? GREEN : WHITE, DARK);
+            for (int i = 0; i < row.mutations().size(); i++) {
+                HudParts.mutationIcon(this.gui, x + w - 19 - i * 17, y + 2, row.mutations().get(i));
+            }
+        } else {
+            String next = tr("next", Math.min(5, row.stage() + 1));
+            text(next, Math.min(rest, x + w - 6 - width(next)), y + 6, ICE, DARK);
+        }
+    }
+
+    /** 배너가 현황판을 가리지 않도록, 현황판이 끝나는 높이 */
+    static int bottom() {
+        if (!state.present() || ScreensClientConfig.HUD_MODE.get() == Mode.HIDDEN) return TOP;
+        if (ScreensClientConfig.HUD_MODE.get() == Mode.SMALL) return TOP + 14;
+        return TOP + (state.rows().isEmpty() ? 38 : state.rows().size() * ROW_STEP);
+    }
+
     /** 한 줄로 줄인 모습 */
     private void small() {
         boolean combat = state.combat();
@@ -343,7 +445,7 @@ public final class BattleHud {
         text(title, x + 5, y + 3, WHITE, DARK);
         fill(bar, y + 4, 34, 5, DARK);
         fill(bar + 1, y + 5, 32, 3, INK);
-        fill(bar + 1, y + 5, Mth.ceil(32 * progress()), 3, !combat ? 0x4A93A3 : this.ticksLeft <= LATE_TICKS ? 0xC9483D : 0xE9B949);
+        fill(bar + 1, y + 5, Mth.ceil(32 * progress()), 3, !combat ? 0x4A93A3 : this.ticksLeft <= LATE_TICKS || state.spawnOver() ? 0xC9483D : 0xE9B949);
         if (combat) HudParts.ZOMBIE.draw(this.gui, bar + 38, y + 2);
         text(value, bar + (combat ? 50 : 39), y + 3, ok ? GREEN : WHITE, DARK);
 
@@ -385,8 +487,11 @@ public final class BattleHud {
     }
 
     private String clock() {
-        if (isBoardHidden()) return "?:??";
-        int seconds = Mth.ceil(this.ticksLeft / 20.0F);
+        return isBoardHidden() ? "?:??" : clock(this.ticksLeft);
+    }
+
+    private static String clock(float ticks) {
+        int seconds = Mth.ceil(ticks / 20.0F);
         return String.format(Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60);
     }
 
