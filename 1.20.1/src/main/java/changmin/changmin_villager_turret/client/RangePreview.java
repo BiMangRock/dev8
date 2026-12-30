@@ -1,6 +1,5 @@
 package changmin.changmin_villager_turret.client;
 
-import changmin.changmin_villager_turret.effects.ModParticles;
 import changmin.changmin_villager_turret.changmin_villager_turret;
 import changmin.changmin_villager_turret.config.TurretConfig;
 import changmin.changmin_villager_turret.feature.turret.bee_summoner_turret.BeeSummonerTurretEntity;
@@ -9,15 +8,15 @@ import changmin.changmin_villager_turret.feature.turret.healer.HealerTurretEntit
 import changmin.changmin_villager_turret.feature.turret.trident_turret.TridentTurretEntity;
 import changmin.changmin_villager_turret.feature.turret.villager_turret.VillagerTurretEntity;
 import changmin.changmin_villager_turret.registry.ModEntityTypes;
+import changmin.changmin_villager_turret.signs.client.UnitColors;
 import changmin.changmin_villager_turret.util.BallisticAim;
-import org.joml.Vector3f;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
-import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SpawnEggItem;
@@ -32,11 +31,14 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 
 /**
  * 🎯 사거리 미리보기 (클라이언트 전용, 본인 화면에만 보임)
  *
- *  - 터렛 스폰알을 들고 있으면: 조준한 바닥(설치될 자리)에 기본 사거리 원
+ *  - 터렛 스폰알을 들고 있으면: 조준한 바닥(설치될 자리)에 기본 사거리 원, 둘레 터렛의 사거리는 옅게
  *  - 웅크린 채 터렛을 바라보면(최대 32블록): 그 터렛의 현재 사거리 원 (업그레이드 반영)
  *
  * 주민 터렛은 "설정 사거리 / 표적 탐지 거리 / 화살이 실제로 닿는 거리" 중 가장 짧은 값을 그립니다.
@@ -45,52 +47,78 @@ import javax.annotation.Nullable;
 @Mod.EventBusSubscriber(modid = changmin_villager_turret.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class RangePreview {
 
-    private static final int DRAW_INTERVAL_TICKS = 4;
+    /** 스폰알을 들었을 때 함께 보여 줄 둘레의 터렛 수와, 그 가운데 바닥까지 칠할 수 */
+    private static final int MOST_NEIGHBORS = 8;
+    private static final int FILLED_NEIGHBORS = 2;
     private static final double LOOK_DISTANCE = 32.0D;
     /** 터렛 표적 탐지 거리(FOLLOW_RANGE 기본값). 주민 터렛은 이 거리 안의 적만 표적으로 잡습니다. */
     private static final double VILLAGER_TURRET_DETECT_RANGE = 16.0D;
 
     private RangePreview() {}
 
+    /**
+     * 바닥에 그릴 사거리 하나. 그리는 일은 signs/client/RangeArt가 합니다.
+     *
+     * @param id     터렛의 엔티티 번호. 들고 있는 스폰알이면 -1
+     * @param main   지금 보고 있는 것인지. 아니면 둘레의 다른 터렛이라 옅게 그립니다.
+     * @param filled 바닥까지 칠할지
+     */
+    public record Shown(int id, EntityType<?> type, Vec3 center, double radius, boolean main, boolean filled) {
+        public int color() { return UnitColors.of(this.type); }
+    }
+
+    private static List<Shown> shown = List.of();
+
+    public static List<Shown> shown() { return shown; }
+
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
+        if (event.phase == TickEvent.Phase.END) shown = find(Minecraft.getInstance());
+    }
 
-        Minecraft mc = Minecraft.getInstance();
+    private static List<Shown> find(Minecraft mc) {
         LocalPlayer player = mc.player;
         ClientLevel level = mc.level;
-        if (player == null || level == null || mc.isPaused()) return;
-        if (player.tickCount % DRAW_INTERVAL_TICKS != 0) return;
+        if (player == null || level == null) return List.of();
 
-        // 1. 터렛 스폰알을 들고 있으면 설치 예정 위치에 기본 사거리
+        // 1. 터렛 스폰알을 들고 있으면 설치 예정 위치에 기본 사거리, 둘레의 터렛은 옅게
         EntityType<?> eggType = heldTurretEggType(player);
         if (eggType != null) {
-            if (mc.hitResult instanceof BlockHitResult blockHit && blockHit.getType() == HitResult.Type.BLOCK) {
-                BlockPos pos = blockHit.getBlockPos().relative(blockHit.getDirection());
-                double range = defaultRange(eggType);
-                if (range > 0.0D) {
-                    drawRing(level, new Vec3(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D), range, colorOf(eggType));
-                }
-            }
-            return;
+            if (!(mc.hitResult instanceof BlockHitResult blockHit) || blockHit.getType() != HitResult.Type.BLOCK) return List.of();
+            BlockPos pos = blockHit.getBlockPos().relative(blockHit.getDirection());
+            Vec3 center = new Vec3(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D);
+            List<Shown> all = new ArrayList<>();
+            neighbors(level, center, defaultRange(eggType), all);
+            all.add(new Shown(-1, eggType, center, defaultRange(eggType), true, true));
+            return all;
         }
 
         // 2. 웅크린 채 터렛을 바라보면 현재 사거리
-        if (player.isShiftKeyDown()) {
-            AbstractTurretEntity turret = lookedAtTurret(player);
-            if (turret != null) {
-                double range = changmin.changmin_villager_turret.potions.TurretPotions.range(turret, currentRange(turret));
-                if (range > 0.0D) {
-                    drawRing(level, turret.position(), range, colorOf(turret.getType()));
-                }
-            }
+        AbstractTurretEntity turret = player.isShiftKeyDown() ? lookedAtTurret(player) : null;
+        double range = turret == null ? 0.0D : rangeOf(turret);
+        return range > 0.0D ? List.of(new Shown(turret.getId(), turret.getType(), turret.position(), range, true, true)) : List.of();
+    }
+
+    private static void neighbors(ClientLevel level, Vec3 center, double range, List<Shown> all) {
+        List<AbstractTurretEntity> near = level.getEntitiesOfClass(AbstractTurretEntity.class, new AABB(center, center).inflate(range + VILLAGER_TURRET_DETECT_RANGE), LivingEntity::isAlive);
+        near.sort(Comparator.comparingDouble(turret -> turret.distanceToSqr(center)));
+        for (AbstractTurretEntity turret : near) {
+            double other = rangeOf(turret);
+            if (other <= 0.0D) continue;
+            all.add(new Shown(turret.getId(), turret.getType(), turret.position(), other, false, all.size() < FILLED_NEIGHBORS));
+            if (all.size() >= MOST_NEIGHBORS) return;
         }
+    }
+
+    /** 물약까지 반영한 지금 사거리 */
+    private static double rangeOf(AbstractTurretEntity turret) {
+        return changmin.changmin_villager_turret.potions.TurretPotions.range(turret, currentRange(turret));
     }
 
     // ── 사거리 계산 ──
 
     /** 설치 직후(업그레이드 0) 기본 사거리 */
-    private static double defaultRange(EntityType<?> type) {
+    public static double defaultRange(EntityType<?> type) {
         if (type == ModEntityTypes.VILLAGER_TURRET.get()) return villagerTurretRange(TurretConfig.arrowSpeed(), false);
         if (type == ModEntityTypes.TRIDENT_TURRET.get()) return 16.0D;
         if (type == ModEntityTypes.TANKER_TURRET.get()) return 10.0D;      // 도발 범위
@@ -146,19 +174,6 @@ public final class RangePreview {
         return range;
     }
 
-    // ── 색상 (터렛마다 구분) ──
-    private static Vector3f colorOf(EntityType<?> type) {
-        if (type == ModEntityTypes.TRIDENT_TURRET.get()) return new Vector3f(0.2F, 0.8F, 1.0F);
-        if (type == ModEntityTypes.TANKER_TURRET.get()) return new Vector3f(1.0F, 0.55F, 0.1F);
-        if (type == ModEntityTypes.HEALER_TURRET.get()) return new Vector3f(1.0F, 0.45F, 0.75F);
-        if (type == ModEntityTypes.LIGHTNING_WIZARD.get()) return new Vector3f(0.6F, 0.3F, 1.0F);
-        if (type == ModEntityTypes.PLASMA_WIZARD.get()) return new Vector3f(0.2F, 0.4F, 1.0F);
-        if (type == ModEntityTypes.BEE_SUMMONER_TURRET.get()) return new Vector3f(1.0F, 0.85F, 0.2F);
-        if (type == ModEntityTypes.IRON_GOLEM_TURRET.get()) return new Vector3f(0.85F, 0.85F, 0.85F);
-        if (type == ModEntityTypes.SNOW_GOLEM_TURRET.get()) return new Vector3f(0.6F, 0.9F, 1.0F);
-        return new Vector3f(0.3F, 1.0F, 0.3F); // 주민 터렛: 초록
-    }
-
     // ── 보조 ──
 
     @Nullable
@@ -182,17 +197,5 @@ public final class RangePreview {
         EntityHitResult hit = ProjectileUtil.getEntityHitResult(player.level(), player, eye, end, searchBox,
                 e -> e instanceof AbstractTurretEntity && e.isAlive());
         return hit != null && hit.getEntity() instanceof AbstractTurretEntity turret ? turret : null;
-    }
-
-    /** 바닥 높이에 파티클로 원을 그립니다. 반지름에 비례해 점 개수를 정하되 너무 많아지지 않게 제한 */
-    private static void drawRing(ClientLevel level, Vec3 center, double radius, Vector3f color) {
-        int points = Mth.clamp((int) (2.0D * Math.PI * radius * 1.2D), 24, 180);
-        double y = center.y + 0.15D;
-        for (int i = 0; i < points; i++) {
-            double angle = (Math.PI * 2.0D) * i / points;
-            double x = center.x + Math.cos(angle) * radius;
-            double z = center.z + Math.sin(angle) * radius;
-            level.addParticle(ModParticles.RANGE_DOT.get(), x, y, z, color.x(), color.y(), color.z());
-        }
     }
 }

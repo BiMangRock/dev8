@@ -2,6 +2,8 @@ package changmin.changmin_villager_turret.feature.turret.common;
 
 import changmin.changmin_villager_turret.effects.ModParticles;
 import changmin.changmin_villager_turret.api.Shouter;
+import changmin.changmin_villager_turret.api.TurretLook;
+import changmin.changmin_villager_turret.api.Ultimate;
 import changmin.changmin_villager_turret.api.UnitVoice;
 import changmin.changmin_villager_turret.combat.carry.CarryUnit;
 import changmin.changmin_villager_turret.screens.menu.UpgradeMenu;
@@ -17,9 +19,9 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.control.BodyRotationControl;
 import changmin.changmin_villager_turret.ally.IAlly;
 import changmin.changmin_villager_turret.guide.TurretAdvancements;
-import net.minecraft.ChatFormatting;
+import changmin.changmin_villager_turret.signs.net.LevelCue;
+import changmin.changmin_villager_turret.signs.net.SignsNetwork;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.TranslatableComponent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -54,8 +56,8 @@ public abstract class AbstractTurretEntity extends PathfinderMob implements IAll
 
     private static final EntityDataAccessor<Integer> ANIMATION = SynchedEntityData.defineId(AbstractTurretEntity.class, EntityDataSerializers.INT);
 
-    /** 레벨업 문구를 보여줄 반경(블록) */
-    private static final double LEVEL_UP_NOTIFY_RANGE = 16.0D;
+    /** 이 안에 있는 플레이어가 높은 레벨의 발전과제를 얻습니다. */
+    private static final double VETERAN_RANGE = 16.0D;
 
     @Nullable
     protected Player tradingPlayer;
@@ -125,6 +127,10 @@ public abstract class AbstractTurretEntity extends PathfinderMob implements IAll
     // ── 레벨·경험치 공통 API ──
     public abstract int getTurretLevel();
 
+    /** 궁극기가 얼마나 찼는지. 서버에서만 맞는 값입니다. 궁극기가 없으면 null */
+    @Nullable
+    public Ultimate ultimate() { return null; }
+
     /** 레벨에 따라 모습이 바뀌는 터렛인지. 스스로 모습을 바꾸는 황금 여왕과 황금 박쥐는 아닙니다. */
     public boolean hasLevelLooks() { return true; }
 
@@ -165,27 +171,21 @@ public abstract class AbstractTurretEntity extends PathfinderMob implements IAll
     }
 
     /**
-     * 🎉 레벨업 연출: 파티클 + 주변 플레이어에게 "OO Lv.N 달성!" 문구 (언어 파일 키: changmin_villager_turret.levelup)
+     * 🎉 레벨업 연출: 파티클 + 터렛 옆에 솟는 "Lv.N!" 글자. 모습이 바뀌는 레벨에는 빛기둥도 섭니다. (signs/client/LevelUpArt)
      * 각 터렛의 addXp()에서 레벨이 오른 직후 호출됩니다.
      */
     protected void celebrateLevelUp(int newLevel) {
         if (!(this.level instanceof ServerLevel serverLevel)) return;
         this.animator.playIfFree(UnitAnimationSet.CHEER);
 
-        ModParticles.fountain(serverLevel, this, ModParticles.LEVELUP_STAR.get(), 12, 0.22D);
-        ModParticles.fountain(serverLevel, this, ModParticles.LEVELUP_EMERALD.get(), 7, 0.16D);
+        boolean grown = this.hasLevelLooks() && TurretLook.changesAt(newLevel);
+        ModParticles.fountain(serverLevel, this, ModParticles.LEVELUP_STAR.get(), grown ? 26 : 12, grown ? 0.34D : 0.22D);
+        ModParticles.fountain(serverLevel, this, ModParticles.LEVELUP_EMERALD.get(), grown ? 14 : 7, grown ? 0.26D : 0.16D);
+        SignsNetwork.sendToWatchers(this, new LevelCue(this.getId(), newLevel, grown));
 
-        Component message = new TranslatableComponent("changmin_villager_turret.levelup",
-                this.getType().getDescription(), newLevel).withStyle(ChatFormatting.GOLD);
-
-        double rangeSqr = LEVEL_UP_NOTIFY_RANGE * LEVEL_UP_NOTIFY_RANGE;
+        if (newLevel < TurretAdvancements.VETERAN_LEVEL) return;
         for (ServerPlayer player : serverLevel.players()) {
-            if (player.distanceToSqr(this) <= rangeSqr) {
-                player.displayClientMessage(message, true); // 핫바 위 문구
-                if (newLevel >= TurretAdvancements.VETERAN_LEVEL) {
-                    TurretAdvancements.award(player, TurretAdvancements.VETERAN);
-                }
-            }
+            if (player.distanceToSqr(this) <= VETERAN_RANGE * VETERAN_RANGE) TurretAdvancements.award(player, TurretAdvancements.VETERAN);
         }
     }
 

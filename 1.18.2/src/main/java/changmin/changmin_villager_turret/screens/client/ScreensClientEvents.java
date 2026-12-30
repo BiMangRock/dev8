@@ -31,6 +31,7 @@ public final class ScreensClientEvents {
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
+        BossBar.tick();
         while (ScreensClient.HUD_KEY.consumeClick()) {
             ScreensClientConfig.HUD_MODE.set(ScreensClientConfig.HUD_MODE.get().next());
         }

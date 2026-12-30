@@ -32,6 +32,11 @@ public final class TurretLook {
         return BODY_SCALES[stage(entity) - 1];
     }
 
+    /** 보통 터렛이 이 레벨이 되는 순간 모습이 바뀌는지 */
+    public static boolean changesAt(int level) {
+        return stageAt(level, TURRET_LEVELS) != stageAt(level - 1, TURRET_LEVELS);
+    }
+
     private static int stageAt(int level, int[] starts) {
         int stage = 1;
         for (int start : starts) if (level >= start) stage++;

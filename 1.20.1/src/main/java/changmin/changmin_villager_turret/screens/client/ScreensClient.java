@@ -55,6 +55,12 @@ public final class ScreensClient {
     public static void registerOverlays(RegisterGuiOverlaysEvent event) {
         event.registerAbove(VanillaGuiOverlay.BOSS_EVENT_PROGRESS.id(), "turret_battle_hud",
                 (screen, gui, partialTick, width, height) -> BattleHud.render(gui, width, height));
+        event.registerAbove(VanillaGuiOverlay.BOSS_EVENT_PROGRESS.id(), "turret_boss_bar",
+                (screen, gui, partialTick, width, height) -> BossBar.render(gui, width));
+        event.registerAbove(VanillaGuiOverlay.BOSS_EVENT_PROGRESS.id(), "turret_hero_list",
+                (screen, gui, partialTick, width, height) -> HeroHud.render(gui, width, height));
+        event.registerAbove(VanillaGuiOverlay.BOSS_EVENT_PROGRESS.id(), "turret_range_tag",
+                (screen, gui, partialTick, width, height) -> RangeTag.render(gui, width, height));
         event.registerAbove(VanillaGuiOverlay.BOSS_EVENT_PROGRESS.id(), "turret_wave_banner",
                 (screen, gui, partialTick, width, height) -> BannerHud.render(gui, width, height));
     }

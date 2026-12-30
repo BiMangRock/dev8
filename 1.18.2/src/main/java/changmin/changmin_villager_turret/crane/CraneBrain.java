@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.crane;
 
+import changmin.changmin_villager_turret.api.Ultimate;
 import changmin.changmin_villager_turret.api.HeroSounds;
 import changmin.changmin_villager_turret.combat.Foes;
 import changmin.changmin_villager_turret.combat.carry.CarryMode;
@@ -86,6 +87,8 @@ final class CraneBrain {
     CraneBrain(CloudCraneEntity hero) {
         this.hero = hero;
     }
+
+    Ultimate ultimate() { return new Ultimate(this.vitalIn, CraneConfig.VITAL_COOLDOWN.get() * 20, CraneConfig.VITAL_LEVEL.get(), "cloud_crane"); }
 
     boolean isFree() { return this.move == null; }
 

@@ -46,6 +46,12 @@ public final class ScreensClient {
             ClientRegistry.registerKeyBinding(HUD_KEY);
             OverlayRegistry.registerOverlayAbove(ForgeIngameGui.BOSS_HEALTH_ELEMENT, "Turret Battle HUD",
                     (gui, pose, partialTick, width, height) -> BattleHud.render(pose, width, height));
+            OverlayRegistry.registerOverlayAbove(ForgeIngameGui.BOSS_HEALTH_ELEMENT, "Turret Boss Bar",
+                    (gui, pose, partialTick, width, height) -> BossBar.render(pose, width));
+            OverlayRegistry.registerOverlayAbove(ForgeIngameGui.BOSS_HEALTH_ELEMENT, "Turret Hero List",
+                    (gui, pose, partialTick, width, height) -> HeroHud.render(pose, width, height));
+            OverlayRegistry.registerOverlayAbove(ForgeIngameGui.BOSS_HEALTH_ELEMENT, "Turret Range Tag",
+                    (gui, pose, partialTick, width, height) -> RangeTag.render(pose, width, height));
             OverlayRegistry.registerOverlayAbove(ForgeIngameGui.BOSS_HEALTH_ELEMENT, "Turret Wave Banner",
                     (gui, pose, partialTick, width, height) -> BannerHud.render(pose, width, height));
         });

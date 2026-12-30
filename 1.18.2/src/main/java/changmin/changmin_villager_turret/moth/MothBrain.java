@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.moth;
 
+import changmin.changmin_villager_turret.api.Ultimate;
 import changmin.changmin_villager_turret.api.HeroSounds;
 import changmin.changmin_villager_turret.combat.Foes;
 import changmin.changmin_villager_turret.combat.carry.CarryMode;
@@ -63,6 +64,8 @@ final class MothBrain {
     MothBrain(MothWitchEntity witch) {
         this.witch = witch;
     }
+
+    Ultimate ultimate() { return new Ultimate(this.moonIn, MothConfig.MOON_COOLDOWN.get() * 20, MothConfig.MOON_LEVEL.get(), "moth_witch"); }
 
     // ── 매 틱 ──
 

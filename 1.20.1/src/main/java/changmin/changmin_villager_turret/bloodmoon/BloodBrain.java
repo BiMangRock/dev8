@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.bloodmoon;
 
+import changmin.changmin_villager_turret.api.Ultimate;
 import changmin.changmin_villager_turret.api.HeroSounds;
 import changmin.changmin_villager_turret.combat.Foes;
 import changmin.changmin_villager_turret.combat.carry.CarryMode;
@@ -78,6 +79,8 @@ final class BloodBrain {
     BloodBrain(BloodMoonEntity hero) {
         this.hero = hero;
     }
+
+    Ultimate ultimate() { return new Ultimate(this.eclipseIn, BloodConfig.ECLIPSE_COOLDOWN.get() * 20, BloodConfig.ECLIPSE_LEVEL.get(), "blood_moon"); }
 
     boolean isFree() { return this.move == null; }
 

@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.seolya;
 
+import changmin.changmin_villager_turret.api.Ultimate;
 import changmin.changmin_villager_turret.api.HeroSounds;
 import changmin.changmin_villager_turret.combat.Foes;
 import changmin.changmin_villager_turret.combat.Frozen;
@@ -108,6 +109,8 @@ final class SeolyaBrain {
     SeolyaBrain(SeolyaEntity hero) {
         this.hero = hero;
     }
+
+    Ultimate ultimate() { return new Ultimate(this.winterIn, SeolyaConfig.WINTER_COOLDOWN.get() * 20, SeolyaConfig.WINTER_LEVEL.get(), "seolya"); }
 
     boolean isFree() { return this.move == null; }
 

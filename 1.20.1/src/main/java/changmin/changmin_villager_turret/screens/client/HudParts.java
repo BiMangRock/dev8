@@ -101,6 +101,11 @@ enum HudParts {
         blit(FACES, gui, x, y, ENEMIES.indexOf(enemy) * 20, 20, 18, 18);
     }
 
+    static void enemyFaceSmall(GuiGraphics gui, int x, int y, int size, String enemy) {
+        bind(FACES);
+        gui.blit(FACES, x, y, size, size, ENEMIES.indexOf(enemy) * 20, 20, 18, 18, SIZE, SIZE);
+    }
+
     static void turretFace(GuiGraphics gui, int x, int y, String turret, boolean hurt) {
         int index = TURRETS.indexOf(turret);
         if (index >= 0) blit(FACES, gui, x, y, index * 20, hurt ? 60 : 40, 18, 18);

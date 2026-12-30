@@ -1,6 +1,7 @@
 package changmin.changmin_villager_turret.feature.zombie.zombie1;
 
 import changmin.changmin_villager_turret.client.geo.UnitGeoRenderer;
+import changmin.changmin_villager_turret.screens.client.BossBar;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -26,6 +27,7 @@ public class ZombieBossRenderer extends UnitGeoRenderer<ZombieBossEntity> {
 
     @Override
     protected void renderNameTag(ZombieBossEntity entity, Component displayName, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
+        if (BossBar.shows(entity)) return; // 화면 위 체력바에 나옵니다
         double d0 = this.entityRenderDispatcher.distanceToSqr(entity);
         if (d0 <= 4096.0D) {
             float heightOffset = entity.getBbHeight() + 0.5F;

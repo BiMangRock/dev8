@@ -48,6 +48,11 @@ public final class BannerHud {
         banner = null;
     }
 
+    /** 배너가 떠 있는 동안 다른 표시는 자리를 비킵니다. */
+    static boolean isShown() {
+        return banner != null && Util.getMillis() >= shownAt;
+    }
+
     static void render(PoseStack pose, int width, int height) {
         if (banner == null) return;
         long now = Util.getMillis();
