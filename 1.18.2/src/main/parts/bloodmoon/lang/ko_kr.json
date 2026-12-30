@@ -1,9 +1,9 @@
 {
   "entity.changmin_villager_turret.blood_moon": "적월",
-  "item.changmin_villager_turret.blood_moon_egg": "적월 알",
-  "item.changmin_villager_turret.blood_moon_point_token_low": "적월 포인트 토큰 (하급)",
-  "item.changmin_villager_turret.blood_moon_point_token_mid": "적월 포인트 토큰 (중급)",
-  "item.changmin_villager_turret.blood_moon_point_token_high": "적월 포인트 토큰 (상급)",
+  "item.changmin_villager_turret.blood_moon_egg": "적월 스폰알",
+  "item.changmin_villager_turret.blood_moon_point_token_low": "적월 토큰 (하급)",
+  "item.changmin_villager_turret.blood_moon_point_token_mid": "적월 토큰 (중급)",
+  "item.changmin_villager_turret.blood_moon_point_token_high": "적월 토큰 (상급)",
   "tooltip.changmin_villager_turret.blood_moon_egg": "봉인을 끊고 깨어난 마검의 주인 영웅",
   "tooltip.changmin_villager_turret.blood_moon_egg.detail": "차오르는 달: 적을 맞힐 때마다 등 뒤의 달이 차고, 보름달이 되면 터지면서 둘레의 적을 태우고 체력을 채워요.\n마검 베기: 세 번 이어서 베요. 세 번째는 땅까지 내려찍어요.\n초승달 검기: 땅을 가르는 검기를 보내 한 줄로 선 적을 모두 띄워요.\n2레벨 봉인 사슬: 멀리 있는 적을 셋까지 묶어 코앞으로 끌어와요.\n3레벨 붉은 활공: 땅에 붙어 날아가며 스치는 적을 모두 날려 버려요.\n5레벨 월식: 떠올라 둘레의 힘을 빨아들이고, 꽉 찬 달과 함께 마검을 내리꽂아요. 그 뒤 잠시 달이 두 배로 빨리 차요.\n얻는 곳: 자수정 상자",
   "changmin_villager_turret.upgrade.blood_moon.group0": "마검과 달",
