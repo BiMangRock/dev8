@@ -1,6 +1,7 @@
 package changmin.changmin_villager_turret.screens.client.window;
 
 import net.minecraftforge.registries.ForgeRegistries;
+import changmin.changmin_villager_turret.combat.carry.HeroPost;
 import changmin.changmin_villager_turret.feature.turret.common.AbstractTurretEntity;
 import changmin.changmin_villager_turret.feature.turret.golem.GolemTurretEntity;
 import changmin.changmin_villager_turret.feature.turret.golem.GolemTurretEntity.Kind;
@@ -126,13 +127,15 @@ public class UpgradeScreen extends TurretWindow<UpgradeMenu> {
     private void drawCarry() {
         if (this.state == null) return;
         boolean on = this.state.carryOn();
-        String label = tr(on ? "carry.on" : "carry.off");
+        // 영웅은 늘 움직이므로 이 단추는 지킬 자리의 범위만 넓힙니다
+        String key = this.menu.turret() instanceof HeroPost.Holder ? "carry.hero." : "carry.";
+        String label = tr(key + (on ? "on" : "off"));
         int width = width(label) + (this.state.carryUnlocked() ? 10 : 20);
         int x = 89 - width;
         int color = plainButton(x, 104, width, 15, this.state.carryUnlocked() ? () -> ScreensNetwork.sendToServer(new SwitchCarry(this.menu.containerId, !on)) : null);
         text(label, x + 5, 108, color, PLAIN_SHADOW);
         if (!this.state.carryUnlocked()) WindowArt.LOCK.draw(this.gui, x + width - 12, 107);
-        String tip = !this.state.carryUnlocked() ? tr("carry.locked", this.state.carryLevel()) : on ? tr("carry.on.tip", this.state.carryRange()) : tr("carry.off.tip");
+        String tip = !this.state.carryUnlocked() ? tr(key + "locked", this.state.carryLevel()) : tr(key + (on ? "on.tip" : "off.tip"), this.state.carryRange());
         area(x, 104, width, 15, null, tip);
     }
 

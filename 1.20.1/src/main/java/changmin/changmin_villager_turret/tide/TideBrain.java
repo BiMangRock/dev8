@@ -3,7 +3,6 @@ package changmin.changmin_villager_turret.tide;
 import changmin.changmin_villager_turret.api.Ultimate;
 import changmin.changmin_villager_turret.api.HeroSounds;
 import changmin.changmin_villager_turret.combat.Foes;
-import changmin.changmin_villager_turret.combat.carry.CarryMode;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -27,7 +26,6 @@ final class TideBrain {
 
     /** 동작의 발 구르는 속도와 같습니다. */
     private static final double RUN_SPEED = 4.9D;
-    private static final double LEASH = 6.0D;
     /** 이보다 가까우면(적의 몸 끝까지) 닻을 휘두릅니다. */
     private static final double ANCHOR_REACH = 2.9D;
     private static final double SWEEP_RADIUS = 3.6D;
@@ -180,7 +178,7 @@ final class TideBrain {
     private void choose(ServerLevel level, @Nullable LivingEntity target) {
         double away = away();
         if (target == null) {
-            if (away > 1.2D) startRunning(this.hero.post());
+            if (this.hero.heroPost().wander(level, 1)) startRunning(this.hero.heroPost().spot());
             return;
         }
         if (useSkill(level, target)) return;
@@ -423,7 +421,7 @@ final class TideBrain {
     }
 
     private boolean go(Vec3 to) {
-        return this.hero.getNavigation().moveTo(to.x, to.y, to.z, modifier(RUN_SPEED));
+        return this.hero.getNavigation().moveTo(to.x, to.y, to.z, modifier(RUN_SPEED * this.hero.heroPost().pace()));
     }
 
     /** 길찾기는 바로 옆 칸까지만 데려다줍니다. 이만큼 가까우면 그 자리로 곧장 걸어갑니다. */
@@ -441,12 +439,13 @@ final class TideBrain {
             this.restTicks = 0;
             return;
         }
-        Vec3 goal = chasing ? target.position() : this.hero.post();
-        boolean there = !chasing && away() < 0.7D;
+        double left = this.hero.heroPost().left();
+        Vec3 goal = chasing ? target.position() : this.hero.heroPost().spot();
+        boolean there = !chasing && left < 0.7D;
         if (!there && this.moveTick < 200) {
             if (isClose(goal)) {
                 this.hero.getNavigation().stop();
-                this.hero.getMoveControl().setWantedPosition(goal.x, goal.y, goal.z, modifier(RUN_SPEED));
+                this.hero.getMoveControl().setWantedPosition(goal.x, goal.y, goal.z, modifier(RUN_SPEED * this.hero.heroPost().pace()));
                 return;
             }
             if ((this.moveTick % 8 != 0 || go(goal)) && !(this.hero.getNavigation().isDone() && this.moveTick % 8 > 2)) return;
@@ -498,9 +497,7 @@ final class TideBrain {
     }
 
     /** 적과 싸우면서 제자리를 벗어나 있어도 되는 거리 */
-    private double leash() {
-        return CarryMode.isOn(this.hero) ? LEASH + CarryMode.range(this.hero) : LEASH;
-    }
+    private double leash() { return this.hero.heroPost().leash(); }
 
     /** 이 속도(블록/초)로 움직이게 하는 길찾기 배율. 땅의 마찰을 거꾸로 푼 값입니다. */
     private static double modifier(double blocksPerSecond) {
