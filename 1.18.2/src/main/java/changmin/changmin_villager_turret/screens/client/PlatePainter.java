@@ -63,6 +63,16 @@ public final class PlatePainter {
         layer(2, matrix -> this.font.drawInBatch(text, x, y, 0xFF000000 | color, false, matrix, this.buffers, false, 0, LightTexture.FULL_BRIGHT));
     }
 
+    /** 바탕 없이 한 가지 색 네모. 뒤에 그리는 것일수록 layer를 크게 줍니다. */
+    public void fill(float x, float y, float width, float height, int layer, int color) {
+        solid(x, y, x + width, y + height, layer, color);
+    }
+
+    /** 그림자 없는 글자 */
+    public void print(String text, float x, float y, int layer, int color) {
+        layer(layer, matrix -> this.font.drawInBatch(text, x, y, 0xFF000000 | color, false, matrix, this.buffers, false, 0, LightTexture.FULL_BRIGHT));
+    }
+
     private void layer(int layer, Consumer<Matrix4f> draw) {
         this.pose.pushPose();
         this.pose.translate(0.0D, 0.0D, layer * STEP);

@@ -2,7 +2,9 @@ package changmin.changmin_villager_turret.effects.client;
 
 import changmin.changmin_villager_turret.changmin_villager_turret;
 import changmin.changmin_villager_turret.effects.ModParticles;
+import changmin.changmin_villager_turret.trail.client.ShotTrails;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.particle.ParticleProvider;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RegisterParticleProvidersEvent;
@@ -36,8 +38,11 @@ public final class EffectParticles {
         sheet(ModParticles.TAUNT_MARK, 0.28F, 18, 0.0F, true);
         sheet(ModParticles.THORN_SPARK, 0.3F, 10, 0.0F, true);
         sheet(ModParticles.THORN_SLASH, 0.9F, 10, 0.0F, true);
-        sheet(ModParticles.ARROW_SPARK, 0.13F, 10, 0.0F, true);
         sheet(ModParticles.SHADOW_PUFF, 0.5F, 14, 0.0F, false);
+        Minecraft.getInstance().particleEngine.register(ModParticles.SHOT_IMPACT.get(), (ParticleProvider<SimpleParticleType>) (type, level, x, y, z, kind, detail, size) -> {
+            ShotTrails.impact(level, x, y, z, kind, detail, size);
+            return null;
+        });
         Minecraft.getInstance().particleEngine.register(ModParticles.RANGE_DOT.get(), sprites ->
                 (type, level, x, y, z, red, green, blue) -> new RangeDotParticle(level, x, y, z, red, green, blue, sprites));
     }

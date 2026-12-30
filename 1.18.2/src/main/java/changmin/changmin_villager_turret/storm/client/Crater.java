@@ -1,51 +1,88 @@
 package changmin.changmin_villager_turret.storm.client;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import static changmin.changmin_villager_turret.storm.client.Bolt.clamp;
 import static changmin.changmin_villager_turret.storm.client.Bolt.rnd;
 
 /**
- * 낙뢰가 판 구덩이의 모양 한 벌. 땅을 1/8블록 칸으로 나누고, 부서진 판과 갈라진 금을 칸마다 미리 재 둡니다.
+ * 땅에 판 구덩이의 모양 한 벌. 낙뢰의 것과, 그보다 넓고 깊은 철골렘의 것이 있습니다. 땅을 1/8블록 칸으로 나누고, 부서진 판과 갈라진 금을 칸마다 미리 재 둡니다.
  */
 final class Crater {
 
     static final int CELLS = 8;
-    static final int HALF = 22;
-    static final int SIDE = HALF * 2;
     private static final Crater[] SHAPES = new Crater[4];
+    private static final Map<Integer, Crater> SLAMS = new HashMap<>();
+    /** 부서진 판의 크기(블록) */
+    private static final double PLATE = 0.62D;
 
-    private static final double RADIUS = 0.74D, DEEP = 0.72D, LIFT = 0.52D, SPREAD = 0.27D, HEAL_AT = 1.85D, HEAL = 0.6D;
+    /** 가운데에서 끝까지의 칸 수와, 한 변의 칸 수 */
+    final int half, side;
+    final double radius;
+    private final double deep, lift, spread, healAt, heal, reach, wave;
+    /** 그을리는 대신 금 속까지 달아오릅니다. */
+    private final boolean molten;
 
     /** 금 한 토막: 시작 x z, 끝 x z, 가운데에서 금을 따라온 거리 */
     final List<double[]> cracks = new ArrayList<>();
 
-    private final float[] far = new float[SIDE * SIDE], tilt = new float[SIDE * SIDE], plate = new float[SIDE * SIDE], gap = new float[SIDE * SIDE];
-    private final float[] fall = new float[SIDE * SIDE], late = new float[SIDE * SIDE], crack = new float[SIDE * SIDE], grain = new float[SIDE * SIDE];
+    private final float[] far, tilt, plate, gap, fall, late, crack, grain;
     /** 금의 깊이와 그을음. 매번 셈하지 않도록 미리 재 둡니다. */
-    private final float[] crackDeep = new float[SIDE * SIDE], crackBurnt = new float[SIDE * SIDE];
+    private final float[] crackDeep, crackBurnt;
 
     /** 한 칸의 결과: 높이, 파낸 깊이, 그을음, 달아오름 */
     float h, dig, burnt, hot;
 
     static Crater of(int id) {
         int i = Math.floorMod(id, SHAPES.length);
-        if (SHAPES[i] == null) SHAPES[i] = new Crater(i);
+        if (SHAPES[i] == null) SHAPES[i] = new Crater(i, 1.0D, false);
         return SHAPES[i];
     }
 
-    private Crater(int seed) {
-        for (int i = 0; i < 6; i++) this.branch(0, 0, i / 6.0D * Math.PI * 2 + rnd(i, 20 + seed) * 0.5D, 1.75D * (0.75D + rnd(i, 21 + seed) * 0.5D), 0, (20 + seed) * 31 + i * 7, 0);
+    /** 철골렘이 내려찍은 자리. size는 1이 반지름 1.35블록 */
+    static Crater slam(int id, double size) {
+        int step = (int) Math.round(size * 8.0D), shape = Math.floorMod(id, 2);
+        return SLAMS.computeIfAbsent(step * 2 + shape, key -> new Crater(shape + 4, step / 8.0D, true));
+    }
+
+    private Crater(int seed, double size, boolean molten) {
+        this.molten = molten;
+        this.radius = molten ? 1.35D * size : 0.74D;
+        this.deep = molten ? 1.05D * Math.sqrt(size) : 0.72D;
+        this.lift = molten ? 0.72D : 0.52D;
+        this.spread = molten ? 0.55D : 0.27D;
+        this.healAt = molten ? 1.95D : 1.85D;
+        this.heal = molten ? 0.5D : 0.6D;
+        this.reach = molten ? this.radius + 2.4D * size : 2.7D;
+        this.wave = molten ? 0.26D : 0.2D;
+        this.half = molten ? (int) Math.ceil(this.reach * CELLS) + 1 : 22;
+        this.side = this.half * 2;
+        int cells = this.side * this.side;
+        this.far = new float[cells];
+        this.tilt = new float[cells];
+        this.plate = new float[cells];
+        this.gap = new float[cells];
+        this.fall = new float[cells];
+        this.late = new float[cells];
+        this.crack = new float[cells];
+        this.grain = new float[cells];
+        this.crackDeep = new float[cells];
+        this.crackBurnt = new float[cells];
+        int arms = molten ? 9 : 6;
+        double length = molten ? 2.9D * size : 1.75D, bound = this.half / (double) CELLS + 0.65D;
+        for (int i = 0; i < arms; i++) this.branch(0, 0, i / (double) arms * Math.PI * 2 + rnd(i, 20 + seed) * 0.5D, length * (0.75D + rnd(i, 21 + seed) * 0.5D), 0, (20 + seed) * 31 + i * 7, 0);
         List<double[]> seeds = new ArrayList<>();
-        for (double x = -3.4D; x < 3.4D; x += 0.62D) {
-            for (double z = -3.4D; z < 3.4D; z += 0.62D) {
+        for (double x = -bound; x < bound; x += PLATE) {
+            for (double z = -bound; z < bound; z += PLATE) {
                 int n = seeds.size() + seed * 211;
                 seeds.add(new double[]{x + rnd(n, 1) * 0.6D, z + rnd(n, 2) * 0.6D});
             }
         }
         for (int i = 0; i < this.far.length; i++) {
-            double x = (i % SIDE - HALF + 0.5D) / CELLS, z = (i / SIDE - HALF + 0.5D) / CELLS, a = 99, b = 99;
+            double x = (i % this.side - this.half + 0.5D) / CELLS, z = (i / this.side - this.half + 0.5D) / CELLS, a = 99, b = 99;
             int k = 0;
             for (int n = 0; n < seeds.size(); n++) {
                 double d = Math.hypot(x - seeds.get(n)[0], z - seeds.get(n)[1]);
@@ -59,8 +96,8 @@ final class Crater {
             this.far[i] = (float) Math.hypot(x, z);
             this.plate[i] = (float) rnd(k + seed * 97, 5);
             this.gap[i] = (float) (b - a);
-            this.fall[i] = (float) Math.exp(-Math.max(0.0D, pd - RADIUS) / SPREAD);
-            this.late[i] = (float) ((pd - RADIUS) * 0.1D);
+            this.fall[i] = (float) Math.exp(-Math.max(0.0D, pd - this.radius) / this.spread);
+            this.late[i] = (float) ((pd - this.radius) * 0.1D);
             this.tilt[i] = (float) (-((x - px) * px + (z - pz) * pz) / pd);
             this.grain[i] = (float) rnd(i, 3 + seed);
             for (double[] c : this.cracks) {
@@ -69,7 +106,7 @@ final class Crater {
                 double v = 1.0D + c[4] + t * Math.hypot(dx, dz);
                 if (this.crack[i] == 0.0F || v < this.crack[i]) this.crack[i] = (float) v;
             }
-            this.crackDeep[i] = (float) (0.2D * Math.exp(-(this.crack[i] - 1.0D) / 2.4D));
+            this.crackDeep[i] = (float) ((molten ? 0.5D : 0.2D) * Math.exp(-(this.crack[i] - 1.0D) / 2.4D));
             this.crackBurnt[i] = (float) (0.9D * Math.exp(-(this.crack[i] - 1.0D) / 2.0D));
         }
     }
@@ -100,12 +137,12 @@ final class Crater {
         this.h = this.dig = this.burnt = this.hot = 0.0F;
         double d = this.far[i], wave = (d - a * 5.5D) / 0.3D;
         // 금도 물결도 닿지 않은 먼 칸은 그대로입니다
-        if (d > 2.7D || d > 1.7D && this.crack[i] == 0.0F && Math.abs(wave) >= 2.5D && this.fall[i] <= 0.04F) return;
-        double keep = 1.0D - Bolt.ease((a - HEAL_AT) / HEAL);
+        if (d > this.reach || d > this.radius + 0.95D && this.crack[i] == 0.0F && Math.abs(wave) >= 2.5D && this.fall[i] <= 0.04F) return;
+        double keep = 1.0D - Bolt.ease((a - this.healAt) / this.heal);
         if (keep <= 0.0D) return;
-        double height = 0.0D, dug = 0.0D, open = over(clamp(a / 0.15D)), edge = RADIUS * (0.9D + 0.2D * this.plate[i]) * open;
+        double height = 0.0D, dug = 0.0D, open = over(clamp(a / 0.15D)), edge = this.radius * (0.9D + 0.2D * this.plate[i]) * open;
         if (d < edge) {
-            double q = DEEP * open * (1.0D - Math.pow(d / edge, 2.4D));
+            double q = this.deep * open * (1.0D - Math.pow(d / edge, 2.4D));
             q = Math.round((q + (this.grain[i] - 0.5D) * 0.11D) * 8.0D) / 8.0D;
             height = -q;
             dug = q + 0.04D;
@@ -116,20 +153,26 @@ final class Crater {
                 if (this.gap[i] < 0.06F && fall > 0.14D) {
                     height = -0.32D * up;
                     dug = 0.32D * up;
-                } else height = Math.max(-0.1D, up * (LIFT * (0.3D + 0.8D * this.plate[i]) + this.tilt[i] * 1.15D));
+                } else height = Math.max(-0.1D, up * (this.lift * (0.3D + 0.8D * this.plate[i]) + this.tilt[i] * 1.15D));
             }
         }
         double burn = clamp(1.25D - d / 1.25D + (this.plate[i] - 0.5D) * 0.35D) * clamp(a * 12.0D), c = this.crack[i];
-        if (d < 0.5D && this.grain[i] > 0.45F) this.hot = (float) (clamp(2.0D - a) * (1.0D - d / 0.6D) * 1.2D * (keep > 0.6D ? 1.0D : 0.0D));
+        double fire = this.molten ? clamp(1.6D - a) * (0.78D + 0.22D * Math.sin(a * 23.0D + i * 0.31D)) : 0.0D;
+        if (this.molten) {
+            burn = 0.0D;
+            // 달아오른 틈: 바닥의 판 사이와 둘레의 금 속
+            if (d < edge * 0.85D && this.gap[i] < 0.07F) this.hot = (float) (fire * 1.3D * (1.0D - d / edge));
+            else if (d >= edge && c > 0.0D && a * 9.0D > c - 1.0D) this.hot = (float) (fire * 0.9D * Math.exp(-(c - 1.0D) / 2.2D));
+        } else if (d < 0.5D && this.grain[i] > 0.45F) this.hot = (float) (clamp(2.0D - a) * (1.0D - d / 0.6D) * 1.2D * (keep > 0.6D ? 1.0D : 0.0D));
         if (c > 0.0D && a * 9.0D > c - 1.0D) {
-            if (d > 0.6D) {
+            if (d > (this.molten ? edge : 0.6D)) {
                 double w = this.crackDeep[i];
                 height = Math.min(height, 0.06D) - w;
                 dug = Math.max(dug, w);
             }
-            burn = Math.max(burn, this.crackBurnt[i]);
+            if (!this.molten) burn = Math.max(burn, this.crackBurnt[i]);
         }
-        if (Math.abs(wave) < 2.5D) height += 0.2D * Math.exp(-wave * wave - a * 2.0D);
+        if (Math.abs(wave) < 2.5D) height += this.wave * Math.exp(-wave * wave - a * 2.0D);
         height *= keep;
         this.h = Math.abs(height) < 0.012D ? 0.0F : (float) height;
         this.dig = (float) (dug * keep);

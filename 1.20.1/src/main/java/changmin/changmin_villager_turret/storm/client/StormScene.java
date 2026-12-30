@@ -4,6 +4,7 @@ import changmin.changmin_villager_turret.changmin_villager_turret;
 import changmin.changmin_villager_turret.api.TurretLook;
 import changmin.changmin_villager_turret.combat.client.WhirlPit;
 import changmin.changmin_villager_turret.combat.fx.FxEntity;
+import changmin.changmin_villager_turret.feature.turret.golem.GolemSlam;
 import changmin.changmin_villager_turret.feature.turret.lightning_wizard.LightningWizardEntity;
 import changmin.changmin_villager_turret.storm.StormStrikes;
 import com.mojang.blaze3d.platform.GlStateManager;
@@ -17,7 +18,6 @@ import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -49,7 +49,7 @@ import static changmin.changmin_villager_turret.storm.client.Bolt.ease;
 import static changmin.changmin_villager_turret.storm.client.Bolt.rnd;
 
 /**
- * 번개 마법사 궁극기의 장면: 먹구름, 비, 낙뢰, 파인 땅, 감전된 적.
+ * 번개 마법사 궁극기의 장면: 먹구름, 비, 낙뢰, 파인 땅, 감전된 적. 철골렘의 {@link Slam}도 땅을 함께 씁니다.
  * 구름은 터렛의 궁극기 시간을 보고 화면마다 스스로 띄우고, 번개는 서버가 보낸 {@link FxEntity}의 자리에 떨어집니다.
  */
 @Mod.EventBusSubscriber(modid = changmin_villager_turret.MODID, value = Dist.CLIENT)
@@ -124,6 +124,8 @@ public final class StormScene {
 
     private static final Map<Integer, Storm> STORMS = new HashMap<>();
     private static final Map<Integer, Hit> HITS = new HashMap<>();
+    /** 철골렘이 내려찍은 자리도 같은 땅에 함께 그려야 겹친 구덩이가 이어집니다. */
+    private static final Map<Integer, Slam> SLAMS = new HashMap<>();
     private static final StormGround GROUND = new StormGround();
     private static ClientLevel world;
 
@@ -148,6 +150,7 @@ public final class StormScene {
         if (level != world || level == null) {
             STORMS.clear();
             HITS.clear();
+            SLAMS.clear();
             GROUND.clear();
             GROUND.forget();
             world = level;
@@ -160,6 +163,7 @@ public final class StormScene {
         }
         STORMS.values().removeIf(storm -> storm.gone > FADE);
         HITS.values().removeIf(hit -> hit.fx.isRemoved());
+        SLAMS.values().removeIf(slam -> slam.fx.isRemoved());
         Vec3 eye = minecraft.gameRenderer.getMainCamera().getPosition();
         for (Entity entity : level.entitiesForRendering()) {
             if (entity instanceof LightningWizardEntity wizard) {
@@ -167,9 +171,9 @@ public final class StormScene {
             } else if (entity instanceof FxEntity fx && fx.model().startsWith(StormStrikes.PREFIX) && fx.distanceToSqr(eye) < VIEW * VIEW) {
                 Hit hit = HITS.computeIfAbsent(fx.getId(), id -> new Hit(fx));
                 if (hit.victim == null && fx.host() instanceof LivingEntity victim) hit.victim = victim;
-            }
+            } else if (entity instanceof FxEntity fx && fx.model().equals(GolemSlam.MODEL) && fx.distanceToSqr(eye) < VIEW * VIEW) SLAMS.computeIfAbsent(fx.getId(), id -> new Slam(fx));
         }
-        if (HITS.isEmpty()) {
+        if (HITS.isEmpty() && SLAMS.isEmpty()) {
             GROUND.clear();
             GROUND.forget();
         } else {
@@ -214,7 +218,7 @@ public final class StormScene {
 
     @SubscribeEvent
     public static void onStage(RenderLevelStageEvent event) {
-        if (STORMS.isEmpty() && HITS.isEmpty()) return;
+        if (STORMS.isEmpty() && HITS.isEmpty() && SLAMS.isEmpty()) return;
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_CUTOUT_BLOCKS) ground(event);
         else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
             // "훌륭하게!" 화질에서는 이때 입자만 담는 버퍼에 그리고 있습니다. 빛은 땅과 하늘의 색에 더해야 하므로 본래 화면에 그리고 되돌립니다.
@@ -235,9 +239,10 @@ public final class StormScene {
         for (Hit hit : HITS.values()) {
             double a = hit.age(event.getPartialTick());
             if (!hit.big || a <= 0.0D) continue;
-            GROUND.add(hit.fx.getId(), hit.fx.position(), a);
+            GROUND.add(Crater.of(hit.fx.getId()), hit.fx.position(), a);
             flash = Math.max(flash, hit.pulse(a));
         }
+        for (Slam slam : SLAMS.values()) slam.dig(GROUND, event.getPartialTick());
         GROUND.measure(minecraft.level);
         if (minecraft.level.effects().constantAmbientLight()) Lighting.setupNetherLevel(stack.last().pose());
         else Lighting.setupLevel(stack.last().pose());
@@ -249,8 +254,9 @@ public final class StormScene {
         for (Hit hit : HITS.values()) {
             double a = hit.age(event.getPartialTick());
             Vec3 at = hit.fx.getPosition(event.getPartialTick());
-            if (hit.big && a > -WARN && a < 1.4D && at.distanceToSqr(eye) < DETAIL * DETAIL) Rubble.draw(out, stack.last(), at.subtract(eye), a, hit.fx.getId() % 997, GROUND.skin(minecraft.level, at), (x, z) -> GROUND.height(at.x + x, at.z + z));
+            if (hit.big && a > -WARN && a < 1.4D && at.distanceToSqr(eye) < DETAIL * DETAIL) Rubble.draw(out, stack.last(), at.subtract(eye), a, hit.fx.getId() % 997, GROUND.skin(minecraft.level, at), (x, z) -> GROUND.height(at.x + x, at.z + z), Rubble.STRIKE);
         }
+        for (Slam slam : SLAMS.values()) slam.rubble(out, stack.last(), eye, event.getPartialTick(), GROUND, minecraft.level);
         buffers.endBatch(type);
     }
 
@@ -288,10 +294,12 @@ public final class StormScene {
         paint.beginSmoke();
         for (Storm storm : STORMS.values()) haze(paint, storm, partialTick, day);
         for (Hit hit : HITS.values()) if (hit.big && near(hit, eye)) dust(paint, hit, hit.age(partialTick), partialTick, lum(level, hit.fx.position(), day) * (1.0D - 0.35D * dusk));
+        for (Slam slam : SLAMS.values()) slam.dust(paint, partialTick, lum(level, slam.fx.position(), day));
         paint.end();
 
         paint.beginLight();
         GROUND.embers(paint);
+        for (Slam slam : SLAMS.values()) slam.light(paint, partialTick);
         for (Storm storm : STORMS.values()) {
             if (storm.center.distanceToSqr(eye) < DETAIL * DETAIL * 1.4D) rain(paint, storm, partialTick, t);
             staff(paint, storm, partialTick, t, hot);
@@ -484,7 +492,7 @@ public final class StormScene {
         puffs(paint, 4, a - 0.4D, 0.15D, 1.1D, 0.4D, 1.3D, new int[]{0x3C3B44, 0x55545E}, seed + 40, 0.55D, lum);
     }
 
-    private static void puffs(Paint paint, int n, double a, double radius, double life, double size, double rise, int[] colors, int seed, double thick, double lum) {
+    static void puffs(Paint paint, int n, double a, double radius, double life, double size, double rise, int[] colors, int seed, double thick, double lum) {
         if (a <= 0.0D || a > life) return;
         double k = a / life;
         for (int i = 0; i < n; i++) {
@@ -527,7 +535,7 @@ public final class StormScene {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void beforeLiving(RenderLivingEvent.Pre<?, ?> event) {
-        if (HITS.isEmpty() || event.getEntity() == Minecraft.getInstance().player || !MOVED.add(event.getEntity())) return;
+        if (HITS.isEmpty() && SLAMS.isEmpty() || event.getEntity() == Minecraft.getInstance().player || !MOVED.add(event.getEntity())) return;
         Vec3 by = nudge(event.getEntity(), event.getPartialTick());
         event.getPoseStack().pushPose();
         event.getPoseStack().translate(by.x, by.y, by.z);
@@ -536,63 +544,5 @@ public final class StormScene {
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void afterLiving(RenderLivingEvent.Post<?, ?> event) {
         if (MOVED.remove(event.getEntity())) event.getPoseStack().popPose();
-    }
-
-    /** 낙뢰에 튀어 오르는 흙덩이 */
-    private static final class Rubble {
-
-        private interface Ground {
-            float height(double x, double z);
-        }
-
-        private static final int SMALL = 24, BIG = 5;
-        private static final float[][] UNIT = {{1, 1, 1}, {1, 1, -1}, {1, -1, -1}, {1, -1, 1}, {-1, 1, -1}, {-1, 1, 1}, {-1, -1, 1}, {-1, -1, -1}};
-        private static final int[][] SIDES = {{0, 1, 2, 3}, {4, 5, 6, 7}, {4, 1, 0, 5}, {6, 3, 2, 7}, {5, 0, 3, 6}, {1, 4, 7, 2}};
-
-        static void draw(VertexConsumer out, PoseStack.Pose at, Vec3 o, double a, int seed, StormGround.Skin skin, Ground ground) {
-            if (a < 0.0D) { // 떨어지기 전: 잔돌이 먼저 떠오릅니다
-                double k = 1.0D + a / WARN;
-                for (int j = 0; j < 9; j++) {
-                    double h = j * 2.4D, r = 0.35D + rnd(j, seed) * 0.6D;
-                    box(out, at, o, Math.cos(h) * r, k * k * (0.25D + rnd(j, seed + 2) * 0.7D) + 0.04D, Math.sin(h) * r, 0.05D + rnd(j, 7) * 0.05D, 1.0D, k * 3.0D + j, j, j % 3 == 0 ? skin.top() : skin.inner(), j % 3 == 0 ? skin.color() : 0xFFFFFF, skin.light(), 1.0F);
-                }
-                return;
-            }
-            double life = 1.35D;
-            for (int i = 0; i < SMALL + BIG && a < life; i++) {
-                boolean huge = i >= SMALL;
-                double h = rnd(i, 31 + seed) * Math.PI * 2, v = 3.1D * (0.35D + rnd(i, 32 + seed) * 0.75D) * (huge ? 0.8D : 1.0D), vy = 5.6D * (0.5D + rnd(i, 33 + seed) * 0.6D) * (huge ? 0.85D : 1.0D), land = vy / 5.5D;
-                double b = a - land, y = b < 0.0D ? vy * a - 5.5D * a * a : b < 0.3D ? Math.sin(b / 0.3D * Math.PI) * vy * 0.05D : 0.0D, f = Math.min(a, land + 0.15D), turn = Math.min(a, land) * (3.0D + rnd(i, 35) * 5.0D);
-                double x = Math.cos(h) * v * f, z = Math.sin(h) * v * f, k = clamp((life - a) * 3.5D), g = Math.max(-0.6D, ground.height(x, z));
-                if (huge) { // 풀이 붙은 채 뜯겨 나온 덩이: 위에서 아래로 좁아집니다
-                    double s = 0.3D * k, up = Math.max(g + 0.2D, y + 0.25D), lean = turn * 0.35D;
-                    box(out, at, o, x, up, z, s, 0.45D, lean, i, skin.top(), skin.color(), skin.light(), 1.0F);
-                    box(out, at, o, x, up - s * 0.42D, z, s * 0.86D, 0.5D, lean, i, skin.inner(), 0xFFFFFF, skin.light(), 0.95F);
-                    box(out, at, o, x, up - s * 0.8D, z, s * 0.55D, 0.6D, lean, i, skin.deep(), 0xFFFFFF, skin.light(), 0.9F);
-                } else {
-                    double t = rnd(i, 34 + seed), s = 0.05D + 0.12D * t * t;
-                    boolean sod = i % 4 == 2;
-                    box(out, at, o, x, Math.max(g + s / 2.0D, y + s / 2.0D), z, s * k, 1.0D, turn + i, i * 1.3D, sod ? skin.top() : i % 4 == 3 ? skin.deep() : skin.inner(), sod ? skin.color() : 0xFFFFFF, skin.light(), i % 4 == 1 ? 0.45F : 1.0F);
-                }
-            }
-        }
-
-        private static void box(VertexConsumer out, PoseStack.Pose at, Vec3 o, double x, double y, double z, double size, double flat, double pitch, double yaw, TextureAtlasSprite sprite, int color, int light, float shade) {
-            if (size < 0.01D) return;
-            double sp = Math.sin(pitch), cp = Math.cos(pitch), sy = Math.sin(yaw), cy = Math.cos(yaw), half = size / 2.0D;
-            float[][] p = new float[8][3];
-            for (int i = 0; i < 8; i++) {
-                double u = UNIT[i][0] * half, v = UNIT[i][1] * half * flat, w = UNIT[i][2] * half, v1 = v * cp - w * sp, w1 = v * sp + w * cp;
-                p[i][0] = (float) (o.x + x + u * cy + w1 * sy);
-                p[i][1] = (float) (o.y + y + v1);
-                p[i][2] = (float) (o.z + z - u * sy + w1 * cy);
-            }
-            float uv = (float) Mth.clamp(size * 16.0D, 1.0D, 8.0D);
-            for (int n = 0; n < 6; n++) {
-                float[] a = p[SIDES[n][0]], b = p[SIDES[n][1]], c = p[SIDES[n][2]], d = p[SIDES[n][3]];
-                float face = shade * (n == 2 ? 1.0F : n == 3 ? 0.55F : n < 2 ? 0.7F : 0.85F);
-                StormGround.quad(out, at, sprite, n, n, uv, uv, color, face, face, light, a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2], d[0], d[1], d[2]);
-            }
-        }
     }
 }

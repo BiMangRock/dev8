@@ -16,6 +16,7 @@ import changmin.changmin_villager_turret.feature.turret.resource_villager1.Resou
 import changmin.changmin_villager_turret.feature.turret.store.TurretStoreRenderer;
 import changmin.changmin_villager_turret.feature.turret.tanker.TankerTurretRenderer;
 import changmin.changmin_villager_turret.feature.turret.trident_turret.TridentTurretRenderer;
+import changmin.changmin_villager_turret.feature.turret.villager_turret.TurretArrowRenderer;
 import changmin.changmin_villager_turret.feature.turret.villager_turret.VillagerTurretRenderer;
 import changmin.changmin_villager_turret.feature.zombie.Apostle_of_the_End.ApostleOfTheEndRenderer;
 import changmin.changmin_villager_turret.feature.zombie.angel_zombie.AngelRingRenderer;
@@ -87,7 +88,7 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntityTypes.GUARDIAN_SNOW_GOLEM.get(), context -> new UnitGeoRenderer<>(context, "guardian_snow_golem", 0.5F));
         event.registerEntityRenderer(ModEntityTypes.GUARDIAN_SNOWBALL.get(), context -> new FlyingGeoRenderer<>(context, GuardianSnowball::modelName, 1.0F));
         event.registerEntityRenderer(ModEntityTypes.SUMMON_GROUND.get(), context -> new FlyingGeoRenderer<>(context, "summon_ground", 0.5F));
-        event.registerEntityRenderer(ModEntityTypes.TURRET_ARROW.get(), context -> new FlyingGeoRenderer<>(context, "turret_arrow", 1.0F));
+        event.registerEntityRenderer(ModEntityTypes.TURRET_ARROW.get(), TurretArrowRenderer::new);
         event.registerEntityRenderer(ModEntityTypes.ZOMBIE_BOSS_ARROW.get(), context -> new FlyingGeoRenderer<>(context, "zombie_boss_arrow", 1.0F));
         event.registerEntityRenderer(ModEntityTypes.TURRET_TRIDENT.get(), context -> new FlyingGeoRenderer<>(context, "turret_trident", 1.0F));
         event.registerEntityRenderer(ModEntityTypes.LIGHTNING_SHOCK.get(), context -> new FlyingGeoRenderer<>(context, "lightning_shock", 1.0F));

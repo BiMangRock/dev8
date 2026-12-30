@@ -33,7 +33,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 낙뢰에 파이고 들린 땅. 진짜 블록은 그대로 두고 화면에서만 바꿉니다.
+ * 낙뢰와 철골렘의 주먹에 파이고 들린 땅. 진짜 블록은 그대로 두고 화면에서만 바꿉니다.
  * 파인 칸은 땅의 깊이를 지워 구멍을 내고, 그 안에 흙벽과 바닥을 1/8블록 기둥으로 그립니다. 무늬는 밟고 있는 블록에서 가져옵니다.
  */
 final class StormGround {
@@ -68,8 +68,8 @@ final class StormGround {
         this.surfaces.clear();
     }
 
-    void add(int id, Vec3 at, double age) {
-        this.pits.add(new Pit(Crater.of(id), (int) Math.floor(at.x * CELLS), (int) Math.floor(at.z * CELLS), Mth.floor(at.y - 0.01D), age));
+    void add(Crater shape, Vec3 at, double age) {
+        this.pits.add(new Pit(shape, (int) Math.floor(at.x * CELLS), (int) Math.floor(at.z * CELLS), Mth.floor(at.y - 0.01D), age));
     }
 
     /** 이 자리의 땅이 얼마나 솟거나 꺼졌는지(블록) */
@@ -96,7 +96,7 @@ final class StormGround {
         int minX = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
         for (int i = 0; i < this.pits.size(); i++) {
             Pit pit = this.pits.get(i);
-            int a = Math.min(minX, pit.x - Crater.HALF - 1), b = Math.min(minZ, pit.z - Crater.HALF - 1), c = Math.max(maxX, pit.x + Crater.HALF + 1), e = Math.max(maxZ, pit.z + Crater.HALF + 1);
+            int a = Math.min(minX, pit.x - pit.shape.half - 1), b = Math.min(minZ, pit.z - pit.shape.half - 1), c = Math.max(maxX, pit.x + pit.shape.half + 1), e = Math.max(maxZ, pit.z + pit.shape.half + 1);
             if (c - a > MOST || e - b > MOST) {
                 this.pits.remove(i--);
                 continue;
@@ -126,10 +126,10 @@ final class StormGround {
         }
         for (Pit pit : this.pits) {
             Crater shape = pit.shape;
-            for (int k = 0; k < Crater.SIDE * Crater.SIDE; k++) {
+            for (int k = 0; k < shape.side * shape.side; k++) {
                 shape.measure(k, pit.age);
                 if (shape.h == 0.0F && shape.burnt < 0.03F) continue;
-                int cx = pit.x + k % Crater.SIDE - Crater.HALF, cz = pit.z + k / Crater.SIDE - Crater.HALF;
+                int cx = pit.x + k % shape.side - shape.half, cz = pit.z + k / shape.side - shape.half;
                 Surface surface = this.surface(level, Math.floorDiv(cx, CELLS), Math.floorDiv(cz, CELLS), pit.y);
                 if (surface == null) continue;
                 float h = shape.h;

@@ -215,6 +215,7 @@ public class TurretShooter {
             }
 
             if (hitTarget.hurt(damageSource, (float) arrow.getBaseDamage())) {
+                arrow.burst(hitTarget);
                 arrow.playSound(ModSounds.PROJECTILE_ARROW_HIT.get(), 1.0F, 1.2F / (level.random.nextFloat() * 0.2F + 0.9F));
                 arrow.discard();
             }

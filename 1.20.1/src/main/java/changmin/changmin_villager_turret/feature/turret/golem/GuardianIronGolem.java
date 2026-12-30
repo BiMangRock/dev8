@@ -130,7 +130,7 @@ public class GuardianIronGolem extends IronGolem implements IAlly, AnimatedUnit 
         if (this.animator.released(SLAM)) {
             float radius = stats.getFloat("slamRadius");
             Vec3 c = this.position();
-            sl.sendParticles(ParticleTypes.EXPLOSION, c.x, c.y + 0.2D, c.z, 3, radius * 0.4D, 0.1D, radius * 0.4D, 0.0D);
+            GolemSlam.land(sl, this, radius, this.getTarget());
             this.playSound(ModSounds.ENTITY_IRON_GOLEM_SLAM.get(), 1.5F, 1.0F);
             for (LivingEntity e : GolemCombat.enemiesNear(sl, c, radius)) {
                 GolemCombat.hurtSecondary(e, this.damageSources().mobAttack(this), stats.getFloat("slamDmg"));
