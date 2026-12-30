@@ -1,9 +1,9 @@
 {
   "entity.changmin_villager_turret.dawn_mage": "여명",
-  "item.changmin_villager_turret.dawn_mage_egg": "여명 알",
-  "item.changmin_villager_turret.dawn_mage_point_token_low": "여명 포인트 토큰 (하급)",
-  "item.changmin_villager_turret.dawn_mage_point_token_mid": "여명 포인트 토큰 (중급)",
-  "item.changmin_villager_turret.dawn_mage_point_token_high": "여명 포인트 토큰 (상급)",
+  "item.changmin_villager_turret.dawn_mage_egg": "여명 스폰알",
+  "item.changmin_villager_turret.dawn_mage_point_token_low": "여명 토큰 (하급)",
+  "item.changmin_villager_turret.dawn_mage_point_token_mid": "여명 토큰 (중급)",
+  "item.changmin_villager_turret.dawn_mage_point_token_high": "여명 토큰 (상급)",
   "tooltip.changmin_villager_turret.dawn_mage_egg": "지팡이에 작은 해를 담고 다니는 빛의 마법사 영웅",
   "tooltip.changmin_villager_turret.dawn_mage_egg.detail": "햇살 던지기: 작은 해를 두 번 던지고, 세 번째는 큰 해를 던져 둘레까지 터뜨려요.\n해시계: 돌기둥 아홉 개를 세우고 빛의 바늘을 쓸어 넘겨, 다가온 적을 밀어내고 느리게 해요.\n2레벨 아침 장막: 화살이나 구슬이 날아오면 해 모양 장막으로 받아 내고, 받은 만큼 빛 조각으로 되돌려 보내요.\n3레벨 해돋이 도약: 떠오르는 해 앞으로 뛰어올라 앞쪽 적들에게 햇살을 쏟아부어요.\n5레벨 하루해: 해가 떠올라 한낮에는 둘레의 터렛이 빨라지고, 저물면서 적들 위로 떨어져 터져요.\n얻는 곳: 자수정 상자",
   "changmin_villager_turret.upgrade.dawn_mage.group0": "햇살",
