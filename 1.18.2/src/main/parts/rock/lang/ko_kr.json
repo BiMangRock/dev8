@@ -1,9 +1,9 @@
 {
   "entity.changmin_villager_turret.rock_kid": "바우",
-  "item.changmin_villager_turret.rock_kid_egg": "바우 알",
-  "item.changmin_villager_turret.rock_kid_point_token_low": "바우 포인트 토큰 (하급)",
-  "item.changmin_villager_turret.rock_kid_point_token_mid": "바우 포인트 토큰 (중급)",
-  "item.changmin_villager_turret.rock_kid_point_token_high": "바우 포인트 토큰 (상급)",
+  "item.changmin_villager_turret.rock_kid_egg": "바우 스폰알",
+  "item.changmin_villager_turret.rock_kid_point_token_low": "바우 토큰 (하급)",
+  "item.changmin_villager_turret.rock_kid_point_token_mid": "바우 토큰 (중급)",
+  "item.changmin_villager_turret.rock_kid_point_token_high": "바우 토큰 (상급)",
   "tooltip.changmin_villager_turret.rock_kid_egg": "돌을 마음대로 다루는 꼬마 영웅",
   "tooltip.changmin_villager_turret.rock_kid_egg.detail": "돌 물결 타기: 싸우지 않을 때는 돌 물결을 일으켜 타고 아주 빠르게 다녀요.\n돌팔매: 돌 다섯을 이어서 던져요. 마지막 돌이 가장 크고 적을 밀어내요.\n땅 튕기기: 주먹으로 땅을 쳐서 적을 멀리 튕겨 내요. 돌탑이 있으면 돌탑 쪽으로 튕겨요.\n2레벨 돌탑 세우기: 적 뒤에 돌탑을 세워요. 튕겨 온 적이나 구르는 바위가 부딪히면 크게 터져요.\n3레벨 구르는 바위: 큰 바위를 끌어 올려 굴려서 길 위의 적을 옆으로 튕겨 내요.\n5레벨 산줄기: 산을 솟게 해 적과 화살을 막고, 꼭대기에 올라가 돌을 던져요.\n얻는 곳: 자수정 상자",
   "changmin_villager_turret.upgrade.rock_kid.group0": "돌팔매",

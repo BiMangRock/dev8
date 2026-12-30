@@ -1,9 +1,9 @@
 {
   "entity.changmin_villager_turret.cloud_crane": "구름학",
-  "item.changmin_villager_turret.cloud_crane_egg": "구름학 알",
-  "item.changmin_villager_turret.cloud_crane_point_token_low": "구름학 포인트 토큰 (하급)",
-  "item.changmin_villager_turret.cloud_crane_point_token_mid": "구름학 포인트 토큰 (중급)",
-  "item.changmin_villager_turret.cloud_crane_point_token_high": "구름학 포인트 토큰 (상급)",
+  "item.changmin_villager_turret.cloud_crane_egg": "구름학 스폰알",
+  "item.changmin_villager_turret.cloud_crane_point_token_low": "구름학 토큰 (하급)",
+  "item.changmin_villager_turret.cloud_crane_point_token_mid": "구름학 토큰 (중급)",
+  "item.changmin_villager_turret.cloud_crane_point_token_high": "구름학 토큰 (상급)",
   "tooltip.changmin_villager_turret.cloud_crane_egg": "구름을 딛고 가는 검으로 찌르는 검객 영웅",
   "tooltip.changmin_villager_turret.cloud_crane_egg.detail": "꽂힌 깃털: 찌를 때마다 적에게 깃털이 꽂히고, 셋이 모이면 터지면서 구름 딛기가 바로 돌아와요.\n부리 찌르기: 세 번 이어서 찔러요. 세 번째가 가장 깊어요.\n구름 딛기: 적을 한 줄로 꿰뚫고 지나가요.\n2레벨 맞받아 찌르기: 가까이에서 맞을 때 검으로 막고 되찔러 기절시켜요.\n3레벨 학 내림: 뛰어올라 큰 학과 함께 적 한가운데로 내리꽂아요.\n4레벨 구름 오르기: 화살이나 구슬이 날아오면 구름을 밟고 올라가 피해요.\n5레벨 네 방향 약점: 보스의 네 방향에 약점을 드러내고 모두 찔러, 꽃을 피워 둘레의 아군을 회복시켜요.\n얻는 곳: 자수정 상자",
   "changmin_villager_turret.upgrade.cloud_crane.group0": "깃털 검",
