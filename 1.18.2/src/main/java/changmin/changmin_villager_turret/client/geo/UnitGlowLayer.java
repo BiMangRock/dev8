@@ -27,8 +27,10 @@ class UnitGlowLayer<T extends LivingEntity & AnimatedUnit> extends GeoLayerRende
     public void render(PoseStack poseStack, MultiBufferSource buffer, int packedLight, T entity, float limbSwing,
                        float limbSwingAmount, float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
         if (entity.isInvisible()) return;
+        float strength = GlowRenderType.strength(entity);
+        if (strength <= 0.0F) return;
         RenderType type = GlowRenderType.glow(GlowRenderType.maskOf(this.model.getTextureLocation(entity)));
         this.renderer.render(this.model.getModel(this.model.getModelLocation(entity)), entity, partialTick, type, poseStack,
-                buffer, buffer.getBuffer(type), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
+                buffer, buffer.getBuffer(type), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, strength);
     }
 }
