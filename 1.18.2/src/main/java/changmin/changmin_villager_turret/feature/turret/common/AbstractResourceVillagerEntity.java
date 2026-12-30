@@ -17,6 +17,9 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.control.BodyRotationControl;
 import changmin.changmin_villager_turret.ally.IAlly;
 import changmin.changmin_villager_turret.api.WaveMobs;
+import changmin.changmin_villager_turret.feature.zombie.zombie1.ZombieBossEntity;
+import changmin.changmin_villager_turret.registry.ModEntityTypes;
+import changmin.changmin_villager_turret.screens.wave.RisingFoes;
 import changmin.changmin_villager_turret.screens.wave.WaveDirector;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -32,6 +35,7 @@ import net.minecraft.world.entity.npc.VillagerData;
 import net.minecraft.world.entity.npc.VillagerDataHolder;
 import net.minecraft.world.entity.npc.VillagerProfession;
 import net.minecraft.world.entity.npc.VillagerType;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
@@ -69,6 +73,7 @@ public abstract class AbstractResourceVillagerEntity extends PathfinderMob imple
 
     /** 소환한 좀비에 붙는 표식 (좀비의 ForgeData에 소환한 주민의 소환 ID 저장) */
     private static final String SPAWNER_TAG = "changmin_resource_spawner";
+    private static final int MAX_BOSS_LEVEL = 20;
     /** 소환한 좀비를 셀 범위 (블록). 좀비는 주민을 향해 오므로 이 안에 있습니다. */
     private static final double ZOMBIE_COUNT_RANGE = 64.0D;
 
@@ -125,6 +130,7 @@ public abstract class AbstractResourceVillagerEntity extends PathfinderMob imple
     @Override
     protected void tickDeath() {
         this.deathTime++;
+        if (this.deathTime == WaveDirector.LEAVE_TICKS && !this.level.isClientSide) WaveDirector.sendAway(this);
         if (this.deathTime >= UnitAnimationSet.TURRET_DEATH_TICKS && !this.level.isClientSide) {
             this.level.broadcastEntityEvent(this, (byte) 60); // 연기
             this.remove(Entity.RemovalReason.KILLED);
@@ -202,7 +208,8 @@ public abstract class AbstractResourceVillagerEntity extends PathfinderMob imple
                 } else {
                     changmin.changmin_villager_turret.rewards.HarvestDrops.drop(this, () -> spawnResources(this.getTurretLevel()));
                     this.playSound(ModSounds.TURRET_RESOURCE_DROP.get(), 1.0F, 1.0F);
-                    spawnZombieWave();
+                    // 끝나기 직전에는 자원만 나오고 새 좀비는 나오지 않습니다
+                    if (!WaveDirector.isSpawnOver(this)) spawnZombieWave();
                     this.setResourceTimer(RESOURCE_COOLDOWN_MAX);
                 }
             } else {
@@ -335,6 +342,11 @@ public abstract class AbstractResourceVillagerEntity extends PathfinderMob imple
                 mob -> mob.isAlive() && id.equals(mob.getPersistentData().getString(SPAWNER_TAG)) && !WaveMobs.isNotCounted(mob));
     }
 
+    /** 이 주민이 불러서 아직 남아 있는 적 모두 (언 좀비도 넣음) */
+    public List<Mob> allFoes() {
+        return this.level.getEntitiesOfClass(Mob.class, this.getBoundingBox().inflate(ZOMBIE_COUNT_RANGE), mob -> mob.isAlive() && owns(mob));
+    }
+
     /** 이 주민이 부른 적인지 */
     public boolean owns(Entity mob) {
         return this.spawnerId != null && this.spawnerId.toString().equals(mob.getPersistentData().getString(SPAWNER_TAG));
@@ -357,7 +369,8 @@ public abstract class AbstractResourceVillagerEntity extends PathfinderMob imple
     private void spawnZombieWave() {
         if (Rules.isCalm(this)) return;
         int level = this.getTurretLevel();
-        int maxAllowable = Rules.mostFoes(this, (int) Math.ceil(getMaxZombiesLimit(level) * WaveDirector.countMultiplier(this))) - countWaveZombies();
+        if (WaveDirector.takeBoss(this)) spawnBoss();
+        int maxAllowable = Rules.mostFoes(this, (int) Math.ceil((getMaxZombiesLimit(level) + WaveDirector.extraFoes(this)) * WaveDirector.countMultiplier(this))) - countWaveZombies();
 
         if (maxAllowable <= 0) {
             return;
@@ -377,24 +390,29 @@ public abstract class AbstractResourceVillagerEntity extends PathfinderMob imple
         }
 
         spawnCount = Math.min((int) Math.ceil(spawnCount * WaveDirector.countMultiplier(this)), maxAllowable);
-        String id = getSpawnerId().toString();
-
         for (int i = 0; i < spawnCount; i++) {
-            double angle = this.random.nextDouble() * 2 * Math.PI;
-            double radius = 8.0D + this.random.nextDouble() * 4.0D;
-            double x = this.getX() + Math.cos(angle) * radius;
-            double z = this.getZ() + Math.sin(angle) * radius;
-            double y = this.level.getHeight(Heightmap.Types.WORLD_SURFACE, (int) x, (int) z);
-
             Mob mob = createRandomZombieByLevel(level);
-            if (mob != null) {
-                mob.moveTo(x, y, z, this.random.nextFloat() * 360F, 0.0F);
-                mob.getPersistentData().putString(SPAWNER_TAG, id);
-                WaveDirector.prepare(mob, this);
-                this.level.addFreshEntity(mob);
-                mob.setTarget(this);
-            }
+            if (mob != null) sendIn(mob);
         }
+    }
+
+    /** 주민 둘레의 땅에서 기어 나오게 합니다. */
+    private void sendIn(Mob mob) {
+        double angle = this.random.nextDouble() * 2 * Math.PI;
+        double radius = 8.0D + this.random.nextDouble() * 4.0D;
+        double x = this.getX() + Math.cos(angle) * radius;
+        double z = this.getZ() + Math.sin(angle) * radius;
+        double y = this.level.getHeight(Heightmap.Types.WORLD_SURFACE, Mth.floor(x), Mth.floor(z));
+        mob.moveTo(x, y, z, this.random.nextFloat() * 360F, 0.0F);
+        if (enlist(mob)) RisingFoes.start(mob);
+    }
+
+    /** 보스 웨이브의 보스. 반복한 횟수가 보스 레벨이 됩니다. */
+    private void spawnBoss() {
+        ZombieBossEntity boss = ModEntityTypes.ZOMBIE_BOSS.get().create(this.level);
+        if (boss == null) return;
+        boss.startAtLevel(Math.min(MAX_BOSS_LEVEL, WaveDirector.repeat(this)));
+        sendIn(boss);
     }
 
     // 렌더러의 진행 바: 다음 자원 드롭까지 남은 시간

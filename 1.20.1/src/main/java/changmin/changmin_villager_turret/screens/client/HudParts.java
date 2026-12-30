@@ -18,7 +18,9 @@ enum HudParts {
     FACE_WARN(46, 229, 22, 26), FACE_WARN_2(70, 229, 22, 26), HEALTH(184, 194, 18, 3),
     FOE_FRAME(94, 229, 20, 20), FOE_ON(116, 229, 20, 20), ZOMBIE(140, 229, 9, 9), CHECK(152, 229, 9, 8), GEM(164, 229, 7, 8),
     BANG(182, 229, 4, 7), UNKNOWN(140, 240, 16, 16), PAD(160, 240, 16, 9), PAD_DOWN(178, 248, 16, 8),
-    CELL(178, 240, 10, 7), CELL_ON(190, 240, 10, 7), MINI(184, 199, 16, 13);
+    CELL(178, 240, 10, 7), CELL_ON(190, 240, 10, 7), MINI(184, 199, 16, 13),
+    /** 단색 막대에 쓰는 흰 칸 */
+    WHITE(250, 250, 4, 4);
 
     static final ResourceLocation TEXTURE = new ResourceLocation(changmin_villager_turret.MODID, "textures/gui/battle_hud.png");
     static final ResourceLocation FACES = new ResourceLocation(changmin_villager_turret.MODID, "textures/gui/battle_hud_faces.png");
@@ -44,6 +46,9 @@ enum HudParts {
         this.width = width;
         this.height = height;
     }
+
+    int u() { return this.u; }
+    int v() { return this.v; }
 
     void draw(GuiGraphics gui, int x, int y) {
         draw(gui, x, y, this.width);
@@ -76,6 +81,18 @@ enum HudParts {
         blit(TEXTURE, gui, x + offset, y, index % 2 * 98 + offset, index / 2 * FRAME_HEIGHT, half, FRAME_HEIGHT);
     }
 
+    /** 배너로 크게 쓰는 판. 두 끝은 그대로 두고 가운데만 늘립니다. */
+    static void frameWide(GuiGraphics gui, int x, int y, int width, WaveMutation left, WaveMutation right) {
+        int cap = 24;
+        int from = left == null ? 0 : left.ordinal() + 1;
+        int to = right == null ? 0 : right.ordinal() + 1;
+        int half = (width - 2 * cap) / 2;
+        blit(TEXTURE, gui, x, y, from % 2 * 98, from / 2 * FRAME_HEIGHT, cap, FRAME_HEIGHT);
+        gui.blit(TEXTURE, x + cap, y, half, FRAME_HEIGHT, from % 2 * 98 + 30, from / 2 * FRAME_HEIGHT, 14, FRAME_HEIGHT, SIZE, SIZE);
+        gui.blit(TEXTURE, x + cap + half, y, width - 2 * cap - half, FRAME_HEIGHT, to % 2 * 98 + 52, to / 2 * FRAME_HEIGHT, 14, FRAME_HEIGHT, SIZE, SIZE);
+        blit(TEXTURE, gui, x + width - cap, y, to % 2 * 98 + 72, to / 2 * FRAME_HEIGHT, cap, FRAME_HEIGHT);
+    }
+
     static void mutationIcon(GuiGraphics gui, int x, int y, WaveMutation mutation) {
         blit(FACES, gui, x, y, mutation.ordinal() * 18, 0, 16, 16);
     }
@@ -89,14 +106,22 @@ enum HudParts {
         if (index >= 0) blit(FACES, gui, x, y, index * 20, hurt ? 60 : 40, 18, 18);
     }
 
+    static void turretFaceSmall(GuiGraphics gui, int x, int y, int size, String turret) {
+        bind(FACES);
+        gui.blit(FACES, x, y, size, size, TURRETS.indexOf(turret) * 20, 40, 18, 18, SIZE, SIZE);
+    }
+
     private static void blit(ResourceLocation texture, GuiGraphics gui, int x, int y, int u, int v, int width, int height) {
         bind(texture);
         gui.blit(texture, x, y, u, v, width, height, SIZE, SIZE);
     }
 
+    /** 그리는 조각의 진하기. 배너가 나타나고 사라질 때만 바꿉니다. */
+    static float alpha = 1.0F;
+
     private static void bind(ResourceLocation texture) {
         RenderSystem.setShader(GameRenderer::getPositionTexShader);
-        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, alpha);
         RenderSystem.setShaderTexture(0, texture);
     }
 }

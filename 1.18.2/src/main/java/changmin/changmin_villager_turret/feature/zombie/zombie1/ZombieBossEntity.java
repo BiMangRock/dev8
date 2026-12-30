@@ -167,6 +167,14 @@ public class ZombieBossEntity extends Monster implements AnimatedUnit, IZombieTr
         }
     }
 
+    /** 처음부터 이 레벨로 나옵니다. */
+    public void startAtLevel(int level) {
+        this.setBossLevel(level);
+        double health = 50.0D + (level - 1) * 10.0D;
+        this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(health);
+        this.setHealth((float) health);
+    }
+
     // 레벨업 시 내부 데이터 동기화와 속성 수치를 정확하게 갱신합니다 [1].
     private void levelUp() {
         this.setCurrentXp(0);

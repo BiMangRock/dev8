@@ -2,7 +2,9 @@ package changmin.changmin_villager_turret.rewards;
 
 import changmin.changmin_villager_turret.changmin_villager_turret;
 import changmin.changmin_villager_turret.feature.turret.common.TurretInteractionHandler;
+import changmin.changmin_villager_turret.feature.turret.common.AbstractResourceVillagerEntity;
 import changmin.changmin_villager_turret.feature.turret.common.TurretOwnership;
+import changmin.changmin_villager_turret.screens.wave.WaveDirector;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -47,6 +49,8 @@ public final class FallenTurrets extends SavedData {
     public static void onDeath(LivingDeathEvent event) {
         LivingEntity turret = event.getEntityLiving();
         if (!(turret.level instanceof ServerLevel level) || !TurretOwnership.isOwnable(turret)) return;
+        // 되살아난 자원 주민이 끝난 웨이브를 이어 가지 않도록, 웨이브를 먼저 끝내고 기억합니다
+        if (turret instanceof AbstractResourceVillagerEntity villager) WaveDirector.fail(villager);
         ItemStack packed = TurretInteractionHandler.packTurret(turret);
         CompoundTag data = packed == null ? null : packed.getTagElement("EntityTag");
         if (data == null) return;

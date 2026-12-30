@@ -1,0 +1,68 @@
+init
+lang ko_kr
+hud 1
+size 1280 720
+guiscale 3
+gamerule doDaylightCycle false
+gamerule doMobSpawning false
+gamerule doWeatherCycle false
+gamemode spectator @a
+time set 5000
+kill @e[type=!player]
+fov 70
+call changmin.changmin_villager_turret.screens.wave.NoDevil
+cam 0 30 0 190 0 12
+wait 20
+summon changmin_villager_turret:resource_villager 0 -60 0 {Invulnerable:1b,Rotation:[0f,0f],TotalTicksAlive:16799,ResourceTimer:300,ForgeData:{cvt_wave_num:2}}
+ticks 25
+shot /tmp/shots/start.png
+kill @e[type=!player]
+wait 5
+weather clear
+time set 5000
+summon changmin_villager_turret:resource_villager 0 -60 0 {Invulnerable:1b,Rotation:[0f,0f],TotalTicksAlive:17100,ResourceTimer:300,ForgeData:{cvt_wave_num:3,cvt_wave_active:1b,cvt_wave_weather:1b,cvt_wave_muts:["storm"]}}
+cam 0 34 0 62 0 3
+wait 20
+shot /tmp/shots/plate.png
+cam 0 30 0 260 0 14
+data merge entity @e[type=changmin_villager_turret:resource_villager,limit=1] {ResourceTimer:1}
+film /tmp/shots/rise 9 6
+kill @e[type=!player]
+wait 5
+summon changmin_villager_turret:resource_villager 0 -60 0 {Invulnerable:1b,Rotation:[0f,0f],TotalTicksAlive:110399,ResourceTimer:300,ForgeData:{cvt_wave_num:8}}
+ticks 28
+shot /tmp/shots/boss.png
+data merge entity @e[type=changmin_villager_turret:resource_villager,limit=1] {ResourceTimer:1}
+ticks 70
+shot /tmp/shots/boss2.png
+data merge entity @e[type=changmin_villager_turret:resource_villager,limit=1] {TotalTicksAlive:121850}
+ticks 15
+shot /tmp/shots/last30.png
+data merge entity @e[type=changmin_villager_turret:resource_villager,limit=1] {Invulnerable:0b}
+execute as @e[type=changmin_villager_turret:resource_villager] run data get entity @s Health
+kill @e[type=changmin_villager_turret:resource_villager]
+ticks 20
+shot /tmp/shots/fail.png
+ticks 12
+shot /tmp/shots/fail2.png
+weather clear
+time set 5000
+kill @e[type=!player]
+wait 5
+cam 0 30 0 230 0 14
+summon changmin_villager_turret:resource_villager 0 -60 0 {Invulnerable:1b,TotalTicksAlive:17100,ResourceTimer:60,ForgeData:{cvt_wave_num:3,cvt_wave_active:1b,cvt_wave_weather:1b,cvt_wave_muts:["storm","horde"]}}
+summon changmin_villager_turret:resource_villager_easy 7 -60 -2 {Invulnerable:1b,TotalTicksAlive:11970,ResourceTimer:200,ForgeData:{cvt_wave_num:2,cvt_wave_active:1b,cvt_wave_muts:["golden"]}}
+summon changmin_villager_turret:resource_villager -7 -60 -2 {Invulnerable:1b,TotalTicksAlive:76860,ForgeData:{cvt_wave_num:7,cvt_wave_active:1b,cvt_wave_muts:["elite"]}}
+wait 20
+shot /tmp/shots/rows1.png
+wait 40
+shot /tmp/shots/rows2.png
+cam 112 30 -32 60 0 8
+wait 60
+shot /tmp/shots/rows3.png
+weather clear
+time set 5000
+kill @e[type=!player]
+wait 5
+call changmin.changmin_villager_turret.screens.wave.WaveRulesTest
+wait 900
