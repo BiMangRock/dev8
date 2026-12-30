@@ -6,6 +6,7 @@ import changmin.changmin_villager_turret.api.UnitVoice;
 import changmin.changmin_villager_turret.api.ModSounds;
 import changmin.changmin_villager_turret.banners.BannerEffects;
 import changmin.changmin_villager_turret.combat.Foes;
+import changmin.changmin_villager_turret.combat.carry.HeroPost;
 import changmin.changmin_villager_turret.feature.animation.CalmLookAtPlayerGoal;
 import changmin.changmin_villager_turret.feature.animation.TurretBodyControl;
 import changmin.changmin_villager_turret.feature.animation.UnitAnimationSet;
@@ -14,7 +15,6 @@ import changmin.changmin_villager_turret.feature.turret.common.AbstractTurretEnt
 import changmin.changmin_villager_turret.feature.turret.common.TurretTradeUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -51,7 +51,7 @@ import java.util.List;
  * 영웅 프리즘 마법사. 눈에서 빛줄기를 쏘고, 색 조각 여섯 개가 다 켜지면 여섯 갈래로 쏩니다. 자랄수록 빛 나누기, 떠다니는 프리즘, 눈부신 섬광과
  * 차례로 바뀌는 궁극기 셋을 배웁니다. 무엇을 할지는 {@link PrismBrain}이 정하고, 빛은 client 패키지가 그립니다.
  */
-public class PrismMageEntity extends AbstractTurretEntity {
+public class PrismMageEntity extends AbstractTurretEntity implements HeroPost.Holder {
 
     private static final EntityDataAccessor<Integer> TURRET_LEVEL = SynchedEntityData.defineId(PrismMageEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> XP = SynchedEntityData.defineId(PrismMageEntity.class, EntityDataSerializers.INT);
@@ -73,10 +73,8 @@ public class PrismMageEntity extends AbstractTurretEntity {
     public static final int SHATTER_TICK = 64;
 
     private final PrismBrain brain = new PrismBrain(this);
-    @Nullable
-    private BlockPos home;
-    @Nullable
-    private BlockPos rally;
+    private final HeroPost post = new HeroPost(this, 5.0D);
+    private boolean settled;
 
     /** 화면 쪽: 지금 스킬과 그 스킬을 시작한 tickCount */
     @Nullable
@@ -178,21 +176,21 @@ public class PrismMageEntity extends AbstractTurretEntity {
         this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(34.0D + (getTurretLevel() - 1) * 5.0D + upgrade(PrismUpgrade.HEALTH) * 6.0D);
     }
 
-    /** 지킬 자리: 깃발이 부르면 깃발, 아니면 처음 놓인 자리 */
-    Vec3 post() {
-        BlockPos at = this.rally != null ? this.rally : this.home;
-        return at == null ? this.position() : Vec3.atBottomCenterOf(at);
-    }
+    @Override
+    public HeroPost heroPost() { return this.post; }
+
+    /** 지킬 자리: 깃발이 부르면 깃발, 임명장으로 정해 주었으면 그 자리, 아니면 지금 서 있는 곳 */
+    Vec3 post() { return this.post.center(); }
 
     @Override
     public boolean rallyTo(BlockPos pos) {
-        this.rally = pos.immutable();
+        this.post.rallyTo(pos);
         return true;
     }
 
     @Override
     public void stopRally() {
-        this.rally = null;
+        this.post.stopRally();
     }
 
     // ── 동작 ──
@@ -256,10 +254,11 @@ public class PrismMageEntity extends AbstractTurretEntity {
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
-        if (this.home == null) {
-            this.home = BlockPos.containing(this.getX(), this.getY() + 0.1D, this.getZ());
+        if (!this.settled) {
+            this.settled = true;
             refreshAttributes();
         }
+        this.post.tick((ServerLevel) this.level());
         this.brain.tick((ServerLevel) this.level());
     }
 
@@ -392,10 +391,7 @@ public class PrismMageEntity extends AbstractTurretEntity {
         tag.putInt("NeededXP", getNeededXp());
         tag.put("PrismUpgrades", this.entityData.get(UPGRADES).copy());
         this.brain.save(tag);
-        if (this.home != null) {
-            tag.put("Home", NbtUtils.writeBlockPos(this.home));
-            tag.putUUID("HomeOwner", this.getUUID());
-        }
+        this.post.save(tag);
     }
 
     @Override
@@ -406,8 +402,7 @@ public class PrismMageEntity extends AbstractTurretEntity {
         if (tag.contains("NeededXP")) this.entityData.set(NEEDED_XP, tag.getInt("NeededXP"));
         this.entityData.set(UPGRADES, tag.getCompound("PrismUpgrades"));
         this.brain.load(tag);
-        // 알로 거뒀다가 다시 놓으면 새 영웅이므로 옛 자리는 잊습니다.
-        this.home = tag.hasUUID("HomeOwner") && tag.getUUID("HomeOwner").equals(this.getUUID()) ? NbtUtils.readBlockPos(tag.getCompound("Home")) : null;
+        this.post.load(tag);
         refreshAttributes();
         if (tag.contains("Health")) this.setHealth(Math.min(tag.getFloat("Health"), this.getMaxHealth()));
     }

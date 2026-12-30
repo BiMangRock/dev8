@@ -183,7 +183,7 @@ public final class UnitAnimator {
         CarryMotion.Step step = CarryMotion.step(this.entity);
         if (step != null) return show(controller, step.animation(), step.speed(), true);
         String base = this.unit.baseAnimation();
-        return show(controller, base.equals("idle") ? idleAnimation(now) : base, 1.0D, true);
+        return show(controller, base.equals("idle") ? idleAnimation(now) : base, this.unit.baseSpeed(), true);
     }
 
     private void receive(long now) {

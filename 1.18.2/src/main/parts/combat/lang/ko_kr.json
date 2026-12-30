@@ -1,4 +1,9 @@
 {
+  "changmin_villager_turret.post.pinned": "%s: 이제 이 자리를 지켜요 (%s, %s, %s)",
+  "changmin_villager_turret.post.freed": "%s: 이제 자유롭게 돌아다녀요",
+  "changmin_villager_turret.post.already_free": "%s: 이미 자유롭게 돌아다니고 있어요",
+  "changmin_villager_turret.post.unset": "먼저 블록을 우클릭해 지킬 자리를 적으세요",
+  "changmin_villager_turret.post.far": "너무 멀어요. 영웅에게서 %s블록 안의 자리를 적으세요",
   "entity.changmin_villager_turret.combat_fx": "전투 효과",
   "block.changmin_villager_turret.permafrost": "영구동토",
   "block.changmin_villager_turret.permafrost_deep": "깊은 얼음",

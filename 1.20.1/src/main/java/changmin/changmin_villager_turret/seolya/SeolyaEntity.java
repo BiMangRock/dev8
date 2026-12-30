@@ -6,6 +6,7 @@ import changmin.changmin_villager_turret.api.UnitVoice;
 import changmin.changmin_villager_turret.api.ModSounds;
 import changmin.changmin_villager_turret.banners.BannerEffects;
 import changmin.changmin_villager_turret.combat.Foes;
+import changmin.changmin_villager_turret.combat.carry.HeroPost;
 import changmin.changmin_villager_turret.feature.animation.CalmLookAtPlayerGoal;
 import changmin.changmin_villager_turret.feature.animation.TurretBodyControl;
 import changmin.changmin_villager_turret.feature.animation.UnitAnimationSet;
@@ -13,7 +14,6 @@ import changmin.changmin_villager_turret.feature.turret.common.AbstractTurretEnt
 import changmin.changmin_villager_turret.feature.turret.common.TurretTradeUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -46,7 +46,7 @@ import javax.annotation.Nullable;
  * 영웅 설야. 다리 없이 얼음 위를 스르륵 미끄러지는 얼음 마녀입니다. 지나간 자리에는 얼음이 솟아 잠시 남습니다.
  * 무엇을 할지는 {@link SeolyaBrain}이 정하고, 화면에 보이는 효과는 {@link SeolyaShow}가 맡습니다.
  */
-public class SeolyaEntity extends AbstractTurretEntity {
+public class SeolyaEntity extends AbstractTurretEntity implements HeroPost.Holder {
 
     private static final EntityDataAccessor<Integer> TURRET_LEVEL = SynchedEntityData.defineId(SeolyaEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> XP = SynchedEntityData.defineId(SeolyaEntity.class, EntityDataSerializers.INT);
@@ -81,10 +81,8 @@ public class SeolyaEntity extends AbstractTurretEntity {
     static final byte EVENT_FROST = 71;
 
     private final SeolyaBrain brain = new SeolyaBrain(this);
-    @Nullable
-    private BlockPos home;
-    @Nullable
-    private BlockPos rally;
+    private final HeroPost post = new HeroPost(this, 4.0D);
+    private boolean settled;
 
     /** 화면에서만 채웁니다. */
     public final SeolyaShow show = new SeolyaShow(this);
@@ -184,21 +182,21 @@ public class SeolyaEntity extends AbstractTurretEntity {
         this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(38.0D + (getTurretLevel() - 1) * 5.0D + upgrade(SeolyaUpgrade.HEALTH) * 6.0D);
     }
 
-    /** 지킬 자리: 깃발이 부르면 깃발, 아니면 처음 놓인 자리 */
-    Vec3 post() {
-        BlockPos at = this.rally != null ? this.rally : this.home;
-        return at == null ? this.position() : Vec3.atBottomCenterOf(at);
-    }
+    @Override
+    public HeroPost heroPost() { return this.post; }
+
+    /** 지킬 자리: 깃발이 부르면 깃발, 임명장으로 정해 주었으면 그 자리, 아니면 지금 서 있는 곳 */
+    Vec3 post() { return this.post.center(); }
 
     @Override
     public boolean rallyTo(BlockPos pos) {
-        this.rally = pos.immutable();
+        this.post.rallyTo(pos);
         return true;
     }
 
     @Override
     public void stopRally() {
-        this.rally = null;
+        this.post.stopRally();
     }
 
     // ── 동작 ──
@@ -262,10 +260,11 @@ public class SeolyaEntity extends AbstractTurretEntity {
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
-        if (this.home == null) {
-            this.home = BlockPos.containing(this.getX(), this.getY() + 0.1D, this.getZ());
+        if (!this.settled) {
+            this.settled = true;
             refreshAttributes();
         }
+        this.post.tick((ServerLevel) this.level());
         this.brain.tick((ServerLevel) this.level());
     }
 
@@ -420,10 +419,7 @@ public class SeolyaEntity extends AbstractTurretEntity {
         tag.putInt("NeededXP", getNeededXp());
         tag.put("SeolyaUpgrades", this.entityData.get(UPGRADES).copy());
         this.brain.save(tag);
-        if (this.home != null) {
-            tag.put("Home", NbtUtils.writeBlockPos(this.home));
-            tag.putUUID("HomeOwner", this.getUUID());
-        }
+        this.post.save(tag);
     }
 
     @Override
@@ -434,8 +430,7 @@ public class SeolyaEntity extends AbstractTurretEntity {
         if (tag.contains("NeededXP")) this.entityData.set(NEEDED_XP, tag.getInt("NeededXP"));
         this.entityData.set(UPGRADES, tag.getCompound("SeolyaUpgrades"));
         this.brain.load(tag);
-        // 알로 거뒀다가 다시 놓으면 새 영웅이므로 옛 자리는 잊습니다.
-        this.home = tag.hasUUID("HomeOwner") && tag.getUUID("HomeOwner").equals(this.getUUID()) ? NbtUtils.readBlockPos(tag.getCompound("Home")) : null;
+        this.post.load(tag);
         refreshAttributes();
         if (tag.contains("Health")) this.setHealth(Math.min(tag.getFloat("Health"), this.getMaxHealth()));
     }

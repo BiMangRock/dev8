@@ -6,6 +6,7 @@ import changmin.changmin_villager_turret.api.UnitVoice;
 import changmin.changmin_villager_turret.api.ModSounds;
 import changmin.changmin_villager_turret.banners.BannerEffects;
 import changmin.changmin_villager_turret.combat.Foes;
+import changmin.changmin_villager_turret.combat.carry.HeroPost;
 import changmin.changmin_villager_turret.feature.animation.CalmLookAtPlayerGoal;
 import changmin.changmin_villager_turret.feature.animation.TurretBodyControl;
 import changmin.changmin_villager_turret.feature.animation.UnitAnimationSet;
@@ -13,7 +14,6 @@ import changmin.changmin_villager_turret.feature.turret.common.AbstractTurretEnt
 import changmin.changmin_villager_turret.feature.turret.common.TurretTradeUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -46,7 +46,7 @@ import javax.annotation.Nullable;
  * 영웅 구름학. 가는 검으로 찔러 깃털을 꽂고, 깃털 셋이 모이면 터지며 구름 딛기가 바로 돌아옵니다. 보스에게서는 네 방향의 약점을 찾아냅니다.
  * 무엇을 할지는 {@link CraneBrain}이 정하고, 움직이는 길은 {@link CraneLeap}이 셈합니다.
  */
-public class CloudCraneEntity extends AbstractTurretEntity {
+public class CloudCraneEntity extends AbstractTurretEntity implements HeroPost.Holder {
 
     private static final EntityDataAccessor<Integer> TURRET_LEVEL = SynchedEntityData.defineId(CloudCraneEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> XP = SynchedEntityData.defineId(CloudCraneEntity.class, EntityDataSerializers.INT);
@@ -76,10 +76,8 @@ public class CloudCraneEntity extends AbstractTurretEntity {
     static final byte EVENT_THRUST_DEEP = 76;
 
     private final CraneBrain brain = new CraneBrain(this);
-    @Nullable
-    private BlockPos home;
-    @Nullable
-    private BlockPos rally;
+    private final HeroPost post = new HeroPost(this, 6.0D);
+    private boolean settled;
 
     @Nullable
     private CraneLeap leap;
@@ -210,21 +208,21 @@ public class CloudCraneEntity extends AbstractTurretEntity {
         this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(40.0D + (getTurretLevel() - 1) * 6.0D + upgrade(CraneUpgrade.HEALTH) * 6.0D);
     }
 
-    /** 지킬 자리: 깃발이 부르면 깃발, 아니면 처음 놓인 자리 */
-    Vec3 post() {
-        BlockPos at = this.rally != null ? this.rally : this.home;
-        return at == null ? this.position() : Vec3.atBottomCenterOf(at);
-    }
+    @Override
+    public HeroPost heroPost() { return this.post; }
+
+    /** 지킬 자리: 깃발이 부르면 깃발, 임명장으로 정해 주었으면 그 자리, 아니면 지금 서 있는 곳 */
+    Vec3 post() { return this.post.center(); }
 
     @Override
     public boolean rallyTo(BlockPos pos) {
-        this.rally = pos.immutable();
+        this.post.rallyTo(pos);
         return true;
     }
 
     @Override
     public void stopRally() {
-        this.rally = null;
+        this.post.stopRally();
     }
 
     // ── 동작 ──
@@ -288,10 +286,11 @@ public class CloudCraneEntity extends AbstractTurretEntity {
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
-        if (this.home == null) {
-            this.home = BlockPos.containing(this.getX(), this.getY() + 0.1D, this.getZ());
+        if (!this.settled) {
+            this.settled = true;
             refreshAttributes();
         }
+        this.post.tick((ServerLevel) this.level());
         this.brain.tick((ServerLevel) this.level());
     }
 
@@ -440,10 +439,7 @@ public class CloudCraneEntity extends AbstractTurretEntity {
         tag.putInt("NeededXP", getNeededXp());
         tag.put("CraneUpgrades", this.entityData.get(UPGRADES).copy());
         this.brain.save(tag);
-        if (this.home != null) {
-            tag.put("Home", NbtUtils.writeBlockPos(this.home));
-            tag.putUUID("HomeOwner", this.getUUID());
-        }
+        this.post.save(tag);
     }
 
     @Override
@@ -454,8 +450,7 @@ public class CloudCraneEntity extends AbstractTurretEntity {
         if (tag.contains("NeededXP")) this.entityData.set(NEEDED_XP, tag.getInt("NeededXP"));
         this.entityData.set(UPGRADES, tag.getCompound("CraneUpgrades"));
         this.brain.load(tag);
-        // 알로 거뒀다가 다시 놓으면 새 영웅이므로 옛 자리는 잊습니다.
-        this.home = tag.hasUUID("HomeOwner") && tag.getUUID("HomeOwner").equals(this.getUUID()) ? NbtUtils.readBlockPos(tag.getCompound("Home")) : null;
+        this.post.load(tag);
         refreshAttributes();
         if (tag.contains("Health")) this.setHealth(Math.min(tag.getFloat("Health"), this.getMaxHealth()));
     }

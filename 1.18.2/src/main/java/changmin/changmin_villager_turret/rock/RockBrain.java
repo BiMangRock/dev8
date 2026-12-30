@@ -3,7 +3,6 @@ package changmin.changmin_villager_turret.rock;
 import changmin.changmin_villager_turret.api.Ultimate;
 import changmin.changmin_villager_turret.api.HeroSounds;
 import changmin.changmin_villager_turret.combat.Foes;
-import changmin.changmin_villager_turret.combat.carry.CarryMode;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
@@ -23,7 +22,6 @@ import java.util.List;
 final class RockBrain {
 
     private static final double WALK_SPEED = 5.0D;
-    private static final double LEASH = 6.0D;
     /** 이보다 멀리 가야 하고 이만큼 둘레에 적이 없을 때만 돌 물결을 탑니다. */
     private static final double SURF_FAR = 3.0D;
     private static final double SURF_CLEAR = 4.0D;
@@ -143,7 +141,7 @@ final class RockBrain {
         }
         double away = away();
         if (target == null) {
-            if (away > 1.2D) startRunning(level, this.hero.post());
+            if (this.hero.heroPost().wander(level, 1)) startRunning(level, this.hero.heroPost().spot());
             return;
         }
         if (useSkill(level, target)) return;
@@ -323,8 +321,8 @@ final class RockBrain {
     }
 
     private void startRunning(ServerLevel level, Vec3 to) {
-        boolean surf = to.subtract(this.hero.position()).horizontalDistance() > SURF_FAR && foes(level, this.hero.position(), SURF_CLEAR).isEmpty();
-        if (!this.hero.getNavigation().moveTo(to.x, to.y, to.z, modifier(surf ? RockConfig.SURF_SPEED.get() : WALK_SPEED))) {
+        boolean surf = !this.hero.isAmbling() && to.subtract(this.hero.position()).horizontalDistance() > SURF_FAR && foes(level, this.hero.position(), SURF_CLEAR).isEmpty();
+        if (!this.hero.getNavigation().moveTo(to.x, to.y, to.z, modifier(surf ? RockConfig.SURF_SPEED.get() : WALK_SPEED * this.hero.heroPost().pace()))) {
             this.restTicks = 10;
             return;
         }
@@ -343,15 +341,16 @@ final class RockBrain {
             return;
         }
         boolean chasing = target != null && canChase(target);
-        Vec3 goal = chasing ? target.position() : this.hero.post();
-        boolean there = !chasing && away() < 0.7D;
+        double left = this.hero.heroPost().left();
+        Vec3 goal = chasing ? target.position() : this.hero.heroPost().spot();
+        boolean there = !chasing && left < 0.7D;
         if (this.hero.isSurfing()) {
             if (this.moveTick % 5 == 0) sound(SoundEvents.GRAVEL_STEP, 0.9F, 0.6F);
             if (goal.subtract(this.hero.position()).horizontalDistance() < 1.6D || !foes(level, this.hero.position(), SURF_CLEAR - 1.0D).isEmpty()) this.hero.setSurfing(false);
         }
-        double speed = modifier(this.hero.isSurfing() ? RockConfig.SURF_SPEED.get() : WALK_SPEED);
+        double speed = modifier(this.hero.isSurfing() ? RockConfig.SURF_SPEED.get() : WALK_SPEED * this.hero.heroPost().pace());
         // 한두 걸음 거리는 길찾기가 이미 다 온 것으로 치므로 곧장 걸어갑니다
-        if (!chasing && !there && away() < 2.0D && this.moveTick < 60) {
+        if (!chasing && !there && left < 2.0D && this.moveTick < 60) {
             this.hero.getNavigation().stop();
             this.hero.getMoveControl().setWantedPosition(goal.x, goal.y, goal.z, speed);
             return;
@@ -388,9 +387,7 @@ final class RockBrain {
     }
 
     /** 적과 싸우면서 제자리를 벗어나 있어도 되는 거리 */
-    private double leash() {
-        return CarryMode.isOn(this.hero) ? LEASH + CarryMode.range(this.hero) : LEASH;
-    }
+    private double leash() { return this.hero.heroPost().leash(); }
 
     /** 이 속도(블록/초)로 움직이게 하는 길찾기 배율. 땅의 마찰을 거꾸로 푼 값입니다. */
     private static double modifier(double blocksPerSecond) {
