@@ -138,6 +138,7 @@ public class TridentTurretShooter {
                             }
 
                             trident.playSound(ModSounds.PROJECTILE_TRIDENT_HIT.get(), 1.0F, 1.0F);
+                            if (trident instanceof TurretTridentEntity shot) shot.splash(target);
                         }
 
                         // 이 관통 타깃을 무시 목록에 안전하게 추가한 후, 충돌 이벤트를 무효화하여 관통 비행 계속 진행

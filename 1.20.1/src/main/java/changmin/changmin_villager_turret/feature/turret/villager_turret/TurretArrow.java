@@ -1,7 +1,7 @@
 package changmin.changmin_villager_turret.feature.turret.villager_turret;
 
 import software.bernie.geckolib.animatable.GeoEntity;
-import changmin.changmin_villager_turret.effects.ModParticles;
+import changmin.changmin_villager_turret.trail.Impact;
 import changmin.changmin_villager_turret.api.ModSounds;
 import net.minecraft.sounds.SoundEvent;
 import changmin.changmin_villager_turret.registry.ModEntityTypes;
@@ -16,6 +16,12 @@ import changmin.changmin_villager_turret.config.TurretConfig;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 
 /**
  * 🏹 주민 터렛 전용 화살
@@ -31,6 +37,11 @@ public class TurretArrow extends Arrow implements GeoEntity {
 
     private static final RawAnimation FLY = RawAnimation.begin().thenLoop("fly");
 
+    /** 모습의 번호. 가장 레벨이 높은 강화를 따르고, 강공격은 8을 더합니다. */
+    private static final EntityDataAccessor<Byte> LOOK = SynchedEntityData.defineId(TurretArrow.class, EntityDataSerializers.BYTE);
+    private static final String[] MODELS = {"turret_arrow", "turret_arrow_poison", "turret_arrow_wither", "turret_arrow_slow", "turret_arrow_weak", "turret_arrow_power"};
+    private static final int POWER = 5, BIG = 8;
+
     private final AnimatableInstanceCache factory = GeckoLibUtil.createInstanceCache(this);
 
     /** 사격 모드: 0 일반, 1 부채꼴, 2 점사, 3 넉백, 4 동시 강공격 */
@@ -41,6 +52,9 @@ public class TurretArrow extends Arrow implements GeoEntity {
     private int slownessLevel = 0;
     private int weaknessLevel = 0;
     private int maxLifeTicks = 200;
+    /** 화면에서만 씁니다. 적에게 닿은 뒤 서버가 화살을 지우기를 기다리는 틱 */
+    private int landed = 0;
+    private Vec3 landing = Vec3.ZERO;
 
     public TurretArrow(EntityType<? extends Arrow> type, Level level) {
         super(type, level);
@@ -55,31 +69,78 @@ public class TurretArrow extends Arrow implements GeoEntity {
 
     @Override
     public void tick() {
-        super.tick();
-        if (this.level().isClientSide && !this.inGround && this.tickCount > 1) {
-            this.level().addParticle(ModParticles.ARROW_SPARK.get(), this.getX(), this.getY(), this.getZ(), 0.0D, 0.0D, 0.0D);
+        if (this.landed > 0) {
+            this.landed--;
+            return;
         }
+        super.tick();
+        if (this.landed > 0) this.setPos(this.landing);
         // 수명 초과 시 자동 소멸 (서버 전용)
         if (!this.level().isClientSide && this.tickCount > this.maxLifeTicks) {
             this.discard();
         }
     }
 
+    // ── 모습 ──
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(LOOK, (byte) 0);
+    }
+
+    private void restyle() {
+        int[] levels = {0, this.poisonLevel, this.witherLevel, this.slownessLevel, this.weaknessLevel};
+        int look = 0;
+        for (int i = 1; i < levels.length; i++) if (levels[i] > levels[look]) look = i;
+        boolean big = this.shotMode == 4;
+        this.entityData.set(LOOK, (byte) ((look == 0 && big ? POWER : look) + (big ? BIG : 0)));
+    }
+
+    /** 0 기본, 1 독, 2 위더, 3 감속, 4 나약함, 5 강공격 */
+    public int look() { return Math.min(this.entityData.get(LOOK) % BIG, POWER); }
+    public float scale() { return this.entityData.get(LOOK) >= BIG ? 1.35F : 1.0F; }
+    public String modelName() { return MODELS[this.look()]; }
+    public boolean isStuck() { return this.inGround || this.landed > 0; }
+    /** 맞은 화살이 바닐라처럼 뒤로 튕겨 보이지 않게 숨깁니다. */
+    public boolean isSpent() { return this.landed > 0; }
+
+    /** 맞은 자리에서 터지는 모습을 보냅니다. */
+    public void burst(net.minecraft.world.entity.Entity target) {
+        Impact.ARROW.at(this.level(), Impact.skin(this, target), this.look(), this.scale());
+    }
+
+    @Override
+    protected void onHitEntity(EntityHitResult result) {
+        if (this.level().isClientSide) {
+            this.landed = 5;
+            this.landing = Impact.skin(this, result.getEntity());
+            return;
+        }
+        this.burst(result.getEntity());
+        super.onHitEntity(result);
+    }
+
+    @Override
+    protected void onHitBlock(BlockHitResult result) {
+        Impact.ARROW.at(this.level(), result.getLocation(), this.look(), this.scale() * 0.55D);
+        super.onHitBlock(result);
+    }
+
     // 넉백(3)·강공격(4) 화살은 맞힌 몹의 무적 시간을 리셋합니다.
     public boolean resetsInvulnerability() { return this.shotMode == 3 || this.shotMode == 4; }
 
     public int getShotMode() { return shotMode; }
-    public void setShotMode(int shotMode) { this.shotMode = shotMode; }
+    public void setShotMode(int shotMode) { this.shotMode = shotMode; this.restyle(); }
     public boolean isPassBlocks() { return passBlocks; }
     public void setPassBlocks(boolean passBlocks) { this.passBlocks = passBlocks; }
     public int getPoisonLevel() { return poisonLevel; }
-    public void setPoisonLevel(int poisonLevel) { this.poisonLevel = poisonLevel; }
+    public void setPoisonLevel(int poisonLevel) { this.poisonLevel = poisonLevel; this.restyle(); }
     public int getWitherLevel() { return witherLevel; }
-    public void setWitherLevel(int witherLevel) { this.witherLevel = witherLevel; }
+    public void setWitherLevel(int witherLevel) { this.witherLevel = witherLevel; this.restyle(); }
     public int getSlownessLevel() { return slownessLevel; }
-    public void setSlownessLevel(int slownessLevel) { this.slownessLevel = slownessLevel; }
+    public void setSlownessLevel(int slownessLevel) { this.slownessLevel = slownessLevel; this.restyle(); }
     public int getWeaknessLevel() { return weaknessLevel; }
-    public void setWeaknessLevel(int weaknessLevel) { this.weaknessLevel = weaknessLevel; }
+    public void setWeaknessLevel(int weaknessLevel) { this.weaknessLevel = weaknessLevel; this.restyle(); }
 
     // 🛡️ 아군(플레이어·주민·터렛)은 맞히지 않고 그대로 통과합니다.
     @Override

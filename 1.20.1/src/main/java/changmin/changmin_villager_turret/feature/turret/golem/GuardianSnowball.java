@@ -11,6 +11,7 @@ import software.bernie.geckolib.core.object.PlayState;
 import changmin.changmin_villager_turret.ally.IAlly;
 import changmin.changmin_villager_turret.registry.ModEffects;
 import changmin.changmin_villager_turret.registry.ModEntityTypes;
+import changmin.changmin_villager_turret.trail.Impact;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -22,6 +23,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.Snowball;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -79,9 +81,16 @@ public class GuardianSnowball extends Snowball implements GeoEntity {
     }
 
     @Override
+    protected void onHitBlock(BlockHitResult result) {
+        super.onHitBlock(result);
+        if (this.isSnow()) Impact.SNOW.at(this.level(), result.getLocation(), 0, 0.7D);
+    }
+
+    @Override
     protected void onHitEntity(EntityHitResult result) {
         Entity hit = result.getEntity();
         hitIds.add(hit.getId());
+        if (this.isSnow()) Impact.SNOW.at(this.level(), Impact.skin(this, hit), 0, 1.0D);
         if (this.level().isClientSide || !(hit instanceof LivingEntity target) || !GolemCombat.isEnemy(target)) return;
         Entity owner = this.getOwner();
 
@@ -160,6 +169,10 @@ public class GuardianSnowball extends Snowball implements GeoEntity {
 
     /** 물약 루트면 물약 병, 아니면 눈덩이 모습 */
     public String modelName() {
-        return this.getItem().is(net.minecraft.world.item.Items.SPLASH_POTION) ? "guardian_potion" : "guardian_snowball";
+        return this.isSnow() ? "guardian_snowball" : "guardian_potion";
+    }
+
+    public boolean isSnow() {
+        return !this.getItem().is(net.minecraft.world.item.Items.SPLASH_POTION);
     }
 }

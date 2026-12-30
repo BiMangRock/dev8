@@ -9,6 +9,7 @@ import changmin.changmin_villager_turret.feature.animation.UnitAnimationSet;
 import changmin.changmin_villager_turret.feature.animation.UnitAnimator;
 import changmin.changmin_villager_turret.feature.animation.AnimatedUnit;
 import changmin.changmin_villager_turret.ally.IAlly;
+import changmin.changmin_villager_turret.trail.Impact;
 import changmin.changmin_villager_turret.zombieTribe.IZombieTribe;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -204,6 +205,7 @@ public class SummonedBeeEntity extends PathfinderMob implements IAlly, AnimatedU
             if (hurtResult) {
                 this.playSound(ModSounds.ENTITY_BEE_STING.get(), 0.6F, 1.0F);
                 this.doEnchantDamageEffects(this, target);
+                Impact.HONEY.at(this.level(), Impact.skin(this, target), target.getId(), Math.max(0.8D, Math.min(1.8D, target.getBbWidth() / 0.6D)));
 
                 if (this.poisonLevel > 0) {
                     int duration = 40 + this.poisonLevel * 20;

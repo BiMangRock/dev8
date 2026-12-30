@@ -40,7 +40,8 @@ public final class ModParticles {
     public static final RegistryObject<SimpleParticleType> TAUNT_MARK = particle("taunt_mark");
     public static final RegistryObject<SimpleParticleType> THORN_SPARK = particle("thorn_spark");
     public static final RegistryObject<SimpleParticleType> THORN_SLASH = particle("thorn_slash");
-    public static final RegistryObject<SimpleParticleType> ARROW_SPARK = particle("arrow_spark");
+    /** 투사체가 맞았다는 알림. 입자로 보이지 않고 trail/client/ShotTrails가 받아 그립니다. */
+    public static final RegistryObject<SimpleParticleType> SHOT_IMPACT = particle("shot_impact");
     public static final RegistryObject<SimpleParticleType> SHADOW_PUFF = particle("shadow_puff");
 
     private ModParticles() {}

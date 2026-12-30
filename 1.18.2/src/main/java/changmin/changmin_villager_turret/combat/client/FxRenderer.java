@@ -2,6 +2,7 @@ package changmin.changmin_villager_turret.combat.client;
 
 import changmin.changmin_villager_turret.changmin_villager_turret;
 import changmin.changmin_villager_turret.combat.fx.FxEntity;
+import changmin.changmin_villager_turret.feature.turret.golem.GolemSlam;
 import changmin.changmin_villager_turret.storm.StormStrikes;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -81,8 +82,8 @@ public class FxRenderer extends EntityRenderer<FxEntity> {
 
     @Override
     public void render(FxEntity fx, float yaw, float partialTick, PoseStack stack, MultiBufferSource buffers, int light) {
-        // 번개 마법사의 낙뢰는 StormScene이 구름과 함께 그립니다
-        if (fx.model().isEmpty() || fx.model().startsWith(StormStrikes.PREFIX)) return;
+        // 번개 마법사의 낙뢰와 철골렘의 구덩이는 StormScene이 그립니다
+        if (fx.model().isEmpty() || fx.model().equals(GolemSlam.MODEL) || fx.model().startsWith(StormStrikes.PREFIX)) return;
         if (fx.model().startsWith(ComboRenderer.PREFIX)) {
             this.renderCombo(fx, partialTick, stack, buffers, light);
             return;

@@ -70,15 +70,18 @@ public final class StormStrikes {
     private static void fall(FxEntity fx, ServerLevel level) {
         if (fx.tickCount != WARN) return;
         fx.release();
-        BlockPos.MutableBlockPos below = fx.blockPosition().mutable();
-        double y = fx.getY();
+        fx.setPos(onGround(level, fx.position()));
+        sound(level, fx.position(), true);
+    }
+
+    /** 바로 아래 땅의 겉면. 가까이에 땅이 없으면 그 자리 그대로 */
+    public static Vec3 onGround(ServerLevel level, Vec3 at) {
+        BlockPos.MutableBlockPos below = new BlockPos.MutableBlockPos(at.x, at.y, at.z);
         for (int i = 0; i < 4; i++, below.move(0, -1, 0)) {
             double top = level.getBlockState(below).getCollisionShape(level, below).max(net.minecraft.core.Direction.Axis.Y);
-            if (top <= 0.0D || below.getY() + top > y + 0.6D) continue;
-            fx.setPos(fx.getX(), below.getY() + top, fx.getZ());
-            break;
+            if (top > 0.0D && below.getY() + top <= at.y + 0.6D) return new Vec3(at.x, below.getY() + top, at.z);
         }
-        sound(level, fx.position(), true);
+        return at;
     }
 
     private static void sound(ServerLevel level, Vec3 at, boolean big) {
