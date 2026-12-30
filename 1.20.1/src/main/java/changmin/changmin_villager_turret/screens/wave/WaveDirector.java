@@ -61,6 +61,7 @@ import java.util.UUID;
  *  - 마지막 30초: 새 좀비가 나오지 않습니다.
  *  - 5단계 반복: 반복할 때마다 좀비의 체력과 수가 늘고, 5번마다 보스 웨이브가 옵니다.
  *  - 주민이 쓰러지면: 웨이브 실패. 날씨가 돌아오고 남은 좀비도 떠납니다.
+ *  - 못 막으면: 쉬고 나서(또는 RE 발판에 서면) 같은 단계, 같은 번호의 웨이브를 다시 합니다.
  *  - 끝: 남은 좀비가 3마리 이하면 깬 것. 보상은 {@link WaveEvent.Ended}를 듣는 쪽이 줍니다.
  *
  * 상태는 주민의 persistentData에 저장되어 재접속해도 이어집니다.
@@ -80,6 +81,8 @@ public final class WaveDirector {
     private static final String DAY_TIME = "cvt_wave_day_time";
     private static final String RESULT = "cvt_wave_result";
     private static final String BOSS = "cvt_wave_boss";
+    private static final String RETRY = "cvt_wave_retry";
+    private static final String STARTS = "cvt_wave_starts";
 
     /** 주민이 쓰러지기 시작하고 이만큼 지나면 남은 좀비가 떠납니다. */
     public static final int LEAVE_TICKS = 24;
@@ -119,6 +122,16 @@ public final class WaveDirector {
     /** 방금 끝난 웨이브를 깼는지 */
     public static boolean lastCleared(Entity villager) {
         return villager.getPersistentData().getBoolean(RESULT);
+    }
+
+    /** 방금 웨이브를 못 막아서, 다음에 같은 단계를 다시 하는지 */
+    public static boolean isRetry(Entity villager) {
+        return villager.getPersistentData().getBoolean(RETRY);
+    }
+
+    /** 이 주민이 웨이브를 시작한 횟수. 같은 단계를 다시 해도 늘어납니다. */
+    public static int starts(Entity villager) {
+        return villager.getPersistentData().getInt(STARTS);
     }
 
     public static Set<WaveMutation> mutations(Entity villager) {
@@ -191,7 +204,7 @@ public final class WaveDirector {
 
     // ── 진행 ──
 
-    /** 쉬는 시간을 끝내고 다음 웨이브를 바로 시작합니다. (시작 발판) */
+    /** 쉬는 시간을 끝내고 다음 웨이브(못 막았으면 같은 웨이브)를 바로 시작합니다. (시작 발판) */
     public static boolean startEarly(AbstractResourceVillagerEntity villager) {
         if (villager.isCombatPhase() || isActive(villager)) return false;
         villager.getPersistentData().putBoolean(EARLY, true);
@@ -217,8 +230,10 @@ public final class WaveDirector {
     private static void start(ServerLevel level, AbstractResourceVillagerEntity villager) {
         CompoundTag data = villager.getPersistentData();
         RandomSource random = villager.getRandom();
-        int number = data.getInt(NUMBER) + 1;
+        int number = Math.max(1, data.getInt(NUMBER) + (data.getBoolean(RETRY) ? 0 : 1));
+        data.remove(RETRY);
         data.putInt(NUMBER, number);
+        data.putInt(STARTS, data.getInt(STARTS) + 1);
         data.putBoolean(ACTIVE, true);
         data.putBoolean(LOST, false);
 
@@ -296,6 +311,11 @@ public final class WaveDirector {
             level.sendParticles(ParticleTypes.FIREWORK, villager.getX(), villager.getY() + 2.0D, villager.getZ(), 40, 0.6D, 0.8D, 0.6D, 0.15D);
         }
         playToAll(villager, cleared ? ModSounds.WAVE_CLEAR : ModSounds.WAVE_FAIL);
+        if (!cleared && ScreensConfig.RETRY.get()) {
+            data.putBoolean(RETRY, true);
+            WaveBanner banner = new WaveBanner(WaveBanner.Kind.RETRY, villager.getTurretLevel(), 0, List.of());
+            for (ServerPlayer player : playersNear(villager)) ScreensNetwork.send(player, banner);
+        }
         MinecraftForge.EVENT_BUS.post(new WaveEvent.Ended(villager, data.getInt(NUMBER), villager.getTurretLevel(), early,
                 cleared, !data.getBoolean(LOST), streak, golden));
     }

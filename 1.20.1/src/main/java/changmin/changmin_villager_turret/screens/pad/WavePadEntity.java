@@ -8,6 +8,9 @@ import changmin.changmin_villager_turret.screens.prop.ClipEntity;
 import changmin.changmin_villager_turret.screens.wave.HudSync;
 import changmin.changmin_villager_turret.screens.wave.WaveDirector;
 import net.minecraft.ChatFormatting;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
@@ -22,9 +25,10 @@ import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 
-/** 웨이브 시작 발판. 쉬는 시간에 정해진 시간 동안 서 있으면 다음 웨이브를 바로 시작합니다. */
+/** 웨이브 시작 발판. 쉬는 시간에 정해진 시간 동안 서 있으면 다음 웨이브를 바로 시작합니다. 방금 웨이브를 못 막았으면 RE 표지판이 뜨고, 같은 단계를 다시 합니다. */
 public class WavePadEntity extends ClipEntity {
 
+    private static final EntityDataAccessor<Boolean> RETRY = SynchedEntityData.defineId(WavePadEntity.class, EntityDataSerializers.BOOLEAN);
     private static final int PRESS_TICKS = 10;
     private static final float CHARGE_SECONDS = 5.0F;
     private static final float BACK_SPEED = 4.0F;
@@ -49,6 +53,17 @@ public class WavePadEntity extends ClipEntity {
     @Override protected String firstClip() { return "idle"; }
     @Override protected Set<String> loops() { return LOOPS; }
 
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(RETRY, false);
+    }
+
+    /** 밟으면 못 막은 단계를 다시 하는지. RE 표지판이 뜹니다. */
+    public boolean isRetry() {
+        return this.entityData.get(RETRY);
+    }
+
     public static int requiredTicks() {
         return (int) Math.round(ScreensConfig.PAD_SECONDS.get() * 20.0D);
     }
@@ -66,6 +81,7 @@ public class WavePadEntity extends ClipEntity {
         List<ServerPlayer> players = this.playersOnTop();
         AbstractResourceVillagerEntity villager = HudSync.nearestVillager(this, ScreensConfig.PAD_RANGE.get());
         boolean fighting = villager != null && villager.isCombatPhase();
+        this.entityData.set(RETRY, villager != null && !fighting && WaveDirector.isRetry(villager));
         String clip = this.clip();
 
         switch (clip) {
@@ -115,9 +131,10 @@ public class WavePadEntity extends ClipEntity {
         }
         if (this.stood < required) return;
         this.clearStanding();
+        boolean retry = WaveDirector.isRetry(villager);
         if (WaveDirector.startEarly(villager)) {
             this.play("fire");
-            tell(players, "started", ChatFormatting.GOLD);
+            tell(players, retry ? "retried" : "started", ChatFormatting.GOLD);
         } else {
             this.play("lock");
         }

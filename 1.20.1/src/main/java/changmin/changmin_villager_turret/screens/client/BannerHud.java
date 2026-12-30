@@ -114,17 +114,21 @@ public final class BannerHud {
         pose.popPose();
         for (int i = 0; i < lines.size(); i++) {
             float lineX = center - font.width(lines.get(i)) / 2.0F;
-            int lineY = titleY + (lines.size() > 1 ? 20 : 24) + i * 9;
+            int lineY = titleY + (lines.size() == 1 ? 24 : isLost() ? 23 : 20) + i * 9;
             gui.drawString(font, lines.get(i), (int) lineX + 1, lineY + 1, alpha | DARK, false);
-            gui.drawString(font, lines.get(i), (int) lineX, lineY, alpha | (banner.kind() == WaveBanner.Kind.FAIL ? PINK : GOLD), false);
+            gui.drawString(font, lines.get(i), (int) lineX, lineY, alpha | (isLost() ? PINK : GOLD), false);
         }
         pose.popPose();
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
         RenderSystem.enableBlend();
     }
 
+    private static boolean isLost() {
+        return banner.kind() == WaveBanner.Kind.FAIL || banner.kind() == WaveBanner.Kind.RETRY;
+    }
+
     private static void frame(GuiGraphics gui, int x, int y, int w) {
-        if (banner.kind() == WaveBanner.Kind.FAIL) {
+        if (isLost()) {
             HudParts.TAG_WARN.stretch(gui, x, y + 9, w, 50, 3);
             return;
         }
@@ -145,6 +149,7 @@ public final class BannerHud {
     private static String title(WaveBanner banner) {
         return switch (banner.kind()) {
             case FAIL -> tr("fail");
+            case RETRY -> tr("retry");
             case BOSS -> tr("boss");
             case START -> banner.repeat() > 1 ? tr("repeat", banner.stage(), banner.repeat()) : tr("stage", banner.stage());
         };
@@ -152,6 +157,7 @@ public final class BannerHud {
 
     private static List<String> lines(WaveBanner banner) {
         if (banner.kind() == WaveBanner.Kind.FAIL) return List.of(tr("fail.desc", banner.stage()));
+        if (banner.kind() == WaveBanner.Kind.RETRY) return List.of(tr("retry.desc", banner.stage()), tr("retry.how"));
         List<String> lines = new ArrayList<>();
         if (banner.kind() == WaveBanner.Kind.BOSS) {
             lines.add(tr("boss.desc"));

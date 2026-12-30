@@ -191,6 +191,59 @@ public final class WaveRulesTest {
                 check("쓰러지는 동안 새 웨이브가 시작되지 않음", !WaveDirector.isActive(a), "");
                 check("남은 좀비가 사라짐", a.allFoes().isEmpty(), a.allFoes().size());
                 clear();
+            // ── 못 막은 웨이브 다시 하기 ──
+                a = put(0, 17000, 3, "rush");
+            }
+            case 16 -> {
+                a.callWave();
+                a.callWave();
+                a.skipPhase();
+            }
+            case 17 -> {
+                check("못 막으면 다시 할 차례", !a.isCombatPhase() && WaveDirector.isRetry(a) && a.getTurretLevel() == 3, a.countWaveZombies() + "마리 남음");
+                check("발판으로 바로 시작", WaveDirector.startEarly(a), "");
+            }
+            case 18 -> {
+                check("같은 3단계, 같은 번호", a.isCombatPhase() && WaveDirector.isActive(a) && a.getTurretLevel() == 3 && WaveDirector.number(a) == 3, a.getTurretLevel() + "단계 " + WaveDirector.number(a) + "번");
+                check("전투 시간도 처음부터", a.getPhaseTimer() > 7100, a.getPhaseTimer());
+                check("시작하면 표시가 사라짐", !WaveDirector.isRetry(a), "");
+                a.callWave();
+                a.callWave();
+                a.skipPhase();
+            }
+            case 19 -> {
+                check("또 못 막아도 다시", WaveDirector.isRetry(a), "");
+                clear();
+                // 발판을 밟지 않아도 쉬는 시간이 끝나면 같은 단계
+                a = put(0, 7195, 1, (String[]) null);
+                a.getPersistentData().putBoolean("cvt_wave_retry", true);
+                a.setHealth(a.getMaxHealth() - 5);
+            }
+            case 20 -> {
+                check("쉬는 시간이 저절로 끝나도 같은 1단계", a.isCombatPhase() && a.getTurretLevel() == 1 && WaveDirector.number(a) == 1, a.getTurretLevel() + "단계 " + WaveDirector.number(a) + "번");
+                clearFoes();
+                a.skipPhase();
+            }
+            case 21 -> {
+                check("막으면 다시 하지 않음", WaveDirector.lastCleared(a) && !WaveDirector.isRetry(a), "");
+                a.skipPhase();
+            }
+            case 22 -> {
+                check("막으면 다음 단계", a.getTurretLevel() == 2 && WaveDirector.number(a) == 2, a.getTurretLevel() + "단계 " + WaveDirector.number(a) + "번");
+                clear();
+                a = put(0, LOOP + 2 * CYCLE + 100, 7, "rush");
+            }
+            case 23 -> {
+                a.callWave();
+                a.skipPhase();
+            }
+            case 24 -> {
+                check("5단계도 다시", WaveDirector.isRetry(a), "");
+                a.skipPhase();
+            }
+            case 25 -> {
+                check("5단계 반복 번호가 늘지 않음", a.isCombatPhase() && WaveDirector.repeat(a) == 3, WaveDirector.repeat(a));
+                clear();
                 System.out.println("SHOT 끝, 실패 " + failed + "개");
                 step = -100;
             }

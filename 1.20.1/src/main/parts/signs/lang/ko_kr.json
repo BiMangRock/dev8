@@ -59,7 +59,7 @@
   "guide.changmin_villager_turret.help.token.title": "토큰",
   "guide.changmin_villager_turret.help.token.text": "토큰은 터렛 종류마다 따로 있어요.\n\n상점 주민에게서 하급 9개를 중급 1개로, 중급 3개를 상급 1개로 바꿀 수 있어요.\n\n모드 좀비도 가끔 하급 토큰을 떨어뜨리고, 좀비 보스는 주민 터렛 중급 토큰을 떨어뜨려요.",
   "guide.changmin_villager_turret.help.wave.title": "웨이브",
-  "guide.changmin_villager_turret.help.wave.text": "자원 수확 주민이 있으면 웨이브가 와요. 발판에 서면 기다리지 않고 바로 시작해요.\n\n전투 중에 자원 수확 주민이 쓰러지면 실패로 끝나니 꼭 지키세요.\n\n단계가 오를수록 강한 좀비가 나오고, 5단계부터는 5번마다 보스 웨이브가 와요.",
+  "guide.changmin_villager_turret.help.wave.text": "자원 수확 주민이 있으면 웨이브가 와요. 발판에 서면 기다리지 않고 바로 시작해요.\n\n시간이 끝났을 때 좀비가 4마리 이상 남으면 같은 단계를 다시 해요.\n\n전투 중에 자원 수확 주민이 쓰러지면 실패로 끝나니 꼭 지키세요.\n\n단계가 오를수록 강한 좀비가 나오고, 5단계부터는 5번마다 보스 웨이브가 와요.",
   "guide.changmin_villager_turret.help.roulette.title": "룰렛",
   "guide.changmin_villager_turret.help.roulette.text": "웨이브가 시작될 때 악마와 계약하고 룰렛을 돌려요.\n\n이지 도장을 찍으면 좋은 것이 싸움을 도와줘요. 하드 도장은 더 힘들지만, 좋은 것을 모두 깬 뒤에 보상으로 받아요.",
   "guide.changmin_villager_turret.help.hero.title": "영웅",
