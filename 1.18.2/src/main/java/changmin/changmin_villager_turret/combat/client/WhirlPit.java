@@ -45,7 +45,7 @@ import java.util.List;
  * 땅이 그려진 직후 구멍 자리의 깊이를 지우고 그 안에 흙벽을 그리면, 뒤에 그려지는 물이 구멍 속에 보입니다.
  */
 @Mod.EventBusSubscriber(modid = changmin_villager_turret.MODID, value = Dist.CLIENT)
-final class WhirlPit {
+public final class WhirlPit {
 
     private static final String MODEL = "great_whirl";
     private static final double VIEW = 64.0D;
@@ -117,6 +117,11 @@ final class WhirlPit {
             if (entity instanceof FxEntity fx && fx.model().equals(MODEL) && fx.distanceToSqr(eye) < VIEW * VIEW) SEEN.add(fx);
         }
         if (SEEN.isEmpty()) return;
+        enableStencil(minecraft);
+    }
+
+    /** 구멍을 뚫는 효과가 틱에서 부릅니다. 이미 켜져 있으면 아무 일도 하지 않습니다. */
+    public static void enableStencil(Minecraft minecraft) {
         // "훌륭하게!" 화질은 깊이를 다른 버퍼로 옮기므로 형식이 모두 같아야 합니다
         LevelRenderer renderer = minecraft.levelRenderer;
         for (RenderTarget target : new RenderTarget[]{minecraft.getMainRenderTarget(), renderer.getTranslucentTarget(), renderer.getItemEntityTarget(),
