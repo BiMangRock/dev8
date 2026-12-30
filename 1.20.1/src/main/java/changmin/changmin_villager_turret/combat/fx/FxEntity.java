@@ -93,6 +93,11 @@ public class FxEntity extends Entity {
         return this;
     }
 
+    /** 따라다니기를 그만두고 지금 자리에 남습니다. */
+    public void release() {
+        this.entityData.set(HOST, 0);
+    }
+
     public FxEntity attach(Entity host, float lift) {
         this.entityData.set(LIFT, lift);
         return this.attach(host);
