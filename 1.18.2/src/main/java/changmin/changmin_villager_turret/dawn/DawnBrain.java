@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.dawn;
 
+import changmin.changmin_villager_turret.api.Ultimate;
 import changmin.changmin_villager_turret.api.HeroSounds;
 import changmin.changmin_villager_turret.combat.Foes;
 import changmin.changmin_villager_turret.combat.carry.CarryMode;
@@ -84,6 +85,8 @@ final class DawnBrain {
     DawnBrain(DawnMageEntity hero) {
         this.hero = hero;
     }
+
+    Ultimate ultimate() { return new Ultimate(this.dayIn, DawnConfig.DAY_COOLDOWN.get() * 20, DawnConfig.DAY_LEVEL.get(), "dawn_mage"); }
 
     boolean isFree() { return this.move == null; }
 

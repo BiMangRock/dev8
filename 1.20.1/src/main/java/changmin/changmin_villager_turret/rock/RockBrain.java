@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.rock;
 
+import changmin.changmin_villager_turret.api.Ultimate;
 import changmin.changmin_villager_turret.api.HeroSounds;
 import changmin.changmin_villager_turret.combat.Foes;
 import changmin.changmin_villager_turret.combat.carry.CarryMode;
@@ -62,6 +63,8 @@ final class RockBrain {
     RockBrain(RockKidEntity hero) {
         this.hero = hero;
     }
+
+    Ultimate ultimate() { return new Ultimate(this.ridgeIn, this.hero.cooldown(RockConfig.RIDGE_COOLDOWN.get()), RockConfig.RIDGE_LEVEL.get(), "rock_kid"); }
 
     boolean isFree() { return this.move == null; }
 

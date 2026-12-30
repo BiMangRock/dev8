@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.prism;
 
+import changmin.changmin_villager_turret.api.Ultimate;
 import changmin.changmin_villager_turret.api.HeroSounds;
 import changmin.changmin_villager_turret.combat.Foes;
 import changmin.changmin_villager_turret.combat.carry.CarryMode;
@@ -89,6 +90,8 @@ final class PrismBrain {
     PrismBrain(PrismMageEntity hero) {
         this.hero = hero;
     }
+
+    Ultimate ultimate() { return new Ultimate(this.ultimateIn, PrismConfig.ULTIMATE_COOLDOWN.get() * 20, PrismConfig.ULTIMATE_LEVEL.get(), "prism_mage." + this.turn); }
 
     boolean isFree() { return this.move == null; }
 

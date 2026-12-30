@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.swallow;
 
+import changmin.changmin_villager_turret.api.Ultimate;
 import changmin.changmin_villager_turret.api.HeroSounds;
 import changmin.changmin_villager_turret.combat.Foes;
 import changmin.changmin_villager_turret.combat.carry.CarryMode;
@@ -62,6 +63,8 @@ final class SwallowBrain {
     SwallowBrain(NightSwallowEntity hero) {
         this.hero = hero;
     }
+
+    Ultimate ultimate() { return new Ultimate(this.huntIn, SwallowConfig.HUNT_COOLDOWN.get() * 20, SwallowConfig.HUNT_LEVEL.get(), "night_swallow"); }
 
     boolean isFree() { return this.move == null; }
 

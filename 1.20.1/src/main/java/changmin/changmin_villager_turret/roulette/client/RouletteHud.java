@@ -28,7 +28,12 @@ public final class RouletteHud {
     private static final int BAD = 0xFF6E1420;
     private static final int GOOD = 0xFF8A6414;
 
+    private static int drawnBottom;
+
     private RouletteHud() {}
+
+    /** 방금 그린 표시의 맨 아래. 아무것도 없으면 0 */
+    public static int bottom() { return drawnBottom; }
 
     public static void receive(DealSync message) {
         Minecraft mc = Minecraft.getInstance();
@@ -43,6 +48,7 @@ public final class RouletteHud {
 
     static void render(GuiGraphics gui, int width, int height) {
         Minecraft mc = Minecraft.getInstance();
+        drawnBottom = 0;
         if (mc.player == null || mc.options.renderDebug) return;
         Live live = Live.near(mc.player);
         if (live == null || mc.screen instanceof DealScreen) return;
@@ -66,6 +72,7 @@ public final class RouletteHud {
             y += 11;
         }
         text(mc.font, gui, I18n.get("changmin_villager_turret.roulette.gui.key", RouletteClient.DEAL_KEY.getTranslatedKeyMessage().getString()), X, y + 1, 0xBBAEB0);
+        drawnBottom = y + 10;
     }
 
     private static void row(Font font, GuiGraphics gui, Deal deal, List<Pick> picks, boolean good, int y) {

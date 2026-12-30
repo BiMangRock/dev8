@@ -1,6 +1,7 @@
 package changmin.changmin_villager_turret.feature.zombie.Apostle_of_the_End;
 
 import changmin.changmin_villager_turret.client.geo.UnitGeoRenderer;
+import changmin.changmin_villager_turret.screens.client.BossBar;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -10,7 +11,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.TextComponent;
+import net.minecraft.network.chat.TranslatableComponent;
 
 public class ApostleOfTheEndRenderer extends UnitGeoRenderer<ApostleOfTheEndEntity> {
 
@@ -25,6 +26,7 @@ public class ApostleOfTheEndRenderer extends UnitGeoRenderer<ApostleOfTheEndEnti
 
     @Override
     protected void renderNameTag(ApostleOfTheEndEntity entity, Component displayName, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
+        if (BossBar.shows(entity)) return; // 화면 위 체력바에 나옵니다
         double d0 = this.entityRenderDispatcher.distanceToSqr(entity);
         if (d0 <= 4096.0D) {
             float heightOffset = entity.getBbHeight() + 1.0F; // 등 뒤 고리에 가리지 않게
@@ -37,16 +39,12 @@ public class ApostleOfTheEndRenderer extends UnitGeoRenderer<ApostleOfTheEndEnti
             Font font = this.getFont();
 
             // 1. 체력 정보 텍스트 (Y축: -22.0F)
-            String hpText = String.format("HP: %d/%d", (int) entity.getHealth(), (int) entity.getMaxHealth());
-            if (!entity.isAlive() || entity.getHealth() <= 0) hpText = "DEAD";
-            else if (entity.getSummonedAngelsCount() > 0) hpText += " [INVULNERABLE]";
-
-            Component hpComponent = new TextComponent(hpText);
+            int angels = entity.getSummonedAngelsCount();
+            Component hpComponent = new TranslatableComponent("changmin_villager_turret.signs.apostle." + (angels > 0 ? "guarded" : "health"), (int) entity.getHealth(), (int) entity.getMaxHealth());
             font.drawInBatch(hpComponent, -((float)font.width(hpComponent) / 2.0F), -22.0F, -1, false, matrix4f, buffer, false, 0, packedLight);
 
             // 2. 소환 대기 정보 텍스트 (Y축: -12.0F)
-            String summonText = String.format("Summon: %.1fs (Angels: %d/3)", (float)entity.getSummonTimer() / 20.0F, entity.getSummonedAngelsCount());
-            Component summonComponent = new TextComponent(summonText);
+            Component summonComponent = new TranslatableComponent("changmin_villager_turret.signs.apostle.summon", entity.getSummonTimer() / 20, angels);
             font.drawInBatch(summonComponent, -((float)font.width(summonComponent) / 2.0F), -12.0F, 0xFFFFFF00, false, matrix4f, buffer, false, 0, packedLight);
 
             float barWidth = 50.0F;

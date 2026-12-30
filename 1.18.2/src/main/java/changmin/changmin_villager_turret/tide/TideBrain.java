@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.tide;
 
+import changmin.changmin_villager_turret.api.Ultimate;
 import changmin.changmin_villager_turret.api.HeroSounds;
 import changmin.changmin_villager_turret.combat.Foes;
 import changmin.changmin_villager_turret.combat.carry.CarryMode;
@@ -86,6 +87,8 @@ final class TideBrain {
         this.hero = hero;
         this.arms = new TideArms(hero, this);
     }
+
+    Ultimate ultimate() { return new Ultimate(this.waveIn, TideConfig.WAVE_COOLDOWN.get() * 20, TideConfig.WAVE_LEVEL.get(), "tide_anchor"); }
 
     boolean isFree() { return this.move == null; }
 

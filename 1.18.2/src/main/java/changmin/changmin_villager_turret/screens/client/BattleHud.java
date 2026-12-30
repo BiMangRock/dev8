@@ -81,6 +81,7 @@ public final class BattleHud {
     private static long namedAt;
     private static long resultAt = -RESULT_MS;
     private static int bossBars;
+    private static int drawnBottom = TOP;
     /** 방금 웨이브가 끝난 주민과 그때 */
     private static final Map<Integer, Long> ENDED = new HashMap<>();
 
@@ -148,10 +149,12 @@ public final class BattleHud {
     static void render(PoseStack pose, int width, int height) {
         int bars = bossBars;
         bossBars = 0;
-        if (!state.present()) return;
         int top = TOP + BOSS_BAR_STEP * bars;
+        drawnBottom = top;
+        if (!state.present()) return;
         BattleHud hud = new BattleHud(pose, center(width), top);
         Mode mode = fit(ScreensClientConfig.HUD_MODE.get(), top);
+        drawnBottom = hud.bottomOf(mode);
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         if (mode == Mode.FULL && !state.rows().isEmpty()) {
@@ -424,11 +427,24 @@ public final class BattleHud {
         }
     }
 
-    /** 배너가 현황판을 가리지 않도록, 현황판이 끝나는 높이 */
+    /** 현황판이 방금 차지한 자리의 맨 아래. 보스 체력바와 배너가 이 아래에 붙습니다. */
     static int bottom() {
-        if (!state.present() || ScreensClientConfig.HUD_MODE.get() == Mode.HIDDEN) return TOP;
-        if (ScreensClientConfig.HUD_MODE.get() == Mode.SMALL) return TOP + 14;
-        return TOP + (state.rows().isEmpty() ? 38 : state.rows().size() * ROW_STEP);
+        return drawnBottom;
+    }
+
+    /** 현황판의 가로 가운데 */
+    static int middle(int width) {
+        return center(width);
+    }
+
+    private int bottomOf(Mode mode) {
+        boolean waiting = !state.combat() && onPad();
+        if (mode == Mode.HIDDEN) return waiting ? this.top + 16 : this.top;
+        if (mode == Mode.SMALL || !state.rows().isEmpty() && PropRenderer.isSceneSeen()) return this.top + (waiting ? 27 : 11);
+        if (!state.rows().isEmpty()) return this.top - 1 + state.rows().size() * ROW_STEP + (waiting ? 17 : 0);
+        if (!state.combat()) return this.top + 84;
+        boolean named = !state.mutations().isEmpty() && this.now - namedAt < NAME_MS;
+        return this.top + (!state.danger().isEmpty() ? 48 : named ? 23 + state.mutations().size() * 12 : 37);
     }
 
     /** 한 줄로 줄인 모습 */

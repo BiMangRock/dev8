@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.seolya;
 
+import changmin.changmin_villager_turret.api.Ultimate;
 import net.minecraft.tags.DamageTypeTags;
 import changmin.changmin_villager_turret.api.UnitVoice;
 import changmin.changmin_villager_turret.api.ModSounds;
@@ -351,6 +352,8 @@ public class SeolyaEntity extends AbstractTurretEntity {
     }
 
     @Override public boolean hasLevelLooks() { return false; }
+    @Override public Ultimate ultimate() { return this.brain.ultimate(); }
+
     @Override public int getTurretLevel() { return this.entityData.get(TURRET_LEVEL); }
     @Override public int getXp() { return this.entityData.get(XP); }
     @Override public int getNeededXp() { return this.entityData.get(NEEDED_XP); }
