@@ -4,6 +4,7 @@ import changmin.changmin_villager_turret.api.UnitVoice;
 import changmin.changmin_villager_turret.api.ModSounds;
 import changmin.changmin_villager_turret.banners.BannerEffects;
 import changmin.changmin_villager_turret.combat.Foes;
+import changmin.changmin_villager_turret.combat.carry.HeroPost;
 import changmin.changmin_villager_turret.feature.animation.CalmLookAtPlayerGoal;
 import changmin.changmin_villager_turret.feature.animation.TurretBodyControl;
 import changmin.changmin_villager_turret.feature.animation.UnitAnimationSet;
@@ -11,7 +12,6 @@ import changmin.changmin_villager_turret.feature.turret.common.AbstractTurretEnt
 import changmin.changmin_villager_turret.feature.turret.common.TurretTradeUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -44,7 +44,7 @@ import javax.annotation.Nullable;
  * 영웅 너울. 무거운 닻을 휘두르고, 땅에서 솟은 촉수들이 곁의 적을 스스로 내리칩니다.
  * 무엇을 할지는 {@link TideBrain}이, 촉수는 {@link TideArms}가 정하고, 움직이는 길은 {@link TideLeap}이 셈합니다.
  */
-public class TideAnchorEntity extends AbstractTurretEntity {
+public class TideAnchorEntity extends AbstractTurretEntity implements HeroPost.Holder {
 
     private static final EntityDataAccessor<Integer> TURRET_LEVEL = SynchedEntityData.defineId(TideAnchorEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> XP = SynchedEntityData.defineId(TideAnchorEntity.class, EntityDataSerializers.INT);
@@ -75,10 +75,8 @@ public class TideAnchorEntity extends AbstractTurretEntity {
     static final byte EVENT_SOUL_HIT = 78;
 
     private final TideBrain brain = new TideBrain(this);
-    @Nullable
-    private BlockPos home;
-    @Nullable
-    private BlockPos rally;
+    private final HeroPost post = new HeroPost(this, 6.0D);
+    private boolean settled;
 
     @Nullable
     private TideLeap leap;
@@ -188,21 +186,21 @@ public class TideAnchorEntity extends AbstractTurretEntity {
         this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(50.0D + (getTurretLevel() - 1) * 7.0D + upgrade(TideUpgrade.HEALTH) * 7.0D);
     }
 
-    /** 지킬 자리: 깃발이 부르면 깃발, 아니면 처음 놓인 자리 */
-    Vec3 post() {
-        BlockPos at = this.rally != null ? this.rally : this.home;
-        return at == null ? this.position() : Vec3.atBottomCenterOf(at);
-    }
+    @Override
+    public HeroPost heroPost() { return this.post; }
+
+    /** 지킬 자리: 깃발이 부르면 깃발, 임명장으로 정해 주었으면 그 자리, 아니면 지금 서 있는 곳 */
+    Vec3 post() { return this.post.center(); }
 
     @Override
     public boolean rallyTo(BlockPos pos) {
-        this.rally = pos.immutable();
+        this.post.rallyTo(pos);
         return true;
     }
 
     @Override
     public void stopRally() {
-        this.rally = null;
+        this.post.stopRally();
     }
 
     // ── 동작 ──
@@ -266,10 +264,11 @@ public class TideAnchorEntity extends AbstractTurretEntity {
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
-        if (this.home == null) {
-            this.home = new BlockPos(this.getX(), this.getY() + 0.1D, this.getZ());
+        if (!this.settled) {
+            this.settled = true;
             refreshAttributes();
         }
+        this.post.tick((ServerLevel) this.level);
         this.brain.tick((ServerLevel) this.level);
     }
 
@@ -414,10 +413,7 @@ public class TideAnchorEntity extends AbstractTurretEntity {
         tag.putInt("NeededXP", getNeededXp());
         tag.put("TideUpgrades", this.entityData.get(UPGRADES).copy());
         this.brain.save(tag);
-        if (this.home != null) {
-            tag.put("Home", NbtUtils.writeBlockPos(this.home));
-            tag.putUUID("HomeOwner", this.getUUID());
-        }
+        this.post.save(tag);
     }
 
     @Override
@@ -428,8 +424,7 @@ public class TideAnchorEntity extends AbstractTurretEntity {
         if (tag.contains("NeededXP")) this.entityData.set(NEEDED_XP, tag.getInt("NeededXP"));
         this.entityData.set(UPGRADES, tag.getCompound("TideUpgrades"));
         this.brain.load(tag);
-        // 알로 거뒀다가 다시 놓으면 새 영웅이므로 옛 자리는 잊습니다.
-        this.home = tag.hasUUID("HomeOwner") && tag.getUUID("HomeOwner").equals(this.getUUID()) ? NbtUtils.readBlockPos(tag.getCompound("Home")) : null;
+        this.post.load(tag);
         refreshAttributes();
         if (tag.contains("Health")) this.setHealth(Math.min(tag.getFloat("Health"), this.getMaxHealth()));
     }

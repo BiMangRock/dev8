@@ -2,7 +2,6 @@ package changmin.changmin_villager_turret.moth;
 
 import changmin.changmin_villager_turret.api.HeroSounds;
 import changmin.changmin_villager_turret.combat.Foes;
-import changmin.changmin_villager_turret.combat.carry.CarryMode;
 import changmin.changmin_villager_turret.feature.animation.UnitAnimator;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -21,7 +20,6 @@ import java.util.List;
 final class MothBrain {
 
     private static final double FLIGHT_SPEED = 4.4D;
-    private static final double LEASH = 5.0D;
     /** 날아서 옮겨 갈 만한 가장 짧은 거리 */
     private static final double WORTH_FLYING = 2.5D;
     private static final int FLIGHT_LIMIT = 200;
@@ -135,11 +133,11 @@ final class MothBrain {
     private void choose(ServerLevel level, @Nullable LivingEntity target) {
         int turretLevel = this.witch.getTurretLevel();
         double away = flat(this.witch.post().subtract(this.witch.position()));
-        if (away > leash() + 2.0D && take(this.witch.post())) return;
+        if (this.witch.heroPost().isOutside() && take(this.witch.post())) return;
 
         if (target == null) {
             if (away > WORTH_FLYING && this.flitIn < 100 && take(this.witch.post())) return;
-            if (this.flitIn <= 0) flit(level, null);
+            if (this.flitIn <= 0 && this.witch.getTradingPlayer() == null) flit(level, null);
             return;
         }
         if (this.chain != null && this.chain.bound() == null) this.chain = null;
@@ -279,7 +277,8 @@ final class MothBrain {
     private boolean flit(ServerLevel level, @Nullable LivingEntity target) {
         this.flitIn = 60;
         Vec3 post = this.witch.post();
-        double reach = target == null ? Math.min(4.0D, leash()) : leash();
+        double reach = this.witch.heroPost().reach();
+        if (target == null && !this.witch.heroPost().isFree()) reach = Math.min(4.0D, reach);
         List<Vec3> spots = new ArrayList<>();
         for (int i = 0; i < 10; i++) {
             double angle = this.witch.getRandom().nextDouble() * Math.PI * 2.0D, far = reach * (0.4D + 0.6D * this.witch.getRandom().nextDouble());
@@ -310,9 +309,7 @@ final class MothBrain {
     // ── 보조 ──
 
     /** 싸우면서 제자리를 벗어날 수 있는 거리 */
-    private double leash() {
-        return CarryMode.isOn(this.witch) ? LEASH + CarryMode.range(this.witch) : LEASH;
-    }
+    private double leash() { return this.witch.heroPost().leash(); }
 
     /** 이 속도(블록/초)로 움직이게 하는 길찾기 배율. 땅의 마찰을 거꾸로 푼 값입니다. */
     private static double modifier(double blocksPerSecond) {

@@ -2,7 +2,6 @@ package changmin.changmin_villager_turret.swallow;
 
 import changmin.changmin_villager_turret.api.HeroSounds;
 import changmin.changmin_villager_turret.combat.Foes;
-import changmin.changmin_villager_turret.combat.carry.CarryMode;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
@@ -26,7 +25,6 @@ import java.util.List;
 final class SwallowBrain {
 
     private static final double RUN_SPEED = 5.4D;
-    private static final double LEASH = 4.0D;
     private static final double KICK_REACH = 2.4D;
     private static final double SPIN_REACH = 3.1D;
     /** 다음 돌진으로 이어 갈 수 있는 틱 */
@@ -163,7 +161,7 @@ final class SwallowBrain {
     private void choose(ServerLevel level, @Nullable LivingEntity target) {
         double away = this.hero.post().subtract(this.hero.position()).horizontalDistance();
         if (target == null) {
-            if (away > 1.2D) startRunning();
+            if (this.hero.heroPost().wander(level, 1)) startRunning(this.hero.heroPost().spot());
             return;
         }
         int turretLevel = this.hero.getTurretLevel();
@@ -188,7 +186,12 @@ final class SwallowBrain {
             this.dashIn = 10;
         }
         if (away > leash() && this.hero.distanceTo(target) > 4.0F) {
-            startRunning();
+            startRunning(this.hero.post());
+            return;
+        }
+        // 지킬 자리가 없으면 닿지 않는 적에게 다가갑니다
+        if (this.hero.heroPost().isFree() && this.hero.distanceTo(target) > this.hero.range()) {
+            startRunning(target.position());
             return;
         }
         if (this.knivesIn <= 0 && this.hero.distanceTo(target) <= this.hero.range() + 2.0D && this.hero.getSensing().hasLineOfSight(target)) {
@@ -392,30 +395,33 @@ final class SwallowBrain {
         sound(HeroSounds.SWALLOW_HUNT_END.get(), 2.0F, 1.0F);
     }
 
-    // ── 제자리로 ──
+    // ── 다니기 ──
 
-    private void startRunning() {
-        Vec3 post = this.hero.post();
-        if (!this.hero.getNavigation().moveTo(post.x, post.y, post.z, modifier(RUN_SPEED))) return;
+    /** 뛰어가는 자리 */
+    private Vec3 goal = Vec3.ZERO;
+
+    private void startRunning(Vec3 to) {
+        if (!this.hero.getNavigation().moveTo(to.x, to.y, to.z, modifier(RUN_SPEED * this.hero.heroPost().pace()))) return;
+        this.goal = to;
         this.hero.setRunning(true);
         this.moveTick = 0;
     }
 
     private void run(@Nullable LivingEntity target) {
         double away = this.hero.post().subtract(this.hero.position()).horizontalDistance();
+        double left = this.goal.subtract(this.hero.position()).horizontalDistance();
         boolean engaged = target != null && away < leash() && this.hero.distanceTo(target) < this.hero.range();
         this.moveTick++;
         // 한두 걸음 거리는 길찾기가 이미 다 온 것으로 치므로 곧장 걸어갑니다
-        if (away > 0.7D && away < 2.0D && !engaged && this.moveTick < 60) {
-            Vec3 post = this.hero.post();
+        if (left > 0.7D && left < 2.0D && !engaged && this.moveTick < 60) {
             this.hero.getNavigation().stop();
-            this.hero.getMoveControl().setWantedPosition(post.x, post.y, post.z, modifier(RUN_SPEED));
+            this.hero.getMoveControl().setWantedPosition(this.goal.x, this.goal.y, this.goal.z, modifier(RUN_SPEED * this.hero.heroPost().pace()));
             return;
         }
-        if (this.moveTick < 200 && away > 0.7D && !engaged && !this.hero.getNavigation().isDone()) return;
+        if (this.moveTick < 200 && left > 0.7D && !engaged && !this.hero.getNavigation().isDone()) return;
         this.hero.getNavigation().stop();
         this.hero.setRunning(false);
-        this.restTicks = away > 1.2D && !engaged ? 20 : 2;
+        this.restTicks = left > 1.2D && !engaged ? 20 : 2;
     }
 
     // ── 보조 ──
@@ -432,9 +438,7 @@ final class SwallowBrain {
     }
 
     /** 적과 싸우면서 제자리를 벗어나 있어도 되는 거리 */
-    private double leash() {
-        return CarryMode.isOn(this.hero) ? LEASH + CarryMode.range(this.hero) : LEASH;
-    }
+    private double leash() { return this.hero.heroPost().leash(); }
 
     /** 이 속도(블록/초)로 움직이게 하는 길찾기 배율. 땅의 마찰을 거꾸로 푼 값입니다. */
     private static double modifier(double blocksPerSecond) {

@@ -4,6 +4,7 @@ import changmin.changmin_villager_turret.effects.ModParticles;
 import changmin.changmin_villager_turret.api.Shouter;
 import changmin.changmin_villager_turret.api.UnitVoice;
 import changmin.changmin_villager_turret.combat.carry.CarryUnit;
+import changmin.changmin_villager_turret.combat.carry.HeroPost;
 import changmin.changmin_villager_turret.screens.menu.UpgradeMenu;
 import changmin.changmin_villager_turret.feature.animation.TurretBodyControl;
 import changmin.changmin_villager_turret.feature.animation.UnitAnimationSet;
@@ -52,6 +53,8 @@ import javax.annotation.Nullable;
 public abstract class AbstractTurretEntity extends PathfinderMob implements IAlly, Merchant, AnimatedUnit, CarryUnit {
 
     private static final EntityDataAccessor<Integer> ANIMATION = SynchedEntityData.defineId(AbstractTurretEntity.class, EntityDataSerializers.INT);
+    /** 영웅이 한가롭게 거니는 중인지 */
+    private static final EntityDataAccessor<Boolean> AMBLING = SynchedEntityData.defineId(AbstractTurretEntity.class, EntityDataSerializers.BOOLEAN);
 
     /** 레벨업 문구를 보여줄 반경(블록) */
     private static final double LEVEL_UP_NOTIFY_RANGE = 16.0D;
@@ -92,6 +95,16 @@ public abstract class AbstractTurretEntity extends PathfinderMob implements IAll
     protected void defineSynchedData() {
         super.defineSynchedData();
         this.entityData.define(ANIMATION, 0);
+        this.entityData.define(AMBLING, false);
+    }
+
+    public boolean isAmbling() { return this.entityData.get(AMBLING); }
+    public void setAmbling(boolean ambling) { this.entityData.set(AMBLING, ambling); }
+
+    /** 거닐 때는 느려진 만큼 걸음도 천천히 돌려야 발이 미끄러지지 않습니다. */
+    @Override
+    public double baseSpeed() {
+        return isAmbling() && baseAnimation().equals("walk") ? HeroPost.AMBLE_PACE : 1.0D;
     }
 
     /** 몸을 적에게 돌리고 있어야 하는지 */

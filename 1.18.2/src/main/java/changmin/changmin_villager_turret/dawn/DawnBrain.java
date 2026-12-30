@@ -2,7 +2,6 @@ package changmin.changmin_villager_turret.dawn;
 
 import changmin.changmin_villager_turret.api.HeroSounds;
 import changmin.changmin_villager_turret.combat.Foes;
-import changmin.changmin_villager_turret.combat.carry.CarryMode;
 import changmin.changmin_villager_turret.feature.turret.common.AbstractTurretEntity;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -31,7 +30,6 @@ import java.util.Set;
 final class DawnBrain {
 
     private static final double RUN_SPEED = 5.6D;
-    private static final double LEASH = 4.0D;
     /** 햇살이 나는 빠르기(블록/틱) */
     private static final double FLY = 1.25D;
     /** 빛의 바늘 길이 */
@@ -212,7 +210,7 @@ final class DawnBrain {
             this.prey = foe;
             begin(DawnMove.THROW1);
         } else if (target != null && canChase(target)) startRunning(target.position());
-        else if (away > 1.2D) startRunning(this.hero.post());
+        else if (target != null ? away > 1.2D : this.hero.heroPost().wander(level, 1)) startRunning(this.hero.heroPost().spot());
     }
 
     private boolean useSkill(ServerLevel level, LivingEntity target) {
@@ -527,7 +525,7 @@ final class DawnBrain {
     }
 
     private void startRunning(Vec3 to) {
-        if (!this.hero.getNavigation().moveTo(to.x, to.y, to.z, modifier(RUN_SPEED))) {
+        if (!this.hero.getNavigation().moveTo(to.x, to.y, to.z, modifier(RUN_SPEED * this.hero.heroPost().pace()))) {
             this.restTicks = 10;
             return;
         }
@@ -544,15 +542,16 @@ final class DawnBrain {
             this.restTicks = 0;
             return;
         }
-        Vec3 goal = chasing ? target.position() : this.hero.post();
-        boolean there = !chasing && away() < 0.7D;
+        double left = this.hero.heroPost().left();
+        Vec3 goal = chasing ? target.position() : this.hero.heroPost().spot();
+        boolean there = !chasing && left < 0.7D;
         // 한두 걸음 거리는 길찾기가 이미 다 온 것으로 치므로 곧장 걸어갑니다
-        if (!chasing && !there && away() < 2.0D && this.moveTick < 60) {
+        if (!chasing && !there && left < 2.0D && this.moveTick < 60) {
             this.hero.getNavigation().stop();
-            this.hero.getMoveControl().setWantedPosition(goal.x, goal.y, goal.z, modifier(RUN_SPEED));
+            this.hero.getMoveControl().setWantedPosition(goal.x, goal.y, goal.z, modifier(RUN_SPEED * this.hero.heroPost().pace()));
             return;
         }
-        if (!there && this.moveTick < 200 && (this.moveTick % 8 != 0 || this.hero.getNavigation().moveTo(goal.x, goal.y, goal.z, modifier(RUN_SPEED)))
+        if (!there && this.moveTick < 200 && (this.moveTick % 8 != 0 || this.hero.getNavigation().moveTo(goal.x, goal.y, goal.z, modifier(RUN_SPEED * this.hero.heroPost().pace())))
                 && !(this.hero.getNavigation().isDone() && this.moveTick % 8 > 2)) return;
         halt();
         this.restTicks = there ? 2 : 10;
@@ -586,9 +585,7 @@ final class DawnBrain {
     }
 
     /** 적과 싸우면서 제자리를 벗어나 있어도 되는 거리 */
-    private double leash() {
-        return CarryMode.isOn(this.hero) ? LEASH + CarryMode.range(this.hero) : LEASH;
-    }
+    private double leash() { return this.hero.heroPost().leash(); }
 
     /** 이 속도(블록/초)로 움직이게 하는 길찾기 배율. 땅의 마찰을 거꾸로 푼 값입니다. */
     private static double modifier(double blocksPerSecond) {

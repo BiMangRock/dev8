@@ -17,6 +17,11 @@ public interface AnimatedUnit extends GeoEntity {
         return "idle";
     }
 
+    /** 기본 동작을 돌리는 빠르기 */
+    default double baseSpeed() {
+        return 1.0D;
+    }
+
     /** 쓰러지는 동작이 도안에 있는지 */
     default boolean hasDeathAnimation() {
         return true;

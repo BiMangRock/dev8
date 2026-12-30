@@ -2,7 +2,6 @@ package changmin.changmin_villager_turret.crane;
 
 import changmin.changmin_villager_turret.api.HeroSounds;
 import changmin.changmin_villager_turret.combat.Foes;
-import changmin.changmin_villager_turret.combat.carry.CarryMode;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -31,7 +30,6 @@ import java.util.Set;
 final class CraneBrain {
 
     private static final double RUN_SPEED = 5.6D;
-    private static final double LEASH = 6.0D;
     /** 이보다 가까우면(적의 몸 끝까지) 찌릅니다. */
     private static final double THRUST_REACH = 3.4D;
     /** 검끝이 꿰뚫는 길이와 너비 */
@@ -199,7 +197,7 @@ final class CraneBrain {
     private void choose(ServerLevel level, @Nullable LivingEntity target) {
         double away = away();
         if (target == null) {
-            if (away > 1.2D) startRunning(this.hero.post());
+            if (this.hero.heroPost().wander(level, 1)) startRunning(this.hero.heroPost().spot());
             return;
         }
         if (useSkill(level, target)) return;
@@ -602,7 +600,7 @@ final class CraneBrain {
     // ── 뛰어가기 ──
 
     private void startRunning(Vec3 to) {
-        if (!this.hero.getNavigation().moveTo(to.x, to.y, to.z, modifier(RUN_SPEED))) {
+        if (!this.hero.getNavigation().moveTo(to.x, to.y, to.z, modifier(RUN_SPEED * this.hero.heroPost().pace()))) {
             this.restTicks = 10;
             return;
         }
@@ -619,15 +617,16 @@ final class CraneBrain {
             this.restTicks = 0;
             return;
         }
-        Vec3 goal = chasing ? target.position() : this.hero.post();
-        boolean there = !chasing && away() < 0.7D;
+        double left = this.hero.heroPost().left();
+        Vec3 goal = chasing ? target.position() : this.hero.heroPost().spot();
+        boolean there = !chasing && left < 0.7D;
         // 한두 걸음 거리는 길찾기가 이미 다 온 것으로 치므로 곧장 걸어갑니다
-        if (!chasing && !there && away() < 2.0D && this.moveTick < 60) {
+        if (!chasing && !there && left < 2.0D && this.moveTick < 60) {
             this.hero.getNavigation().stop();
-            this.hero.getMoveControl().setWantedPosition(goal.x, goal.y, goal.z, modifier(RUN_SPEED));
+            this.hero.getMoveControl().setWantedPosition(goal.x, goal.y, goal.z, modifier(RUN_SPEED * this.hero.heroPost().pace()));
             return;
         }
-        if (!there && this.moveTick < 200 && (this.moveTick % 8 != 0 || this.hero.getNavigation().moveTo(goal.x, goal.y, goal.z, modifier(RUN_SPEED)))
+        if (!there && this.moveTick < 200 && (this.moveTick % 8 != 0 || this.hero.getNavigation().moveTo(goal.x, goal.y, goal.z, modifier(RUN_SPEED * this.hero.heroPost().pace())))
                 && !(this.hero.getNavigation().isDone() && this.moveTick % 8 > 2)) return;
         halt();
         this.restTicks = there ? 2 : 10;
@@ -665,9 +664,7 @@ final class CraneBrain {
     }
 
     /** 적과 싸우면서 제자리를 벗어나 있어도 되는 거리 */
-    private double leash() {
-        return CarryMode.isOn(this.hero) ? LEASH + CarryMode.range(this.hero) : LEASH;
-    }
+    private double leash() { return this.hero.heroPost().leash(); }
 
     /** 이 속도(블록/초)로 움직이게 하는 길찾기 배율. 땅의 마찰을 거꾸로 푼 값입니다. */
     private static double modifier(double blocksPerSecond) {

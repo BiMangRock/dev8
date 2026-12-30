@@ -2,7 +2,6 @@ package changmin.changmin_villager_turret.prism;
 
 import changmin.changmin_villager_turret.api.HeroSounds;
 import changmin.changmin_villager_turret.combat.Foes;
-import changmin.changmin_villager_turret.combat.carry.CarryMode;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -34,7 +33,6 @@ final class PrismBrain {
 
     private static final PrismSpell.Kind[] ULTIMATES = {PrismSpell.Kind.CAGE, PrismSpell.Kind.CLONE, PrismSpell.Kind.GAZE};
     private static final double GLIDE_SPEED = 3.6D;
-    private static final double LEASH = 5.0D;
     private static final int GLIDE_LIMIT = 160;
     /** 갈 곳이 이보다 가까우면 길을 찾지 않고 곧장 갑니다. */
     private static final double STRAIGHT = 2.0D;
@@ -183,7 +181,7 @@ final class PrismBrain {
     private void choose(ServerLevel level, @Nullable LivingEntity target) {
         double away = away();
         if (target == null) {
-            if (away > 1.2D) startGliding(this.hero.post());
+            if (this.hero.heroPost().wander(level, 1)) startGliding(this.hero.heroPost().spot());
             return;
         }
         // 분신 궁극기로 적 한가운데에 나타났으면 먼저 제자리로 돌아갑니다
@@ -639,7 +637,7 @@ final class PrismBrain {
 
     private boolean startGliding(Vec3 to) {
         boolean near = to.subtract(this.hero.position()).horizontalDistance() < STRAIGHT;
-        if (!this.hero.getNavigation().moveTo(to.x, to.y, to.z, modifier(GLIDE_SPEED)) && !near) {
+        if (!this.hero.getNavigation().moveTo(to.x, to.y, to.z, modifier(GLIDE_SPEED * this.hero.heroPost().pace())) && !near) {
             this.restTicks = 10;
             return false;
         }
@@ -655,7 +653,7 @@ final class PrismBrain {
         Vec3 post = this.hero.post(), best = null;
         double least = this.hero.distanceTo(target) + 1.5D, score = Double.MAX_VALUE;
         for (int i = 0; i < 12; i++) {
-            double angle = this.hero.getRandom().nextDouble() * Math.PI * 2.0D, far = leash() * (0.3D + 0.7D * this.hero.getRandom().nextDouble());
+            double angle = this.hero.getRandom().nextDouble() * Math.PI * 2.0D, far = this.hero.heroPost().reach() * (0.3D + 0.7D * this.hero.getRandom().nextDouble());
             Vec3 at = Foes.ground(level, post.add(Math.cos(angle) * far, 1.0D, Math.sin(angle) * far), this.hero);
             double gap = at.distanceTo(target.position());
             if (Math.abs(at.y - post.y) > 3.0D || gap < least || Math.abs(gap - 8.0D) >= score) continue;
@@ -675,7 +673,7 @@ final class PrismBrain {
         // 한두 걸음 거리는 길찾기가 이미 다 온 것으로 치므로 곧장 갑니다
         if (!seen && left > 0.6D && left < STRAIGHT && this.moveTick < 60) {
             this.hero.getNavigation().stop();
-            this.hero.getMoveControl().setWantedPosition(this.goal.x, this.goal.y, this.goal.z, modifier(GLIDE_SPEED));
+            this.hero.getMoveControl().setWantedPosition(this.goal.x, this.goal.y, this.goal.z, modifier(GLIDE_SPEED * this.hero.heroPost().pace()));
             return;
         }
         if (!seen && left > 0.6D && this.moveTick < GLIDE_LIMIT && !this.hero.getNavigation().isDone()) return;
@@ -755,9 +753,7 @@ final class PrismBrain {
     }
 
     /** 싸우면서 제자리를 벗어날 수 있는 거리 */
-    private double leash() {
-        return CarryMode.isOn(this.hero) ? LEASH + CarryMode.range(this.hero) : LEASH;
-    }
+    private double leash() { return this.hero.heroPost().leash(); }
 
     /** 이 속도(블록/초)로 움직이게 하는 길찾기 배율. 땅의 마찰을 거꾸로 푼 값입니다. */
     private static double modifier(double blocksPerSecond) {

@@ -4,6 +4,7 @@ import changmin.changmin_villager_turret.api.UnitVoice;
 import changmin.changmin_villager_turret.api.ModSounds;
 import changmin.changmin_villager_turret.banners.BannerEffects;
 import changmin.changmin_villager_turret.combat.Foes;
+import changmin.changmin_villager_turret.combat.carry.HeroPost;
 import changmin.changmin_villager_turret.feature.animation.CalmLookAtPlayerGoal;
 import changmin.changmin_villager_turret.feature.animation.TurretBodyControl;
 import changmin.changmin_villager_turret.feature.animation.UnitAnimationSet;
@@ -11,7 +12,6 @@ import changmin.changmin_villager_turret.feature.turret.common.AbstractTurretEnt
 import changmin.changmin_villager_turret.feature.turret.common.TurretTradeUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -46,7 +46,7 @@ import javax.annotation.Nullable;
  * 영웅 나방 마녀. 빛나방으로 싸우고, 자랄수록 잠가루, 고치 보호막, 달실 사슬, 궁극기 보름달을 배웁니다.
  * 자리를 옮길 때는 지팡이에 옆으로 앉아 날아갑니다. 무엇을 할지는 {@link MothBrain}이 정합니다.
  */
-public class MothWitchEntity extends AbstractTurretEntity {
+public class MothWitchEntity extends AbstractTurretEntity implements HeroPost.Holder {
 
     private static final EntityDataAccessor<Integer> TURRET_LEVEL = SynchedEntityData.defineId(MothWitchEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> XP = SynchedEntityData.defineId(MothWitchEntity.class, EntityDataSerializers.INT);
@@ -61,10 +61,8 @@ public class MothWitchEntity extends AbstractTurretEntity {
     public static final int SCATTER_TICK = 40;
 
     private final MothBrain brain = new MothBrain(this);
-    @Nullable
-    private BlockPos home;
-    @Nullable
-    private BlockPos rally;
+    private final HeroPost post = new HeroPost(this, 5.0D);
+    private boolean settled;
 
     public MothWitchEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
@@ -116,21 +114,21 @@ public class MothWitchEntity extends AbstractTurretEntity {
         this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(36.0D + (getTurretLevel() - 1) * 5.0D + upgrade(MothUpgrade.HEALTH) * 6.0D);
     }
 
-    /** 지킬 자리: 깃발이 부르면 깃발, 아니면 처음 놓인 자리 */
-    Vec3 post() {
-        BlockPos at = this.rally != null ? this.rally : this.home;
-        return at == null ? this.position() : Vec3.atBottomCenterOf(at);
-    }
+    @Override
+    public HeroPost heroPost() { return this.post; }
+
+    /** 지킬 자리: 깃발이 부르면 깃발, 임명장으로 정해 주었으면 그 자리, 아니면 지금 서 있는 곳 */
+    Vec3 post() { return this.post.center(); }
 
     @Override
     public boolean rallyTo(BlockPos pos) {
-        this.rally = pos.immutable();
+        this.post.rallyTo(pos);
         return true;
     }
 
     @Override
     public void stopRally() {
-        this.rally = null;
+        this.post.stopRally();
     }
 
     // ── 동작 ──
@@ -194,10 +192,11 @@ public class MothWitchEntity extends AbstractTurretEntity {
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
-        if (this.home == null) {
-            this.home = BlockPos.containing(this.getX(), this.getY() + 0.1D, this.getZ());
+        if (!this.settled) {
+            this.settled = true;
             refreshAttributes();
         }
+        this.post.tick((ServerLevel) this.level());
         this.brain.tick((ServerLevel) this.level());
     }
 
@@ -338,10 +337,7 @@ public class MothWitchEntity extends AbstractTurretEntity {
         tag.putInt("NeededXP", getNeededXp());
         tag.put("MothUpgrades", this.entityData.get(UPGRADES).copy());
         this.brain.save(tag);
-        if (this.home != null) {
-            tag.put("Home", NbtUtils.writeBlockPos(this.home));
-            tag.putUUID("HomeOwner", this.getUUID());
-        }
+        this.post.save(tag);
     }
 
     @Override
@@ -352,8 +348,7 @@ public class MothWitchEntity extends AbstractTurretEntity {
         if (tag.contains("NeededXP")) this.entityData.set(NEEDED_XP, tag.getInt("NeededXP"));
         this.entityData.set(UPGRADES, tag.getCompound("MothUpgrades"));
         this.brain.load(tag);
-        // 알로 거뒀다가 다시 놓으면 새 마녀이므로 옛 자리는 잊습니다.
-        this.home = tag.hasUUID("HomeOwner") && tag.getUUID("HomeOwner").equals(this.getUUID()) ? NbtUtils.readBlockPos(tag.getCompound("Home")) : null;
+        this.post.load(tag);
         refreshAttributes();
         if (tag.contains("Health")) this.setHealth(Math.min(tag.getFloat("Health"), this.getMaxHealth()));
     }

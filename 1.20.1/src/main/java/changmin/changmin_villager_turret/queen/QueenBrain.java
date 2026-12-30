@@ -364,9 +364,7 @@ final class QueenBrain {
     // ── 걷기 ──
 
     /** 싸우면서 제자리를 벗어날 수 있는 거리 */
-    private double leash() {
-        return CarryMode.isOn(this.queen) ? 6.0D + CarryMode.range(this.queen) : 6.0D;
-    }
+    private double leash() { return this.queen.heroPost().leash(); }
 
     /** 이 속도(블록/초)로 걷게 하는 길찾기 배율. 땅의 마찰을 거꾸로 푼 값입니다. */
     private static double modifier(double blocksPerSecond) {
@@ -389,13 +387,16 @@ final class QueenBrain {
         boolean pressed = target != null && this.queen.distanceTo(target) < 5.0D;
         Vec3 spot = pressed ? null : goldSpot(level, target == null ? QueenConfig.GATHER_RANGE.get() : 6.0D);
         Vec3 post = this.queen.post();
-        if (spot == null && horizontal(post.subtract(this.queen.position())) > (this.queen.isRiding() ? 2.0D : 1.0D)
-                && (target == null || this.queen.position().distanceTo(post) > leash())) {
+        if (spot == null && target == null) {
+            this.queen.heroPost().wander(level, 10);
+            if (this.queen.heroPost().left() > (this.queen.isRiding() ? 2.0D : 1.0D)) spot = this.queen.heroPost().spot();
+        } else if (spot == null && this.queen.position().distanceTo(post) > leash()) {
             spot = post;
         }
-        // 이동 모드면 멀리 있는 적에게 다가갑니다
-        if (spot == null && target != null && CarryMode.isOn(this.queen) && this.queen.distanceTo(target) > 9.0D
-                && target.position().distanceTo(post) < this.queen.range() + CarryMode.range(this.queen)) {
+        // 자유롭거나 이동 모드면 멀리 있는 적에게 다가갑니다
+        boolean chases = this.queen.heroPost().isFree() || CarryMode.isOn(this.queen) && target != null
+                && target.position().distanceTo(post) < this.queen.range() + CarryMode.range(this.queen);
+        if (spot == null && target != null && chases && this.queen.distanceTo(target) > 9.0D) {
             spot = target.position();
         }
         if (spot == null) path.stop();
@@ -522,7 +523,7 @@ final class QueenBrain {
         } else {
             this.flight += 0.03D;
             Vec3 gold = this.queen.tickCount % 5 == 0 || this.goldAt != null ? this.goldAt = goldSpot(level, QueenConfig.GATHER_RANGE.get()) : null;
-            Vec3 center = gold == null ? post : gold;
+            Vec3 center = gold == null ? this.queen.heroPost().spot() : gold;
             double wide = gold == null && this.calmTicks < CALM_BEFORE_RIDE - 40 ? 2.2D : 0.0D;
             Vec3 ground = Foes.ground(level, center.add(0.0D, 1.0D, 0.0D), this.queen);
             double up = this.calmTicks >= CALM_BEFORE_RIDE - 40 && gold == null ? 0.2D : 0.7D + 0.3D * Math.sin(this.flight * 1.7D);

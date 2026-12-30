@@ -1,4 +1,9 @@
 {
+  "changmin_villager_turret.post.pinned": "%s now guards this position (%s, %s, %s)",
+  "changmin_villager_turret.post.freed": "%s now roams freely",
+  "changmin_villager_turret.post.already_free": "%s is already roaming freely",
+  "changmin_villager_turret.post.unset": "Right-click a block first to record a position",
+  "changmin_villager_turret.post.far": "Too far. Record a position within %s blocks of the hero",
   "entity.changmin_villager_turret.combat_fx": "Combat Effect",
   "block.changmin_villager_turret.permafrost": "Permafrost",
   "block.changmin_villager_turret.permafrost_deep": "Deep Ice",
