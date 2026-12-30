@@ -1,8 +1,10 @@
 package changmin.changmin_villager_turret.feature.turret.lightning_wizard;
 
+import changmin.changmin_villager_turret.storm.StormStrikes;
 import changmin.changmin_villager_turret.api.ModSounds;
 import changmin.changmin_villager_turret.feature.animation.UnitAnimationSet;
 import changmin.changmin_villager_turret.feature.animation.UnitAction;
+import java.util.ArrayList;
 import java.util.List;
 import changmin.changmin_villager_turret.feature.animation.CalmLookAtPlayerGoal;
 import changmin.changmin_villager_turret.feature.turret.common.AbstractTurretEntity;
@@ -23,7 +25,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -61,6 +62,7 @@ public class LightningWizardEntity extends AbstractTurretEntity {
 
     private static final int ATTACK_COOLDOWN = 50;
     private int attackCooldown = 0;
+    private final StormStrikes strikes = new StormStrikes();
 
     public LightningWizardEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
@@ -186,20 +188,15 @@ public class LightningWizardEntity extends AbstractTurretEntity {
             double damage = 5.0D + (this.getUltDamageLevel() * 2.5D); // 기본 5데미지 + 레벨당 2.5 증가
 
             if (this.level instanceof ServerLevel serverLevel) {
+                List<LivingEntity> victims = new ArrayList<>();
                 for (LivingEntity enemy : serverLevel.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(range))) {
                     if (IZombieTribe.isZombieTribe(enemy) && enemy.isAlive()) {
-                        // 1. 좀비에게 가짜 번개(Visual Only)를 내리침 (불연산 제거로 렉 방지!)
-                        LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(serverLevel);
-                        if (bolt != null) {
-                            bolt.moveTo(enemy.position());
-                            bolt.setVisualOnly(true); // 시각 및 소리만 구현되고 연소 연산은 무시됨
-                            serverLevel.addFreshEntity(bolt);
-                        }
-
-                        // 2. 가짜 번개 타격 대상에게 코드로 정밀 번개 데미지 적용
+                        victims.add(enemy);
                         enemy.hurt(DamageSource.mobAttack(this), (float) damage);
                     }
                 }
+                // 번개는 화면에만 보입니다. 마인크래프트 번개를 쓰지 않으므로 불이 붙거나 온 세상에 천둥이 울리지 않습니다.
+                this.strikes.volley(serverLevel, this, victims, this.getUltActiveTime() < StormStrikes.WARN);
             }
         }
     }
