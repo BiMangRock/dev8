@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "changmin_villager_turret:item/apostle_of_the_end_spawn_egg"
+  }
+}

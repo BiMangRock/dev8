@@ -1,0 +1,10 @@
+{
+ "parent": "minecraft:block/block",
+ "loader": "forge:obj",
+ "model": "changmin_villager_turret:models/block/carved_gold_block.obj",
+ "flip-v": true,
+ "textures": {
+  "all": "changmin_villager_turret:block/carved_gold_block",
+  "particle": "minecraft:block/gold_block"
+ }
+}

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "changmin_villager_turret:item/trident_turret_spawn_egg"
+  }
+}

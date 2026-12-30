@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """프리즘 마법사 도안(bbmodel)을 게임 파일로 바꾸고, 빛의 결과 알, 토큰 그림을 그립니다.
 
-    python3 tools/prism/import_art.py <도안 폴더> src/main/resources/assets/changmin_villager_turret
+    python3 tools/prism/import_art.py <도안 폴더> 1.18.2/src/main/resources/assets/changmin_villager_turret
 
 bbmodel을 바꾸는 방법은 황금 여왕과 같아서 tools/queen/queen_bbmodel.py를 그대로 씁니다.
 스킬의 입체 효과는 그림 파일 없이 코드(prism/client/PrismInk.java)에서 그립니다.

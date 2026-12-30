@@ -7,6 +7,7 @@
 충격파는 바닥에 눕던 고리를 날아가는 쪽을 보게 세우고, 뒤따르는 작은 고리 둘까지 한 모델에 담습니다.
 고리가 커지는 식은 AngelRingEntity.radius와 같아야 합니다.
 """
+import os
 import base64
 import copy
 import json
@@ -15,11 +16,13 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+# 그림을 넣을 버전 폴더. CVT_VERSION=1.20.1 처럼 바꿀 수 있습니다.
+VERSION = os.environ.get('CVT_VERSION', '1.18.2')
 sys.path.insert(0, str(ROOT / 'tools/allies'))
 import hero_bbmodel as hero  # noqa: E402
 
 ART = ROOT / 'art/v3/zombies'
-ASSETS = ROOT / 'src/main/resources/assets/changmin_villager_turret'
+ASSETS = ROOT / VERSION / 'src/main/resources/assets/changmin_villager_turret'
 ZOMBIES = ('angel_zombie', 'raged_angel_zombie', 'healer_zombie', 'healer_zombie_f')
 
 LIFE = 4.0              # AngelRingEntity.LIFE 80틱

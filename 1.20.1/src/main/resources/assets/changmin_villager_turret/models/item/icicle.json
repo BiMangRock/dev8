@@ -1,0 +1,22 @@
+{
+ "parent": "changmin_villager_turret:block/permafrost/icicle",
+ "display": {
+  "gui": {
+   "rotation": [
+    30,
+    225,
+    0
+   ],
+   "translation": [
+    -2.85,
+    1.71,
+    -2.3
+   ],
+   "scale": [
+    0.671,
+    0.671,
+    0.671
+   ]
+  }
+ }
+}

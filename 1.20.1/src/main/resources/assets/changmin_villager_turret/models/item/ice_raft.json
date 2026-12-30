@@ -1,0 +1,22 @@
+{
+ "parent": "changmin_villager_turret:block/permafrost/ice_raft",
+ "display": {
+  "gui": {
+   "rotation": [
+    30,
+    225,
+    0
+   ],
+   "translation": [
+    -2.08,
+    2.57,
+    1.78
+   ],
+   "scale": [
+    0.367,
+    0.367,
+    0.367
+   ]
+  }
+ }
+}

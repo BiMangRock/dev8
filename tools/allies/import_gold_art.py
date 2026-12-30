@@ -1,6 +1,6 @@
 """황금 땅, 굳은 몹, 황금 지팡이, 황금 박쥐의 그림을 도안 폴더에서 모드로 옮긴다. 도안이 바뀌면 다시 돌리기만 하면 된다.
 
-사용법: python3 -I tools/allies/import_gold_art.py <도안이 있는 폴더> src/main/resources/assets/changmin_villager_turret
+사용법: python3 -I tools/allies/import_gold_art.py <도안이 있는 폴더> 1.18.2/src/main/resources/assets/changmin_villager_turret
   <도안이 있는 폴더> 안에 golden-staff, golden-bat, reward-items 폴더가 있어야 한다.
 """
 import json

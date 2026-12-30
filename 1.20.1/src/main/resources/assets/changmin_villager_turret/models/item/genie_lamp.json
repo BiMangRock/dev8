@@ -1,0 +1,18 @@
+{
+  "loader": "forge:separate_transforms",
+  "gui_light": "front",
+  "base": {
+    "parent": "minecraft:builtin/entity",
+    "display": {
+      "thirdperson_righthand": { "rotation": [0, 90, 0], "translation": [0, 3, 1], "scale": [0.5, 0.5, 0.5] },
+      "thirdperson_lefthand": { "rotation": [0, 90, 0], "translation": [0, 3, 1], "scale": [0.5, 0.5, 0.5] },
+      "firstperson_righthand": { "rotation": [0, 170, 0], "translation": [0, 4.5, -3], "scale": [0.4, 0.4, 0.4] },
+      "firstperson_lefthand": { "rotation": [0, 170, 0], "translation": [0, 4.5, -3], "scale": [0.4, 0.4, 0.4] },
+      "ground": { "translation": [0, 4, 0], "scale": [0.6, 0.6, 0.6] }
+    }
+  },
+  "perspectives": {
+    "gui": { "parent": "minecraft:item/generated", "textures": { "layer0": "changmin_villager_turret:item/genie_lamp" } },
+    "fixed": { "parent": "minecraft:item/generated", "textures": { "layer0": "changmin_villager_turret:item/genie_lamp" } }
+  }
+}

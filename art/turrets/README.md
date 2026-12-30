@@ -1,7 +1,7 @@
 # 터렛 3D 모델
 
 - `villager_turret.bbmodel`: 주민 터렛 (마을 사냥꾼). Blockbench에서 열어 고치는 원본이다.
-- 게임 파일은 `src/main/resources/assets/changmin_villager_turret/`의 `geo`, `animations`, `textures/entity`에 같은 이름으로 있다.
+- 게임 파일은 `1.18.2/src/main/resources/assets/changmin_villager_turret/`의 `geo`, `animations`, `textures/entity`에 같은 이름으로 있다.
 - 2D 도안은 `design/turrets/`에 있다.
 
 두 배로 촘촘하게 그렸으니 게임에서는 0.5배 크기로 그린다. 게임 안에서는 아직 확인하지 않았다.

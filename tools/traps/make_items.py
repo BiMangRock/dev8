@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """상점 도구의 아이템 그림을 넣고, 함정 터렛 토큰 그림과 아이템 모델 파일을 만듭니다.
 
-    python3 tools/traps/make_items.py <16x16 그림 폴더> src/main/resources/assets/changmin_villager_turret
+    python3 tools/traps/make_items.py <16x16 그림 폴더> 1.18.2/src/main/resources/assets/changmin_villager_turret
 """
 import json
 import sys

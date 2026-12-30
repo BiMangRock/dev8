@@ -1,0 +1,55 @@
+init
+gamerule doDaylightCycle false
+gamerule doMobSpawning false
+gamerule doWeatherCycle false
+gamerule doMobLoot false
+gamemode spectator @a
+time set 5000
+kill @e[type=!player]
+fov 40
+summon changmin_villager_turret:villager_turret -10.0 -60 0 {NoAI:1b,Silent:1b,Rotation:[0f,0f]}
+summon changmin_villager_turret:trident_turret -8.0 -60 0 {NoAI:1b,Silent:1b,Rotation:[0f,0f]}
+summon changmin_villager_turret:tanker_turret -6.0 -60 0 {NoAI:1b,Silent:1b,Rotation:[0f,0f]}
+summon changmin_villager_turret:healer_turret -4.0 -60 0 {NoAI:1b,Silent:1b,Rotation:[0f,0f]}
+summon changmin_villager_turret:lightning_wizard -2.0 -60 0 {NoAI:1b,Silent:1b,Rotation:[0f,0f]}
+summon changmin_villager_turret:plasma_wizard 0.0 -60 0 {NoAI:1b,Silent:1b,Rotation:[0f,0f]}
+summon changmin_villager_turret:bee_summoner_turret 2.0 -60 0 {NoAI:1b,Silent:1b,Rotation:[0f,0f]}
+summon changmin_villager_turret:iron_golem_turret 4.0 -60 0 {NoAI:1b,Silent:1b,Rotation:[0f,0f]}
+summon changmin_villager_turret:snow_golem_turret 6.0 -60 0 {NoAI:1b,Silent:1b,Rotation:[0f,0f]}
+summon changmin_villager_turret:resource_villager_easy 8.0 -60 0 {NoAI:1b,Silent:1b,Rotation:[0f,0f]}
+summon changmin_villager_turret:resource_villager 10.0 -60 0 {NoAI:1b,Silent:1b,Rotation:[0f,0f]}
+wait 60
+cam 0 16 0 304 0 8
+wait 10
+shot /tmp/shots/all.png
+cam -128 17.6 0 120.0 -15 8
+wait 10
+shot /tmp/shots/g0.png
+cam -32 17.6 0 120.0 -15 8
+wait 10
+shot /tmp/shots/g1.png
+cam 64 17.6 0 120.0 -15 8
+wait 10
+shot /tmp/shots/g2.png
+cam 144 17.6 0 120.0 -15 8
+wait 10
+shot /tmp/shots/g3.png
+cam -32 17.6 0 144 180 8
+wait 10
+shot /tmp/shots/back.png
+time set 18000
+wait 40
+cam 0 16 0 304 0 8
+wait 10
+shot /tmp/shots/night.png
+time set 5000
+kill @e[type=!player]
+wait 5
+summon changmin_villager_turret:summoned_bee -3.75 -60 0 {NoAI:1b,Silent:1b,Rotation:[0f,0f]}
+summon changmin_villager_turret:guardian_iron_golem -1.25 -60 0 {NoAI:1b,Silent:1b,Rotation:[0f,0f]}
+summon changmin_villager_turret:guardian_snow_golem 1.25 -60 0 {NoAI:1b,Silent:1b,Rotation:[0f,0f]}
+summon changmin_villager_turret:commander_maggot 3.75 -60 0 {NoAI:1b,Silent:1b,Rotation:[0f,0f]}
+wait 30
+cam 0 19.2 0 144 -20 8
+wait 10
+shot /tmp/shots/summons.png

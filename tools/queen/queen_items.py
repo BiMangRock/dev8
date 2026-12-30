@@ -1,6 +1,6 @@
 """황금 여왕의 알 그림과 토큰 그림 3장. 토큰은 다른 터렛 토큰의 테두리에 여왕 얼굴을 넣는다.
 
-사용법: python3 -I tools/queen/queen_items.py src/main/resources/assets/changmin_villager_turret/textures/item
+사용법: python3 -I tools/queen/queen_items.py 1.18.2/src/main/resources/assets/changmin_villager_turret/textures/item
 """
 import pathlib
 import sys

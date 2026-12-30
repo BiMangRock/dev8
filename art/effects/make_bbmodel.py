@@ -1,7 +1,7 @@
 """geo.json + animation.json + png -> Blockbench .bbmodel (Bedrock 형식)"""
 import json,uuid,base64,os,sys
 from PIL import Image; import io
-A=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../src/main/resources/assets/changmin_villager_turret'); O=sys.argv[1]; os.makedirs(O,exist_ok=True)
+A=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../..',os.environ.get('CVT_VERSION','1.18.2'),'src/main/resources/assets/changmin_villager_turret'); O=sys.argv[1]; os.makedirs(O,exist_ok=True)
 for n in('shockwave','raged_shockwave'):
     uid=lambda s:str(uuid.uuid5(uuid.NAMESPACE_URL,f'changmin_villager_turret/{n}/{s}'))
     g=json.load(open(f'{A}/geo/{n}.geo.json'))['minecraft:geometry'][0]; an=json.load(open(f'{A}/animations/{n}.animation.json'))['animations']

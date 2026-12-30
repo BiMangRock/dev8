@@ -6,16 +6,19 @@
 조준 연사는 레벨이 오르면 화살이 수십 발로 늘어나므로, 다섯 발짜리 동작에서 되풀이할 조각과
 떨어지는 조각, 착지 조각을 잘라 따로 넣습니다.
 """
+import os
 import json
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+# 그림을 넣을 버전 폴더. CVT_VERSION=1.20.1 처럼 바꿀 수 있습니다.
+VERSION = os.environ.get('CVT_VERSION', '1.18.2')
 sys.path.insert(0, str(ROOT / 'tools/allies'))
 from hero_bbmodel import convert, num, sample  # noqa: E402
 
 ART = ROOT / 'art/v3/bosses'
-ASSETS = ROOT / 'src/main/resources/assets/changmin_villager_turret'
+ASSETS = ROOT / VERSION / 'src/main/resources/assets/changmin_villager_turret'
 # 이름: (시작, 끝, 되풀이)
 VOLLEY = {'attack2_loop': (0.5, 1.0, True), 'attack2_fall': (1.45, 2.05, False), 'attack2_land': (2.35, 3.4, False)}
 

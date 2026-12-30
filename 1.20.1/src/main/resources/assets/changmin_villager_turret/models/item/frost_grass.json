@@ -1,0 +1,22 @@
+{
+ "parent": "changmin_villager_turret:block/permafrost/frost_grass",
+ "display": {
+  "gui": {
+   "rotation": [
+    30,
+    225,
+    0
+   ],
+   "translation": [
+    -0.48,
+    4.36,
+    2.12
+   ],
+   "scale": [
+    0.967,
+    0.967,
+    0.967
+   ]
+  }
+ }
+}

@@ -6,6 +6,7 @@
 도안과 게임 모두 16칸 = 1블록, 앞은 -Z라서 크기는 그대로입니다.
 효과 그림의 번호는 roulette/Fx.java의 순서와 같습니다. 창에서는 한 장으로 모은 그림을, 바퀴와 카드에서는 아이템처럼 두께 있는 모델을 씁니다.
 """
+import os
 import json
 import sys
 from pathlib import Path
@@ -13,11 +14,13 @@ from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
+# 그림을 넣을 버전 폴더. CVT_VERSION=1.20.1 처럼 바꿀 수 있습니다.
+VERSION = os.environ.get('CVT_VERSION', '1.18.2')
 sys.path.insert(0, str(ROOT / 'tools/genie'))
 from import_art import animations, bones, save  # noqa: E402
 
 SOURCE = ROOT / 'art/v3/roulette'
-ASSETS = ROOT / 'src/main/resources/assets/changmin_villager_turret'
+ASSETS = ROOT / VERSION / 'src/main/resources/assets/changmin_villager_turret'
 COLUMNS = 16
 
 

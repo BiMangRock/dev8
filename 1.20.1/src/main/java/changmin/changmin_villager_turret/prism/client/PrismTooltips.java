@@ -1,0 +1,37 @@
+package changmin.changmin_villager_turret.prism.client;
+
+import net.minecraftforge.registries.ForgeRegistries;
+import changmin.changmin_villager_turret.changmin_villager_turret;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.resources.language.I18n;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.event.entity.player.ItemTooltipEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+/** 프리즘 마법사 토큰의 설명. 다른 터렛 토큰과 같은 문구에 프리즘 마법사의 이름을 끼워 넣습니다. */
+@Mod.EventBusSubscriber(modid = changmin_villager_turret.MODID, value = Dist.CLIENT)
+public final class PrismTooltips {
+
+    private static final String TOKEN = "prism_mage_point_token_";
+    private static final String PREFIX = "tooltip." + changmin_villager_turret.MODID + ".";
+
+    private PrismTooltips() {}
+
+    @SubscribeEvent
+    public static void onTooltip(ItemTooltipEvent event) {
+        ResourceLocation id = ForgeRegistries.ITEMS.getKey(event.getItemStack().getItem());
+        if (id == null || !id.getNamespace().equals(changmin_villager_turret.MODID) || !id.getPath().startsWith(TOKEN)) return;
+        String key = PREFIX + "token." + id.getPath().substring(TOKEN.length());
+        event.getToolTip().add(Component.translatable(key, Component.translatable("entity.changmin_villager_turret.prism_mage")).withStyle(ChatFormatting.GRAY));
+        if (!I18n.exists(key + ".detail")) return;
+        if (!Screen.hasShiftDown()) {
+            event.getToolTip().add(Component.translatable(PREFIX + "hold_shift").withStyle(ChatFormatting.DARK_GRAY));
+            return;
+        }
+        for (String line : I18n.get(key + ".detail").split("\n")) event.getToolTip().add(Component.literal(line).withStyle(ChatFormatting.DARK_AQUA));
+    }
+}

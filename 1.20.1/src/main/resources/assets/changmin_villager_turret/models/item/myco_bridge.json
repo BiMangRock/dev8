@@ -1,0 +1,22 @@
+{
+ "parent": "changmin_villager_turret:block/toadstool/myco_bridge",
+ "display": {
+  "gui": {
+   "rotation": [
+    30,
+    225,
+    0
+   ],
+   "translation": [
+    0.0,
+    2.09,
+    1.21
+   ],
+   "scale": [
+    0.451,
+    0.451,
+    0.451
+   ]
+  }
+ }
+}

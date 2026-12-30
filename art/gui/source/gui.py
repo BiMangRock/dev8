@@ -6,7 +6,7 @@ import icons
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, '../../..')
-OUT = os.path.join(ROOT, 'src/main/resources/assets/changmin_villager_turret/textures/gui')
+OUT = os.path.join(ROOT, os.environ.get('CVT_VERSION', '1.18.2'), 'src/main/resources/assets/changmin_villager_turret/textures/gui')
 W, H = 312, 228
 
 C = dict(line='2b1a12', w0='d79a5b', w1='b3763d', w2='92592c', w3='6b3f20', pap='ecdcb4', pap1='f8edcd', pap2='d3bd8b', pap3='a88f5f', pap4='dfca9b', slot='c4aa75',

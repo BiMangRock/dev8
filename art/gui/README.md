@@ -5,7 +5,7 @@
 
 ## 게임 파일
 
-`src/main/resources/assets/changmin_villager_turret/textures/gui/`
+`1.18.2/src/main/resources/assets/changmin_villager_turret/textures/gui/`
 
 | 파일 | 크기 | 내용 |
 |---|---|---|

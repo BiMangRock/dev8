@@ -1,0 +1,2 @@
+package cvtauto;
+public class Recall { public static void run(net.minecraft.server.MinecraftServer s) { var mc = net.minecraft.client.Minecraft.getInstance(); mc.execute(() -> { mc.player.input.shiftKeyDown = true; for (var x : mc.level.entitiesForRendering()) if (net.minecraft.world.entity.EntityType.getKey(x.getType()).getPath().equals("villager_turret")) mc.gameMode.interact(mc.player, x, net.minecraft.world.InteractionHand.MAIN_HAND); }); } }

@@ -3,7 +3,7 @@ from PIL import Image
 import base64, io, json, os, re, subprocess, sys
 import vanilla
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '../../..'); PAGE = os.path.join(HERE, '../page')
-TEX = os.path.join(ROOT, 'src/main/resources/assets/changmin_villager_turret/textures')
+TEX = os.path.join(ROOT, os.environ.get('CVT_VERSION', '1.18.2'), 'src/main/resources/assets/changmin_villager_turret/textures')
 TURRETS = ['villager_turret', 'resource_villager', 'resource_villager_easy', 'healer_turret', 'bee_summoner_turret', 'trident_turret', 'plasma_wizard', 'tanker_turret', 'lightning_wizard', 'iron_golem_turret', 'snow_golem_turret']
 
 def atlas():

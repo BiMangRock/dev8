@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """황금 여왕 도안(bbmodel)을 GeckoLib 파일로 바꿉니다.
 
-    python3 -I tools/queen/queen_bbmodel.py <도안 폴더> src/main/resources/assets/changmin_villager_turret
+    python3 -I tools/queen/queen_bbmodel.py <도안 폴더> 1.18.2/src/main/resources/assets/changmin_villager_turret
 
 도안은 16칸 = 1블록이고 그리는 쪽은 32칸 = 1블록을 0.5배로 그리므로 좌표만 두 배로 키웁니다.
 동작 키가 아주 많아서, 직선으로 이어도 눈에 띄지 않는 키는 덜어 냅니다.

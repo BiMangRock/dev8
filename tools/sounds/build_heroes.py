@@ -8,9 +8,11 @@ import synth
 from heroes import ITEMS
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
+# 소리를 넣을 버전 폴더. CVT_VERSION=1.20.1 처럼 바꿀 수 있습니다.
+VERSION = os.environ.get('CVT_VERSION', '1.18.2')
 MOD = "changmin_villager_turret"
-OGG = f"{ROOT}/src/main/resources/assets/{MOD}/sounds"
-PART = f"{ROOT}/src/main/parts/voices"
+OGG = f"{ROOT}/{VERSION}/src/main/resources/assets/{MOD}/sounds"
+PART = f"{ROOT}/{VERSION}/src/main/parts/voices"
 
 
 def one(job):

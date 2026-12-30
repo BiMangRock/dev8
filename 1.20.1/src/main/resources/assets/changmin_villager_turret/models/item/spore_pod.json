@@ -1,0 +1,22 @@
+{
+ "parent": "changmin_villager_turret:block/toadstool/spore_pod",
+ "display": {
+  "gui": {
+   "rotation": [
+    30,
+    225,
+    0
+   ],
+   "translation": [
+    0.0,
+    2.06,
+    1.19
+   ],
+   "scale": [
+    0.951,
+    0.951,
+    0.951
+   ]
+  }
+ }
+}

@@ -1,0 +1,22 @@
+{
+ "parent": "changmin_villager_turret:block/permafrost/frost_flower",
+ "display": {
+  "gui": {
+   "rotation": [
+    30,
+    225,
+    0
+   ],
+   "translation": [
+    0.0,
+    1.94,
+    1.12
+   ],
+   "scale": [
+    0.815,
+    0.815,
+    0.815
+   ]
+  }
+ }
+}

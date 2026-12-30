@@ -1,0 +1,497 @@
+package changmin.changmin_villager_turret.screens.client.window;
+
+import net.minecraftforge.registries.ForgeRegistries;
+import changmin.changmin_villager_turret.feature.turret.common.AbstractTurretEntity;
+import changmin.changmin_villager_turret.feature.turret.golem.GolemTurretEntity;
+import changmin.changmin_villager_turret.feature.turret.golem.GolemTurretEntity.Kind;
+import changmin.changmin_villager_turret.feature.turret.golem.GolemTurretEntity.Upgrade;
+import changmin.changmin_villager_turret.screens.client.window.UpgradeBook.Entry;
+import changmin.changmin_villager_turret.screens.client.window.UpgradeBook.Style;
+import changmin.changmin_villager_turret.screens.menu.Payment;
+import changmin.changmin_villager_turret.screens.menu.UpgradeMenu;
+import changmin.changmin_villager_turret.screens.net.BuyUpgrade;
+import changmin.changmin_villager_turret.screens.net.ScreensNetwork;
+import changmin.changmin_villager_turret.screens.net.SwitchCarry;
+import changmin.changmin_villager_turret.screens.net.UpgradeState;
+import changmin.changmin_villager_turret.screens.wave.TurretStats;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.trading.MerchantOffer;
+
+import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 터렛 업그레이드 창.
+ * 보통 터렛은 묶음별 칸, 골렘 터렛은 이어진 테크트리로 보이고, 마지막 쪽은 전투 기록입니다.
+ */
+public class UpgradeScreen extends TurretWindow<UpgradeMenu> {
+
+    private enum Tab { MAIN, COMMON, RECORD }
+
+    private static final String[] ROMAN = {"I", "II", "III", "IV", "V"};
+
+    private static final int DETAIL_X = 101;
+    private static final int DETAIL_WIDTH = 198;
+    private static final int DETAIL_BUTTON_Y = 201;
+
+    // 테크트리: 다섯 단계가 가로로 놓이고, 두 루트는 소환 II와 III 사이에서 갈라집니다.
+    private static final int TREE_X = 101;
+    private static final int TREE_STEP = 32;
+    private static final int ROUTE_A_Y = 49;
+    private static final int SUMMON_Y = 79;
+    private static final int ROUTE_B_Y = 109;
+    private static final int ENCHANT_Y = 141;
+
+    /** 골렘 업그레이드 단계마다의 아이콘 */
+    private static final Map<String, String[]> STAGE_ICONS = Map.ofEntries(
+            Map.entry("shield", new String[]{"health", "invuln", "thorns", "weight", "giant_guard"}),
+            Map.entry("destroy", new String[]{"damage", "flame", "knockback", "slam", "giant_break"}),
+            Map.entry("enchant", new String[]{"damage", "flame", "knockback", "reduction", "enchant_all"}),
+            Map.entry("potion", new String[]{"potion", "potion_weak", "throw_speed", "potion_wither", "potion_rage"}),
+            Map.entry("frost", new String[]{"frost", "throw_speed", "freeze", "pierce", "blizzard"}),
+            Map.entry("speed", same("move_speed")), Map.entry("firerate", same("throw_speed")),
+            Map.entry("knockback", same("knockback")), Map.entry("health", same("health")));
+
+    /** 아래 설명 칸에 보일 내용 */
+    private record Detail(String title, String text, @Nullable String now, @Nullable String next, @Nullable String done, @Nullable String locked,
+                          String offer, boolean warnRoute) {}
+
+    private record Link(WindowArt art, int x, int y, int width, int height) {}
+
+    private Tab tab = Tab.MAIN;
+    /** 고른 칸. 보통 터렛은 항목 id, 골렘은 "id:단계(0부터)" */
+    @Nullable
+    private String selected;
+    /** 루트를 고르기 전에 한 번 더 묻는 중인 단추 */
+    @Nullable
+    private String sure;
+    @Nullable
+    private UpgradeState state;
+    private List<MerchantOffer> offers = List.of();
+
+    public UpgradeScreen(UpgradeMenu menu, Inventory inventory, Component title) {
+        super(menu, inventory, title);
+    }
+
+    private static String[] same(String icon) {
+        String[] icons = new String[GolemTurretEntity.MAX_LEVEL];
+        Arrays.fill(icons, icon);
+        return icons;
+    }
+
+    public static void receive(UpgradeState message) {
+        if (Minecraft.getInstance().screen instanceof UpgradeScreen screen && screen.menu.containerId == message.containerId()) {
+            screen.state = message;
+        }
+    }
+
+    // ── 창 전체 ──
+
+    @Override
+    protected void draw() {
+        AbstractTurretEntity turret = this.menu.turret();
+        background("upgrade");
+        if (turret == null) return;
+        this.offers = turret.previewOffers();
+        if (this.selected == null) selectFirst(turret);
+
+        center(turret.getType().getDescription().getString(), 86, 140, 11, WHITE, BROWN_SHADOW);
+        model(turret, 8, 29, 84, 92);
+        drawCarry();
+        drawStatus(turret);
+        drawPurse(turret);
+        drawTabs(turret);
+        if (this.tab == Tab.RECORD) {
+            drawRecord(turret);
+            return;
+        }
+        if (!(turret instanceof GolemTurretEntity golem)) drawGroups(turret);
+        else if (this.tab == Tab.COMMON) drawCommon(golem);
+        else drawTree(golem);
+        Detail detail = turret instanceof GolemTurretEntity golem ? golemDetail(golem) : detail(turret);
+        if (detail != null) drawDetail(detail);
+    }
+
+    /** 고정과 이동을 바꾸는 단추 */
+    private void drawCarry() {
+        if (this.state == null) return;
+        boolean on = this.state.carryOn();
+        String label = tr(on ? "carry.on" : "carry.off");
+        int width = width(label) + (this.state.carryUnlocked() ? 10 : 20);
+        int x = 89 - width;
+        int color = plainButton(x, 104, width, 15, this.state.carryUnlocked() ? () -> ScreensNetwork.sendToServer(new SwitchCarry(this.menu.containerId, !on)) : null);
+        text(label, x + 5, 108, color, PLAIN_SHADOW);
+        if (!this.state.carryUnlocked()) WindowArt.LOCK.draw(this.gui, x + width - 12, 107);
+        String tip = !this.state.carryUnlocked() ? tr("carry.locked", this.state.carryLevel()) : on ? tr("carry.on.tip", this.state.carryRange()) : tr("carry.off.tip");
+        area(x, 104, width, 15, null, tip);
+    }
+
+    private void drawStatus(AbstractTurretEntity turret) {
+        int needed = Math.max(1, turret.getNeededXp());
+        int xp = Math.min(turret.getXp(), needed);
+        text(tr("level", turret.getTurretLevel()), 13, 133, INK);
+        String progress = xp + "/" + needed;
+        text(progress, 88 - width(progress), 133, SOFT);
+        WindowArt.BAR_XP.draw(this.gui, 13, 144, Math.round(74.0F * xp / needed));
+        text(tr("health"), 13, 152, INK);
+        String health = Mth.ceil(turret.getHealth()) + "/" + Mth.ceil(turret.getMaxHealth());
+        text(health, 88 - width(health), 152, SOFT);
+        WindowArt.BAR_HP.draw(this.gui, 13, 162, Math.round(74.0F * Mth.clamp(turret.getHealth() / turret.getMaxHealth(), 0.0F, 1.0F)));
+    }
+
+    /** 가진 토큰과 재료 */
+    private void drawPurse(AbstractTurretEntity turret) {
+        List<Item> purse = new ArrayList<>(tokens(turret));
+        purse.addAll(List.of(Items.IRON_INGOT, Items.GOLD_INGOT, Items.EMERALD));
+        for (int i = 0; i < purse.size(); i++) {
+            int x = 15 + i % 3 * 26;
+            int y = i < 3 ? 174 : 198;
+            int have = have(purse.get(i));
+            stack(new ItemStack(purse.get(i)), have, x, y, false, true);
+            if (have == 0) veil(x, y, 16, 16, 0x9ECDB483);
+        }
+    }
+
+    private static List<Item> tokens(AbstractTurretEntity turret) {
+        if (turret instanceof GolemTurretEntity golem) return List.of(golem.tokens());
+        UpgradeBook.Page page = UpgradeBook.of(turret);
+        return page.groups().isEmpty() ? List.of() : List.of(page.low(), page.mid(), page.high());
+    }
+
+    private void drawTabs(AbstractTurretEntity turret) {
+        int x = 95;
+        boolean golem = turret instanceof GolemTurretEntity;
+        x = tab(x, 28, 68, tr(golem ? "tab.tree" : "tab.upgrades"), this.tab == Tab.MAIN, () -> show(Tab.MAIN));
+        if (turret instanceof GolemTurretEntity g && g.upgrades().stream().anyMatch(u -> u.kind() == Kind.COMMON)) {
+            x = tab(x, 28, 68, tr("tab.common"), this.tab == Tab.COMMON, () -> show(Tab.COMMON));
+        }
+        tab(x, 28, 68, tr("tab.record"), this.tab == Tab.RECORD, () -> show(Tab.RECORD));
+    }
+
+    private void show(Tab next) {
+        this.tab = next;
+        select(null);
+    }
+
+    private void select(@Nullable String key) {
+        this.selected = key;
+        this.sure = null;
+    }
+
+    /** 처음에는 지금 살 수 있는 칸을 골라 둡니다. */
+    private void selectFirst(AbstractTurretEntity turret) {
+        if (this.tab == Tab.RECORD) return;
+        if (!(turret instanceof GolemTurretEntity golem)) {
+            List<List<Entry>> groups = UpgradeBook.of(turret).groups();
+            if (!groups.isEmpty()) select(groups.get(0).get(0).id());
+            return;
+        }
+        List<Upgrade> lines = golem.upgrades().stream().filter(u -> (u.kind() == Kind.COMMON) == (this.tab == Tab.COMMON)).toList();
+        Upgrade first = lines.stream().filter(u -> u.kind() == Kind.ROUTE && golem.up(u.id()) > 0 && golem.up(u.id()) < GolemTurretEntity.MAX_LEVEL).findFirst()
+                .or(() -> lines.stream().filter(u -> stage(golem, u, golem.up(u.id()) + 1) == NodeState.OPEN).findFirst())
+                .orElse(lines.get(0));
+        select(key(first, Math.min(GolemTurretEntity.MAX_LEVEL - 1, golem.up(first.id()))));
+    }
+
+    // ── 값 ──
+
+    /** 이 업그레이드를 살 수 있는 방법들 (토큰, 재료) */
+    private List<List<ItemStack>> costs(String type) {
+        List<List<ItemStack>> costs = new ArrayList<>();
+        for (MerchantOffer offer : UpgradeMenu.matching(this.offers, type)) costs.add(Payment.costOf(offer));
+        return costs;
+    }
+
+    private boolean affordable(String type) {
+        return costs(type).stream().anyMatch(cost -> enough(cost, 1));
+    }
+
+    // ── 보통 터렛 ──
+
+    private static String name(AbstractTurretEntity turret, String id) {
+        return plain(nameKey(turret, id));
+    }
+
+    private static String nameKey(AbstractTurretEntity turret, String id) {
+        return "changmin_villager_turret.upgrade." + ForgeRegistries.ENTITY_TYPES.getKey(turret.getType()).getPath() + "." + id;
+    }
+
+    private void drawGroups(AbstractTurretEntity turret) {
+        List<List<Entry>> groups = UpgradeBook.of(turret).groups();
+        if (groups.size() > 3) {
+            int[][] places = {{101, 47}, {101, 87}, {203, 87}, {101, 127}};
+            for (int i = 0; i < groups.size(); i++) {
+                List<Entry> group = groups.get(i);
+                int x = places[i][0];
+                int y = places[i][1];
+                text(name(turret, "group" + i), x, y, DIM);
+                spine(x, y + 12, group.size(), 25.5F);
+                for (int j = 0; j < group.size(); j++) entryNode(turret, group.get(j), Math.round(x + j * 25.5F), y + 12);
+            }
+            return;
+        }
+        for (int i = 0; i < groups.size(); i++) {
+            List<Entry> group = groups.get(i);
+            int y = groups.size() == 3 ? 50 + i * 39 : 60 + i * 52;
+            int step = group.size() > 3 ? 38 : 50;
+            List<String> lines = wrap(name(turret, "group" + i), 44);
+            for (int j = 0; j < lines.size(); j++) text(lines.get(j), 101, y + 12 - lines.size() * 5 + j * 10, DIM);
+            spine(150, y, group.size(), step);
+            for (int j = 0; j < group.size(); j++) {
+                entryNode(turret, group.get(j), 150 + j * step, y);
+                center(name(turret, group.get(j).id()), 150 + j * step - 14, 50, y + 25, CREAM);
+            }
+        }
+    }
+
+    private void spine(int x, int y, int count, float step) {
+        if (count > 1) WindowArt.LINK_OFF.link(this.gui, x + 11, y + 9, Math.round((count - 1) * step), 4);
+    }
+
+    private void entryNode(AbstractTurretEntity turret, Entry entry, int x, int y) {
+        int level = entry.level().applyAsInt(turret);
+        boolean switchable = entry.style() == Style.TOGGLE || entry.style() == Style.RADIO;
+        NodeState state = entry.isMax(level) ? NodeState.MAX : level > 0 ? NodeState.OWN
+                : entry.needLevel() > turret.getTurretLevel() ? NodeState.LOCK : NodeState.OPEN;
+        boolean up = !switchable && state != NodeState.MAX || entry.style() == Style.TOGGLE && level == 0;
+        String badge = switchable || entry.max() == 1 || level == 0 ? "" : String.valueOf(level);
+        node(state, entry.icon(), x, y, entry.id().equals(this.selected), badge, name(turret, entry.id()),
+                up && state != NodeState.LOCK && affordable(entry.offer().apply(turret)), flashing(entry.id()), () -> select(entry.id()));
+    }
+
+    @Nullable
+    private Detail detail(AbstractTurretEntity turret) {
+        Entry entry = UpgradeBook.of(turret).groups().stream().flatMap(List::stream).filter(e -> e.id().equals(this.selected)).findFirst().orElse(null);
+        if (entry == null) return null;
+        int level = entry.level().applyAsInt(turret);
+        boolean full = entry.isMax(level) && entry.style() != Style.TOGGLE;
+        String now = entry.value().apply(turret).apply(level);
+        String next = full ? null : entry.value().apply(turret).apply(entry.style() == Style.TOGGLE && level > 0 ? 0 : level + 1);
+        String done = !full ? null : tr(entry.style() == Style.RADIO ? "in_use" : entry.max() == 1 ? "learned" : "max");
+        String locked = level == 0 && entry.needLevel() > turret.getTurretLevel() ? tr("need_level", entry.needLevel()) : null;
+        return new Detail(name(turret, entry.id()), plain(nameKey(turret, entry.id()) + ".desc"), now, next, done, locked, entry.offer().apply(turret), false);
+    }
+
+    // ── 골렘 터렛 ──
+
+    private static String key(Upgrade upgrade, int stage) {
+        return upgrade.id() + ":" + stage;
+    }
+
+    /** @param stage 1부터 */
+    private static NodeState stage(GolemTurretEntity golem, Upgrade upgrade, int stage) {
+        if (golem.up(upgrade.id()) >= stage) return stage == GolemTurretEntity.MAX_LEVEL ? NodeState.MAX : NodeState.OWN;
+        if (upgrade.kind() == Kind.ROUTE && !golem.route().isEmpty() && !golem.route().equals(upgrade.route())) return NodeState.SHUT;
+        return golem.up(upgrade.id()) == stage - 1 && golem.lockReason(upgrade, stage) == null ? NodeState.OPEN : NodeState.LOCK;
+    }
+
+    private static Upgrade find(GolemTurretEntity golem, Kind kind, @Nullable String route) {
+        return golem.upgrades().stream().filter(u -> u.kind() == kind && (route == null || route.equals(u.route()))).findFirst().orElseThrow();
+    }
+
+    private void drawTree(GolemTurretEntity golem) {
+        Upgrade summon = find(golem, Kind.SUMMON, null);
+        Upgrade enchant = find(golem, Kind.ENCHANT, null);
+        Upgrade routeA = find(golem, Kind.ROUTE, "A");
+        Upgrade routeB = find(golem, Kind.ROUTE, "B");
+
+        List<Link> links = new ArrayList<>();
+        for (int i = 0; i < 4; i++) links.add(new Link(link(golem, summon, i + 2), column(i), SUMMON_Y + 9, TREE_STEP, 4));
+        routeLinks(golem, summon, routeA, ROUTE_A_Y, links);
+        routeLinks(golem, summon, routeB, ROUTE_B_Y, links);
+        for (int i = 0; i < 5; i++) links.add(new Link(link(golem, enchant, i + 1), column(i), SUMMON_Y + 9, 4, ENCHANT_Y - SUMMON_Y));
+        links.sort(Comparator.comparing(link -> link.art == WindowArt.LINK_ON)); // 배운 줄이 위로
+        for (Link link : links) link.art.link(this.gui, link.x, link.y, link.width, link.height);
+
+        stages(golem, summon, 0.0F, SUMMON_Y);
+        stages(golem, routeA, 1.5F, ROUTE_A_Y);
+        stages(golem, routeB, 1.5F, ROUTE_B_Y);
+        stages(golem, enchant, 0.0F, ENCHANT_Y);
+
+        routeName(golem, routeA, ROUTE_A_Y);
+        routeName(golem, routeB, ROUTE_B_Y);
+        int right = TREE_X + Math.round(4.9F * TREE_STEP) + 4;
+        text(name(golem, summon.id()), right, SUMMON_Y + 7, CREAM);
+        text(name(golem, enchant.id()), right, ENCHANT_Y + 7, CREAM);
+    }
+
+    private static int column(float index) {
+        return Math.round(TREE_X + index * TREE_STEP + 9);
+    }
+
+    /** 이 단계로 이어지는 줄의 모양 */
+    private static WindowArt link(GolemTurretEntity golem, Upgrade upgrade, int stage) {
+        return golem.up(upgrade.id()) >= stage ? WindowArt.LINK_ON : stage(golem, upgrade, 1) == NodeState.SHUT ? WindowArt.LINK_SHUT : WindowArt.LINK_OFF;
+    }
+
+    private static void routeLinks(GolemTurretEntity golem, Upgrade summon, Upgrade route, int y, List<Link> links) {
+        int top = Math.min(y, SUMMON_Y) + 9;
+        int height = Math.abs(y - SUMMON_Y) + 4;
+        links.add(new Link(link(golem, route, 1), column(1), top, 4, height));
+        links.add(new Link(link(golem, route, 1), column(1), y + 9, TREE_STEP / 2, 4));
+        for (int i = 0; i < 4; i++) links.add(new Link(link(golem, route, i + 2), column(i + 1.5F), y + 9, TREE_STEP, 4));
+        for (int i = 0; i < 3; i++) { // 루트 단계가 다음 소환 단계를 엽니다.
+            boolean on = golem.up(route.id()) > i && golem.up(summon.id()) >= i + 3;
+            WindowArt off = stage(golem, route, 1) == NodeState.SHUT ? WindowArt.LINK_SHUT : WindowArt.LINK_OFF;
+            links.add(new Link(on ? WindowArt.LINK_ON : off, column(i + 2), top, 4, height));
+        }
+    }
+
+    private void routeName(GolemTurretEntity golem, Upgrade route, int y) {
+        String[] words = name(golem, route.id()).split(" ");
+        for (int i = 0; i < words.length; i++) {
+            text(words[i], TREE_X + 12, y + 2 + i * 10, stage(golem, route, 1) == NodeState.SHUT ? SHUT : CREAM);
+        }
+    }
+
+    private void stages(GolemTurretEntity golem, Upgrade upgrade, float column, int y) {
+        for (int i = 0; i < GolemTurretEntity.MAX_LEVEL; i++) stageNode(golem, upgrade, i, Math.round(TREE_X + (column + i) * TREE_STEP), y);
+    }
+
+    private void stageNode(GolemTurretEntity golem, Upgrade upgrade, int index, int x, int y) {
+        NodeState state = stage(golem, upgrade, index + 1);
+        String icon = upgrade.kind() == Kind.SUMMON ? ForgeRegistries.ENTITY_TYPES.getKey(golem.getType()).getPath().startsWith("snow") ? "summon_snow" : "summon_iron"
+                : STAGE_ICONS.get(upgrade.id())[index];
+        node(state, icon, x, y, key(upgrade, index).equals(this.selected), ROMAN[index], name(golem, upgrade.id()) + " " + ROMAN[index],
+                state == NodeState.OPEN && affordable(upgrade.id()), flashing(key(upgrade, index)), () -> select(key(upgrade, index)));
+    }
+
+    private void drawCommon(GolemTurretEntity golem) {
+        List<Upgrade> lines = golem.upgrades().stream().filter(u -> u.kind() == Kind.COMMON).toList();
+        for (int row = 0; row < lines.size(); row++) {
+            Upgrade line = lines.get(row);
+            int y = 51 + row * 29;
+            text(name(golem, line.id()), 101, y + 7, CREAM);
+            for (int i = 0; i < 4; i++) link(golem, line, i + 2).link(this.gui, 157 + i * 31, y + 9, 31, 4);
+            for (int i = 0; i < GolemTurretEntity.MAX_LEVEL; i++) stageNode(golem, line, i, 148 + i * 31, y);
+        }
+    }
+
+    @Nullable
+    private Detail golemDetail(GolemTurretEntity golem) {
+        if (this.selected == null) return null;
+        String[] parts = this.selected.split(":");
+        Upgrade upgrade = golem.upgrades().stream().filter(u -> u.id().equals(parts[0])).findFirst().orElse(null);
+        if (upgrade == null) return null;
+        int index = Integer.parseInt(parts[1]);
+        NodeState state = stage(golem, upgrade, index + 1);
+        String title = name(golem, upgrade.id());
+        String done = state == NodeState.OWN || state == NodeState.MAX ? tr("learned") : null;
+        String locked = null;
+        if (done == null && state != NodeState.OPEN) {
+            Component reason = golem.lockReason(upgrade, index + 1);
+            locked = reason != null ? reason.getString() : tr("first", title + " " + ROMAN[index - 1]);
+        }
+        return new Detail(title + " " + ROMAN[index], plain(nameKey(golem, upgrade.id()) + "." + (index + 1)), null, null, done, locked,
+                upgrade.id(), upgrade.kind() == Kind.ROUTE && golem.route().isEmpty());
+    }
+
+    // ── 설명과 사기 ──
+
+    private void drawDetail(Detail detail) {
+        text(detail.title, DETAIL_X, 174, INK);
+        drawChange(detail);
+        paragraph(detail.text, DETAIL_X, 185, DETAIL_WIDTH, SOFT, 2);
+        int y = DETAIL_BUTTON_Y;
+        if (detail.done != null) {
+            WindowArt.CHECK.draw(this.gui, DETAIL_X, y + 5);
+            text(detail.done, DETAIL_X + 14, y + 5, GREEN);
+            return;
+        }
+        if (detail.locked != null) {
+            WindowArt.LOCK.draw(this.gui, DETAIL_X, y + 4);
+            text(detail.locked, DETAIL_X + 13, y + 5, RED);
+            return;
+        }
+        List<List<ItemStack>> costs = costs(detail.offer);
+        if (detail.warnRoute) paragraph(tr("warn_route"), DETAIL_X, y - 3, 74, RED, 2);
+        else if (flashing()) text(tr("upgraded"), DETAIL_X, y + 5, GREEN);
+        else text(tr(costs.size() > 1 ? "pay_one" : "cost"), DETAIL_X, y + 5, SOFT);
+        for (int i = 0; i < costs.size(); i++) payButton(detail, costs.get(i), i, 303 - (costs.size() - i) * 64, y);
+    }
+
+    /** 지금 값과 올린 뒤의 값 */
+    private void drawChange(Detail detail) {
+        if (detail.now == null) return;
+        int width = width(detail.now) + (detail.next == null ? 0 : width(detail.next) + 17);
+        int x = DETAIL_X + DETAIL_WIDTH - width;
+        text(detail.now, x, 174, SOFT);
+        if (detail.next == null) return;
+        x += width(detail.now) + 4;
+        arrow(x, 174, SOFT);
+        text(detail.next, x + 13, 174, GREEN);
+    }
+
+    private void payButton(Detail detail, List<ItemStack> cost, int index, int x, int y) {
+        boolean enough = enough(cost, 1);
+        String key = this.selected + "/" + index;
+        boolean asking = key.equals(this.sure);
+        Runnable buy = () -> {
+            if (detail.warnRoute && !asking) this.sure = key;
+            else buy(detail.offer, index);
+        };
+        if (asking) {
+            center(tr("sure"), x, 62, y + 4, warnButton(x, y - 1, 62, 18, buy), 0x4A1512);
+            return;
+        }
+        buyButton(x, y - 1, 62, 18, enough ? buy : null);
+        int contents = cost.size() * 34 - 4;
+        List<String> tips = new ArrayList<>();
+        for (int i = 0; i < cost.size(); i++) {
+            ItemStack stack = cost.get(i);
+            int at = Math.round(x + (62 - contents) / 2.0F) + i * 32;
+            item(stack, at, y);
+            text(String.valueOf(stack.getCount()), at + 18, y + 4, enough ? WHITE : 0xFFD0C4, BUY_SHADOW);
+            tips.add(tr("item_count", name(stack), stack.getCount()));
+        }
+        area(x, y - 1, 62, 18, enough ? buy : null, String.join(", ", tips));
+    }
+
+    private void buy(String offer, int pay) {
+        ScreensNetwork.sendToServer(new BuyUpgrade(this.menu.containerId, offer, pay));
+        flash(this.selected);
+        this.sure = null;
+        String[] parts = this.selected.split(":");
+        if (parts.length == 2 && Integer.parseInt(parts[1]) < GolemTurretEntity.MAX_LEVEL - 1) {
+            this.selected = parts[0] + ":" + (Integer.parseInt(parts[1]) + 1);
+        }
+    }
+
+    // ── 전투 기록 ──
+
+    private void drawRecord(AbstractTurretEntity turret) {
+        String[] heads = {tr("record.total"), tr("record.wave"), tr("record.best")};
+        for (int i = 0; i < heads.length; i++) {
+            List<String> lines = wrap(heads[i], 48);
+            for (int j = 0; j < lines.size(); j++) center(lines.get(j), 148 + i * 51, 51, (lines.size() > 1 ? 50 : 55) + j * 10, DIM);
+        }
+        rect(101, 72, 198, 1, 0x1A4541);
+        String[] rows = {TurretStats.DEALT, TurretStats.KILLS, TurretStats.HEALED, TurretStats.TAKEN};
+        for (int i = 0; i < rows.length; i++) {
+            int y = 79 + i * 21;
+            text(tr("record." + rows[i]), 101, y, CREAM);
+            recordValue(rows[i], "", 0, y, GOLD);
+            recordValue(rows[i], TurretStats.WAVE, 1, y, CREAM);
+            if (!rows[i].equals(TurretStats.TAKEN)) recordValue(rows[i], TurretStats.BEST, 2, y, CREAM);
+            if (i < rows.length - 1) rect(101, y + 13, 198, 1, 0x1A4541);
+        }
+        text(turret.getType().getDescription().getString(), 101, 175, INK);
+        paragraph(tr("record.note"), 101, 187, 198, SOFT, 3);
+    }
+
+    private void recordValue(String key, String prefix, int column, int y, int color) {
+        double value = this.state == null ? 0.0D : this.state.record().getDouble(prefix + key);
+        String shown = key.equals(TurretStats.KILLS) ? String.valueOf((long) value) : String.format(java.util.Locale.ROOT, "%.1f", value);
+        center(shown, 148 + column * 51, 51, y, color);
+    }
+}

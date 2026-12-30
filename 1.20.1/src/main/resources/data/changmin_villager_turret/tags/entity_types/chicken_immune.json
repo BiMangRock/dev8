@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "changmin_villager_turret:zombie_boss",
+    "changmin_villager_turret:apostle_of_the_end",
+    "changmin_villager_turret:commander_maggot",
+    "minecraft:wither",
+    "minecraft:ender_dragon",
+    "minecraft:elder_guardian"
+  ]
+}

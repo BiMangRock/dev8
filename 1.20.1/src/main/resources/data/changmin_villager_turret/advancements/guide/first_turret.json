@@ -1,0 +1,23 @@
+{
+  "parent": "changmin_villager_turret:guide/root",
+  "display": {
+    "icon": {
+      "item": "changmin_villager_turret:adv_first_turret"
+    },
+    "title": {
+      "translate": "advancements.changmin_villager_turret.first_turret.title"
+    },
+    "description": {
+      "translate": "advancements.changmin_villager_turret.first_turret.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

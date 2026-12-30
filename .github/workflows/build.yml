@@ -1,5 +1,5 @@
 # GitHub Actions 자동 빌드
-# - 어느 브랜치든 push하면 GitHub 서버가 `gradlew build`를 실행합니다.
+# - 어느 브랜치든 push하면 GitHub 서버가 버전 폴더(1.18.2, 1.20.1)마다 `gradlew build`를 실행합니다.
 # - 결과: 저장소의 Actions 탭에서 ✅/❌ 확인. 실패하면 로그에서 오류 파일·줄 번호를 볼 수 있습니다.
 # - 성공하면 빌드된 jar를 Actions 실행 화면 아래 "Artifacts"에서 내려받을 수 있습니다.
 name: Build
@@ -12,6 +12,10 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false   # 한 버전이 실패해도 다른 버전은 끝까지 빌드
+      matrix:
+        version: ['1.18.2', '1.20.1']
     steps:
       - name: 코드 받기
         uses: actions/checkout@v4
@@ -25,7 +29,8 @@ jobs:
       - name: Gradle 캐시 설정
         uses: gradle/actions/setup-gradle@v4
 
-      - name: 빌드
+      - name: 빌드 (${{ matrix.version }})
+        working-directory: ${{ matrix.version }}
         run: |
           chmod +x ./gradlew
           ./gradlew build --stacktrace
@@ -34,5 +39,5 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: mod-jar-${{ github.run_number }}   # 브랜치 이름의 "/"는 artifact 이름에 쓸 수 없어 실행 번호 사용
-          path: build/libs/*.jar
+          name: mod-jar-${{ matrix.version }}-${{ github.run_number }}   # 브랜치 이름의 "/"는 artifact 이름에 쓸 수 없어 실행 번호 사용
+          path: ${{ matrix.version }}/build/libs/*.jar

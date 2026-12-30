@@ -1,6 +1,6 @@
 """황금 박쥐 토큰 그림 3장. 다른 터렛 토큰의 테두리에 박쥐 얼굴을 넣는다.
 
-사용법: python3 -I tools/allies/bat_tokens.py src/main/resources/assets/changmin_villager_turret/textures/item
+사용법: python3 -I tools/allies/bat_tokens.py 1.18.2/src/main/resources/assets/changmin_villager_turret/textures/item
 """
 import pathlib
 import sys

@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["IGI", "IBI", " S "],
+  "key": {
+    "I": {"item": "minecraft:gold_ingot"},
+    "G": {"item": "minecraft:glowstone_dust"},
+    "B": {"item": "minecraft:gold_block"},
+    "S": {"item": "minecraft:stick"}
+  },
+  "result": {"item": "changmin_villager_turret:golden_staff"}
+}

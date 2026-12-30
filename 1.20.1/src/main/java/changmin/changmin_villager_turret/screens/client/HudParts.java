@@ -1,0 +1,102 @@
+package changmin.changmin_villager_turret.screens.client;
+
+import changmin.changmin_villager_turret.changmin_villager_turret;
+import changmin.changmin_villager_turret.api.WaveMutation;
+import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.resources.ResourceLocation;
+
+import java.util.List;
+
+/** 현황판 텍스처 안의 자리. 값은 도안의 layout.json과 같습니다. */
+enum HudParts {
+    BAR_BG(100, 186, 82, 7), BAR_TIME(100, 194, 80, 5), BAR_LAST(100, 200, 80, 5), BAR_REST(100, 206, 80, 5),
+    PIP_DONE(184, 186, 4, 5), PIP_NOW(190, 186, 4, 5), PIP_NEXT(196, 186, 4, 5),
+    TAG(0, 214, 18, 13), TAG_OK(20, 214, 18, 13), TAG_PAD(40, 214, 18, 13), TAG_WARN(60, 214, 18, 13),
+    CHAIN(80, 214, 2, 4), PLATE(0, 186, 44, 20), PANEL(46, 186, 24, 24), MUTATION_FRAME(0, 229, 20, 20),
+    FACE_WARN(46, 229, 22, 26), FACE_WARN_2(70, 229, 22, 26), HEALTH(184, 194, 18, 3),
+    FOE_FRAME(94, 229, 20, 20), FOE_ON(116, 229, 20, 20), ZOMBIE(140, 229, 9, 9), CHECK(152, 229, 9, 8), GEM(164, 229, 7, 8),
+    BANG(182, 229, 4, 7), UNKNOWN(140, 240, 16, 16), PAD(160, 240, 16, 9), PAD_DOWN(178, 248, 16, 8),
+    CELL(178, 240, 10, 7), CELL_ON(190, 240, 10, 7), MINI(184, 199, 16, 13);
+
+    static final ResourceLocation TEXTURE = new ResourceLocation(changmin_villager_turret.MODID, "textures/gui/battle_hud.png");
+    static final ResourceLocation FACES = new ResourceLocation(changmin_villager_turret.MODID, "textures/gui/battle_hud_faces.png");
+    private static final int SIZE = 256;
+
+    static final int FRAME_WIDTH = 96;
+    static final int FRAME_HEIGHT = 31;
+
+    private static final List<String> ENEMIES = List.of("zombie", "zombie_gold", "zombie_iron", "zombie_diamond", "zombie_netherite",
+            "healer_zombie", "assassin2", "zombie_commander", "angel_zombie", "raged_angel_zombie", "zombie_boss", "apostle");
+    private static final List<String> TURRETS = List.of("villager_turret", "trident_turret", "tanker_turret", "healer_turret",
+            "lightning_wizard", "plasma_wizard", "bee_summoner_turret", "iron_golem_turret", "snow_golem_turret",
+            "resource_villager", "resource_villager_easy");
+
+    private final int u;
+    private final int v;
+    final int width;
+    final int height;
+
+    HudParts(int u, int v, int width, int height) {
+        this.u = u;
+        this.v = v;
+        this.width = width;
+        this.height = height;
+    }
+
+    void draw(GuiGraphics gui, int x, int y) {
+        draw(gui, x, y, this.width);
+    }
+
+    /** 왼쪽부터 width칸만 그립니다. (막대) */
+    void draw(GuiGraphics gui, int x, int y, int width) {
+        if (width > 0) blit(TEXTURE, gui, x, y, this.u, this.v, width, this.height);
+    }
+
+    /** 모서리는 그대로 두고 가운데만 늘립니다. */
+    void stretch(GuiGraphics gui, int x, int y, int width, int height, int edge) {
+        bind(TEXTURE);
+        int[] fromX = {0, edge, this.width - edge, this.width};
+        int[] fromY = {0, edge, this.height - edge, this.height};
+        int[] toX = {0, edge, width - edge, width};
+        int[] toY = {0, edge, height - edge, height};
+        for (int i = 0; i < 3; i++) {
+            for (int j = 0; j < 3; j++) {
+                gui.blit(TEXTURE, x + toX[i], y + toY[j], toX[i + 1] - toX[i], toY[j + 1] - toY[j], this.u + fromX[i], this.v + fromY[j], fromX[i + 1] - fromX[i], fromY[j + 1] - fromY[j], SIZE, SIZE);
+            }
+        }
+    }
+
+    /** 판의 왼쪽 반이나 오른쪽 반. 변이가 없으면 기본 판 */
+    static void frameHalf(GuiGraphics gui, int x, int y, WaveMutation mutation, boolean right) {
+        int index = mutation == null ? 0 : mutation.ordinal() + 1;
+        int half = FRAME_WIDTH / 2;
+        int offset = right ? half : 0;
+        blit(TEXTURE, gui, x + offset, y, index % 2 * 98 + offset, index / 2 * FRAME_HEIGHT, half, FRAME_HEIGHT);
+    }
+
+    static void mutationIcon(GuiGraphics gui, int x, int y, WaveMutation mutation) {
+        blit(FACES, gui, x, y, mutation.ordinal() * 18, 0, 16, 16);
+    }
+
+    static void enemyFace(GuiGraphics gui, int x, int y, String enemy) {
+        blit(FACES, gui, x, y, ENEMIES.indexOf(enemy) * 20, 20, 18, 18);
+    }
+
+    static void turretFace(GuiGraphics gui, int x, int y, String turret, boolean hurt) {
+        int index = TURRETS.indexOf(turret);
+        if (index >= 0) blit(FACES, gui, x, y, index * 20, hurt ? 60 : 40, 18, 18);
+    }
+
+    private static void blit(ResourceLocation texture, GuiGraphics gui, int x, int y, int u, int v, int width, int height) {
+        bind(texture);
+        gui.blit(texture, x, y, u, v, width, height, SIZE, SIZE);
+    }
+
+    private static void bind(ResourceLocation texture) {
+        RenderSystem.setShader(GameRenderer::getPositionTexShader);
+        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+        RenderSystem.setShaderTexture(0, texture);
+    }
+}
