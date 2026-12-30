@@ -81,16 +81,22 @@ final class Crater {
                 seeds.add(new double[]{x + rnd(n, 1) * 0.6D, z + rnd(n, 2) * 0.6D});
             }
         }
+        int row = (int) Math.round(Math.sqrt(seeds.size()));
         for (int i = 0; i < this.far.length; i++) {
             double x = (i % this.side - this.half + 0.5D) / CELLS, z = (i / this.side - this.half + 0.5D) / CELLS, a = 99, b = 99;
             int k = 0;
-            for (int n = 0; n < seeds.size(); n++) {
-                double d = Math.hypot(x - seeds.get(n)[0], z - seeds.get(n)[1]);
-                if (d < a) {
-                    b = a;
-                    a = d;
-                    k = n;
-                } else if (d < b) b = d;
+            // 가까운 판만 살핍니다. 판의 가운데는 제 칸에서 0.6블록 넘게 벗어나지 않습니다
+            int column = (int) ((x + bound) / PLATE), line = (int) ((z + bound) / PLATE);
+            for (int u = Math.max(0, column - 2); u <= Math.min(row - 1, column + 2); u++) {
+                for (int w = Math.max(0, line - 2); w <= Math.min(row - 1, line + 2); w++) {
+                    double[] middle = seeds.get(u * row + w);
+                    double dx = x - middle[0], dz = z - middle[1], d = Math.sqrt(dx * dx + dz * dz);
+                    if (d < a) {
+                        b = a;
+                        a = d;
+                        k = u * row + w;
+                    } else if (d < b) b = d;
+                }
             }
             double px = seeds.get(k)[0], pz = seeds.get(k)[1], pd = Math.max(0.01D, Math.hypot(px, pz));
             this.far[i] = (float) Math.hypot(x, z);
@@ -100,15 +106,32 @@ final class Crater {
             this.late[i] = (float) ((pd - this.radius) * 0.1D);
             this.tilt[i] = (float) (-((x - px) * px + (z - pz) * pz) / pd);
             this.grain[i] = (float) rnd(i, 3 + seed);
-            for (double[] c : this.cracks) {
-                double dx = c[2] - c[0], dz = c[3] - c[1], t = clamp(((x - c[0]) * dx + (z - c[1]) * dz) / (dx * dx + dz * dz));
-                if (Math.hypot(x - c[0] - dx * t, z - c[1] - dz * t) >= c[5]) continue;
-                double v = 1.0D + c[4] + t * Math.hypot(dx, dz);
-                if (this.crack[i] == 0.0F || v < this.crack[i]) this.crack[i] = (float) v;
-            }
+        }
+        for (double[] c : this.cracks) this.split(c);
+        for (int i = 0; i < cells; i++) {
             this.crackDeep[i] = (float) ((molten ? 0.5D : 0.2D) * Math.exp(-(this.crack[i] - 1.0D) / 2.4D));
             this.crackBurnt[i] = (float) (0.9D * Math.exp(-(this.crack[i] - 1.0D) / 2.0D));
         }
+    }
+
+    /** 금 한 토막이 지나는 칸에, 금이 거기까지 뻗는 거리를 적습니다. */
+    private void split(double[] c) {
+        double dx = c[2] - c[0], dz = c[3] - c[1], length = Math.sqrt(dx * dx + dz * dz);
+        int x0 = this.cell(Math.min(c[0], c[2]) - c[5]), x1 = this.cell(Math.max(c[0], c[2]) + c[5]);
+        int z0 = this.cell(Math.min(c[1], c[3]) - c[5]), z1 = this.cell(Math.max(c[1], c[3]) + c[5]);
+        for (int j = z0; j <= z1; j++) {
+            for (int k = x0; k <= x1; k++) {
+                double x = (k - this.half + 0.5D) / CELLS - c[0], z = (j - this.half + 0.5D) / CELLS - c[1], t = clamp((x * dx + z * dz) / (length * length));
+                if (Math.hypot(x - dx * t, z - dz * t) >= c[5]) continue;
+                int i = j * this.side + k;
+                float v = (float) (1.0D + c[4] + t * length);
+                if (this.crack[i] == 0.0F || v < this.crack[i]) this.crack[i] = v;
+            }
+        }
+    }
+
+    private int cell(double at) {
+        return Math.max(0, Math.min(this.side - 1, (int) Math.floor(at * CELLS) + this.half));
     }
 
     private void branch(double x, double z, double heading, double left, double from, double seed, int depth) {
