@@ -1,6 +1,7 @@
 {
   "changmin_villager_turret.banner.boss": "Boss Wave",
   "changmin_villager_turret.banner.boss.desc": "The boss grows stronger every time",
+  "changmin_villager_turret.banner.clear": "Stage %s cleared!",
   "changmin_villager_turret.banner.fail": "Wave Failed",
   "changmin_villager_turret.banner.fail.desc": "Level %s: the harvester has fallen",
   "changmin_villager_turret.banner.mut.blizzard": "you freeze under open sky",

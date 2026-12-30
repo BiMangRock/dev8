@@ -36,6 +36,8 @@ enum HudParts {
             "lightning_wizard", "plasma_wizard", "bee_summoner_turret", "iron_golem_turret", "snow_golem_turret",
             "resource_villager", "resource_villager_easy");
 
+    static final int ENEMY_FACE_V = 20;
+
     private final int u;
     private final int v;
     final int width;
@@ -97,6 +99,10 @@ enum HudParts {
 
     static void mutationIcon(PoseStack pose, int x, int y, WaveMutation mutation) {
         blit(FACES, pose, x, y, mutation.ordinal() * 18, 0, 16, 16);
+    }
+
+    static int enemyFaceU(String enemy) {
+        return ENEMIES.indexOf(enemy) * 20;
     }
 
     static void enemyFace(PoseStack pose, int x, int y, String enemy) {

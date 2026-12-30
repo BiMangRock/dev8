@@ -1,18 +1,25 @@
 package changmin.changmin_villager_turret.signs.client;
 
+import changmin.changmin_villager_turret.screens.client.PlatePainter;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.math.Axis;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
+
+import java.util.function.Consumer;
 
 /** 월드 안에 단색 판과 큰 글자를 그립니다. 좌표는 월드 좌표이고, 카메라 자리는 여기서 뺍니다. */
 final class WorldPaint {
@@ -111,6 +118,65 @@ final class WorldPaint {
         this.pose.translate(0.0D, 0.0D, -0.4D);
         font.drawInBatch(text, x, -4.0F, opacity << 24 | color, false, this.pose.last().pose(), this.buffers, Font.DisplayMode.NORMAL, 0, LightTexture.FULL_BRIGHT);
         this.pose.popPose();
+    }
+
+    /** 이 자리가 눈에서 이만큼 안에 있는지 */
+    boolean near(Vec3 at, double distance) {
+        return at.distanceToSqr(this.eye) < distance * distance;
+    }
+
+    private void facing(Vec3 at, Runnable draw) {
+        this.pose.pushPose();
+        this.pose.translate(at.x - this.eye.x, at.y - this.eye.y, at.z - this.eye.z);
+        this.pose.mulPose(this.camera.rotation());
+        draw.run();
+        this.pose.popPose();
+    }
+
+    /** 늘 화면을 보는 작은 그림. at이 가운데이고 height는 블록 */
+    void sprite(Sprite sprite, Vec3 at, double height, float alpha) {
+        facing(at, () -> {
+            VertexConsumer out = this.buffers.getBuffer(RenderType.text(Sprite.TEXTURE));
+            Matrix4f to = this.pose.last().pose();
+            float w = (float) (height * sprite.wide * 0.5D), h = (float) (height * 0.5D);
+            corner(out, to, w, -h, 0.0F, sprite.u0, sprite.v1, alpha);
+            corner(out, to, -w, -h, 0.0F, sprite.u1, sprite.v1, alpha);
+            corner(out, to, -w, h, 0.0F, sprite.u1, sprite.v0, alpha);
+            corner(out, to, w, h, 0.0F, sprite.u0, sprite.v0, alpha);
+        });
+    }
+
+    /** 바닥에 누운 작은 그림 */
+    void decal(Sprite sprite, double x, double y, double z, double half, float alpha) {
+        VertexConsumer out = this.buffers.getBuffer(RenderType.text(Sprite.TEXTURE));
+        float cx = (float) (x - this.eye.x), cy = (float) (y - this.eye.y), cz = (float) (z - this.eye.z), h = (float) half;
+        corner(out, this.matrix, cx - h, cy, cz - h, sprite.u0, sprite.v0, alpha);
+        corner(out, this.matrix, cx - h, cy, cz + h, sprite.u0, sprite.v1, alpha);
+        corner(out, this.matrix, cx + h, cy, cz + h, sprite.u1, sprite.v1, alpha);
+        corner(out, this.matrix, cx + h, cy, cz - h, sprite.u1, sprite.v0, alpha);
+    }
+
+    private static void corner(VertexConsumer out, Matrix4f to, float x, float y, float z, float u, float v, float alpha) {
+        out.vertex(to, x, y, z).color(255, 255, 255, (int) (255.0F * Mth.clamp(alpha, 0.0F, 1.0F))).uv(u, v).uv2(LightTexture.FULL_BRIGHT).endVertex();
+    }
+
+    /** 늘 화면을 보는 물건 그림. side는 화면 오른쪽으로 옮기는 거리(블록) */
+    void item(ItemStack stack, Vec3 at, double side, float size) {
+        if (size < 0.02F) return;
+        facing(at, () -> {
+            this.pose.translate(-side, 0.0D, 0.0D);
+            this.pose.mulPose(Axis.YP.rotationDegrees(180.0F));
+            this.pose.scale(size, size, size);
+            Minecraft.getInstance().getItemRenderer().renderStatic(stack, ItemDisplayContext.GUI, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, this.pose, this.buffers, null, 0);
+        });
+    }
+
+    /** 늘 화면을 보는 나무 판 조각들. 크기 1이 이름표와 같습니다. */
+    void plate(Vec3 at, float size, Consumer<PlatePainter> draw) {
+        facing(at, () -> {
+            this.pose.scale(-TEXT_SIZE * size, -TEXT_SIZE * size, TEXT_SIZE * size);
+            draw.accept(new PlatePainter(this.pose, this.buffers, Minecraft.getInstance().font));
+        });
     }
 
     private static final class Type extends RenderType {

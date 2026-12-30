@@ -7,7 +7,7 @@ import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.config.ModConfig;
 
-/** 싸움을 알아보기 쉽게 하는 표시: 보스 체력바, 영웅 궁극기 목록, 사거리, 레벨업, 피해 숫자 */
+/** 싸움을 알아보기 쉽게 하는 표시: 보스 체력바, 영웅 궁극기 목록, 사거리, 레벨업, 피해 숫자, 적 체력 막대, 기절과 느려짐, 터렛 놓기, 자원 */
 public final class SignsModule {
 
     private SignsModule() {}

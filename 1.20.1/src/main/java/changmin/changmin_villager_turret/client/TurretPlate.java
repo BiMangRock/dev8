@@ -3,6 +3,7 @@ package changmin.changmin_villager_turret.client;
 import changmin.changmin_villager_turret.changmin_villager_turret;
 import changmin.changmin_villager_turret.feature.turret.common.AbstractTurretEntity;
 import changmin.changmin_villager_turret.screens.client.PlatePainter;
+import changmin.changmin_villager_turret.signs.client.LandingArt;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -24,7 +25,7 @@ import javax.annotation.Nullable;
 import java.util.Locale;
 
 /**
- * 터렛 머리 위의 나무 명패. 평소에는 얇은 체력 막대만 보이고, 십자선으로 쳐다본 터렛만 이름과 레벨이 적힌 명패를 겁니다.
+ * 터렛 머리 위의 나무 명패. 평소에는 얇은 체력 막대만 보이고, 십자선으로 쳐다보거나 방금 놓은 터렛만 이름과 레벨이 적힌 명패를 겁니다.
  */
 @Mod.EventBusSubscriber(modid = changmin_villager_turret.MODID, value = Dist.CLIENT)
 public final class TurretPlate {
@@ -106,8 +107,9 @@ public final class TurretPlate {
         pose.mulPose(dispatcher.cameraOrientation());
         pose.scale(-0.025F, -0.025F, 0.025F);
         int top = -4;
-        if (turret.getId() == gazed) {
-            float grow = Mth.clamp((gazedFor + Minecraft.getInstance().getFrameTime()) / 3.0F, 0.0F, 1.0F);
+        boolean fresh = LandingArt.isFresh(turret);
+        if (fresh || turret.getId() == gazed) {
+            float grow = fresh ? 1.0F : Mth.clamp((gazedFor + Minecraft.getInstance().getFrameTime()) / 3.0F, 0.0F, 1.0F);
             float size = 0.55F + 0.45F * grow * (2.0F - grow);
             pose.scale(size, size, 1.0F);
             // 이웃한 터렛의 막대에 가리지 않게 앞으로 당깁니다

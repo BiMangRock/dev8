@@ -5,6 +5,8 @@ import changmin.changmin_villager_turret.api.ModSounds;
 import changmin.changmin_villager_turret.changmin_villager_turret;
 import changmin.changmin_villager_turret.api.WaveEvent;
 import changmin.changmin_villager_turret.api.WaveMutation;
+import changmin.changmin_villager_turret.feature.animation.AnimatedUnit;
+import changmin.changmin_villager_turret.feature.animation.UnitAnimationSet;
 import changmin.changmin_villager_turret.feature.turret.common.AbstractResourceVillagerEntity;
 import changmin.changmin_villager_turret.feature.turret.common.AbstractTurretEntity;
 import changmin.changmin_villager_turret.feature.turret.common.TurretTradeUtil;
@@ -28,6 +30,7 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LightningBolt;
@@ -80,6 +83,9 @@ public final class WaveDirector {
     private static final String DAY_TIME = "cvt_wave_day_time";
     private static final String RESULT = "cvt_wave_result";
     private static final String BOSS = "cvt_wave_boss";
+
+    /** 웨이브를 막아 냈을 때 함께 기뻐하는 거리 */
+    private static final double CHEER_RANGE = 16.0D;
 
     /** 주민이 쓰러지기 시작하고 이만큼 지나면 남은 좀비가 떠납니다. */
     public static final int LEAVE_TICKS = 24;
@@ -294,10 +300,21 @@ public final class WaveDirector {
         data.putBoolean(RESULT, cleared);
         if (cleared) {
             level.sendParticles(ParticleTypes.FIREWORK, villager.getX(), villager.getY() + 2.0D, villager.getZ(), 40, 0.6D, 0.8D, 0.6D, 0.15D);
+            WaveBanner banner = new WaveBanner(WaveBanner.Kind.CLEAR, villager.getTurretLevel(), 0, List.of());
+            for (ServerPlayer player : playersNear(villager)) ScreensNetwork.send(player, banner);
+            cheer(villager);
         }
         playToAll(villager, cleared ? ModSounds.WAVE_CLEAR : ModSounds.WAVE_FAIL);
         MinecraftForge.EVENT_BUS.post(new WaveEvent.Ended(villager, data.getInt(NUMBER), villager.getTurretLevel(), early,
                 cleared, !data.getBoolean(LOST), streak, golden));
+    }
+
+    /** 웨이브를 막아 낸 자원 주민과 가까운 터렛들이 만세를 합니다. */
+    private static void cheer(AbstractResourceVillagerEntity villager) {
+        for (LivingEntity one : villager.level().getEntitiesOfClass(LivingEntity.class, villager.getBoundingBox().inflate(CHEER_RANGE), LivingEntity::isAlive)) {
+            if (!(one instanceof AbstractTurretEntity || one instanceof AbstractResourceVillagerEntity) || !(one instanceof AnimatedUnit unit)) continue;
+            if (unit.animationSet().actions().contains(UnitAnimationSet.CHEER)) unit.getAnimator().playIfFree(UnitAnimationSet.CHEER);
+        }
     }
 
     /** 자원 주민이 싸우다 쓰러졌습니다. 웨이브를 실패로 끝냅니다. 이미 끝났으면 아무 일도 없습니다. */

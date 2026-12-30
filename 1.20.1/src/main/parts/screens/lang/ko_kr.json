@@ -1,6 +1,7 @@
 {
   "changmin_villager_turret.banner.boss": "보스 웨이브",
   "changmin_villager_turret.banner.boss.desc": "반복할수록 더 강한 보스가 와요",
+  "changmin_villager_turret.banner.clear": "%s단계 클리어!",
   "changmin_villager_turret.banner.fail": "웨이브 실패",
   "changmin_villager_turret.banner.fail.desc": "%s단계 · 자원 주민이 쓰러졌어요",
   "changmin_villager_turret.banner.mut.blizzard": "하늘 아래에 있으면 얼어붙어요",

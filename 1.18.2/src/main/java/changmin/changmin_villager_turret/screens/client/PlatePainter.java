@@ -7,6 +7,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.resources.ResourceLocation;
 
 import java.util.function.Consumer;
 
@@ -73,6 +74,12 @@ public final class PlatePainter {
         layer(layer, matrix -> this.font.drawInBatch(text, x, y, 0xFF000000 | color, false, matrix, this.buffers, false, 0, LightTexture.FULL_BRIGHT));
     }
 
+    /** 적의 얼굴. enemy는 엔티티의 등록 이름 */
+    public void face(String enemy, int x, int y, int size, int layer) {
+        int u = HudParts.enemyFaceU(enemy);
+        quad(HudParts.FACES, x, y, x + size, y + size, u, HudParts.ENEMY_FACE_V, u + 18, HudParts.ENEMY_FACE_V + 18, layer, 0xFFFFFF);
+    }
+
     private void layer(int layer, Consumer<Matrix4f> draw) {
         this.pose.pushPose();
         this.pose.translate(0.0D, 0.0D, layer * STEP);
@@ -86,7 +93,11 @@ public final class PlatePainter {
     }
 
     private void quad(float x0, float y0, float x1, float y1, float u0, float v0, float u1, float v1, int layer, int color) {
-        VertexConsumer out = this.buffers.getBuffer(RenderType.text(HudParts.TEXTURE));
+        quad(HudParts.TEXTURE, x0, y0, x1, y1, u0, v0, u1, v1, layer, color);
+    }
+
+    private void quad(ResourceLocation texture, float x0, float y0, float x1, float y1, float u0, float v0, float u1, float v1, int layer, int color) {
+        VertexConsumer out = this.buffers.getBuffer(RenderType.text(texture));
         float z = layer * STEP;
         vertex(out, x0, y1, z, u0, v1, color);
         vertex(out, x1, y1, z, u1, v1, color);

@@ -10,6 +10,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -29,10 +30,22 @@ public final class SignsView {
         if (!mc.options.hideGui) {
             RangeArt.draw(paint, RangePreview.shown(), mc.level, event.getPartialTick());
             readyHeroes(paint, mc, event.getPartialTick());
+            FoeBars.draw(paint, mc.level, event.getPartialTick());
+            HarvestArt.draw(paint, mc.level, event.getPartialTick());
         }
+        StatusArt.draw(paint, mc.level, event.getPartialTick());
+        LandingArt.draw(paint, mc.level, event.getPartialTick());
         LevelUpArt.draw(paint, mc.level, event.getPartialTick());
         DamageNumbers.draw(paint);
         buffers.endBatch();
+    }
+
+    @SubscribeEvent
+    public static void onTick(TickEvent.ClientTickEvent event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (event.phase != TickEvent.Phase.END || mc.level == null || mc.isPaused()) return;
+        StatusArt.tick(mc.level);
+        LandingArt.tick(mc.level);
     }
 
     /** 궁극기가 준비된 영웅의 발밑 표시 */
@@ -49,6 +62,10 @@ public final class SignsView {
     public static void onLogout(ClientPlayerNetworkEvent.LoggedOutEvent event) {
         DamageNumbers.clear();
         LevelUpArt.clear();
+        FoeBars.clear();
+        StatusArt.clear();
+        LandingArt.clear();
+        HarvestArt.clear();
         RangeArt.clear();
         HeroHud.clear();
     }

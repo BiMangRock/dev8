@@ -58,7 +58,7 @@ public final class DamageNumbers {
                 if (foe == null) continue;
                 if (POPS.size() >= MOST) POPS.remove(0);
                 double side = (count++ % 3 - 1) * 0.28D;
-                pop = new Pop(hit.entity(), poison, foe.position().add(0.0D, foe.getBbHeight() + 0.25D, 0.0D), side, now);
+                pop = new Pop(hit.entity(), poison, foe.position().add(0.0D, foe.getBbHeight() + 0.45D, 0.0D), side, now);
                 POPS.add(pop);
             } else {
                 pop.big |= !poison && pop.amount + hit.amount() >= 10.0F;
