@@ -24,8 +24,10 @@ class UnitGlowLayer<T extends Entity & GeoAnimatable> extends GeoRenderLayer<T> 
     public void render(PoseStack pose, T entity, BakedGeoModel model, RenderType drawn, MultiBufferSource buffer, VertexConsumer consumer,
                        float partialTick, int light, int overlay) {
         if (entity instanceof LivingEntity && entity.isInvisible()) return;
+        float strength = GlowRenderType.strength(entity);
+        if (strength <= 0.0F) return;
         RenderType type = GlowRenderType.glow(GlowRenderType.maskOf(this.getTextureResource(entity)));
         this.getRenderer().reRender(model, pose, buffer, entity, type, buffer.getBuffer(type), partialTick,
-                LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
+                LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, strength);
     }
 }
