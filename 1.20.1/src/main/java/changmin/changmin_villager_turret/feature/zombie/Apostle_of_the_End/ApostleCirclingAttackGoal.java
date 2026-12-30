@@ -1,17 +1,20 @@
 package changmin.changmin_villager_turret.feature.zombie.Apostle_of_the_End;
 
+import changmin.changmin_villager_turret.feature.zombie.PathPace;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
 import java.util.EnumSet;
 
 public class ApostleCirclingAttackGoal extends Goal {
     private final ApostleOfTheEndEntity entity;
+    private final PathPace pace;
     private int attackDelay = 20;
     private float circlingAngle = 0; // 원형 이동을 위한 각도
     private boolean clockwise = true; // 회전 방향
 
     public ApostleCirclingAttackGoal(ApostleOfTheEndEntity entity) {
         this.entity = entity;
+        this.pace = new PathPace(entity, 10);
         this.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
     }
 
@@ -51,6 +54,7 @@ public class ApostleCirclingAttackGoal extends Goal {
         double targetX = target.getX() + Math.cos(circlingAngle) * desiredDist;
         double targetZ = target.getZ() + Math.sin(circlingAngle) * desiredDist;
 
+        if (!this.pace.ready()) return;
         // 타겟과의 거리에 따라 원으로 접근하거나 유지
         if (distSq > 400.0D) { // 20블록보다 멀면 타겟에게 직접 접근
             entity.getNavigation().moveTo(target, 1.2D);

@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.feature.zombie.assassin2;
 
+import changmin.changmin_villager_turret.feature.zombie.PathPace;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.phys.Vec3;
@@ -7,12 +8,14 @@ import java.util.EnumSet;
 
 public class Assassin2IntegratedGoal extends Goal {
     private final Assassin2Entity assassin;
+    private final PathPace pace;
     private int attackCooldown = 0;
     private int strafeTick = 0;
     private boolean strafeRight = true;
 
     public Assassin2IntegratedGoal(Assassin2Entity assassin) {
         this.assassin = assassin;
+        this.pace = new PathPace(assassin, 6);
         // 이동(MOVE)과 바라보기(LOOK) 권한을 이 Goal이 독점합니다.
         this.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
     }
@@ -55,7 +58,7 @@ public class Assassin2IntegratedGoal extends Goal {
             Vec3 sideVec = new Vec3(-relativePos.z, 0, relativePos.x).scale(strafeRight ? 3.5 : -3.5);
             Vec3 destination = target.position().add(relativePos.scale(10.0)).add(sideVec);
 
-            assassin.getNavigation().moveTo(destination.x, destination.y, destination.z, 1.4D);
+            if (this.pace.ready()) assassin.getNavigation().moveTo(destination.x, destination.y, destination.z, 1.4D);
 
             // --- 점프 기동 ---
             // (1) 지상에서 첫 번째 점프 시도 (약 4% 확률)
@@ -65,7 +68,7 @@ public class Assassin2IntegratedGoal extends Goal {
             }
         } else {
             // 거리가 멀면 타겟에게 빠르게 접근
-            assassin.getNavigation().moveTo(target, 1.6D);
+            if (this.pace.ready()) assassin.getNavigation().moveTo(target, 1.6D);
         }
     }
 

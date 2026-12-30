@@ -43,11 +43,13 @@ public class FlyingGeoRenderer<T extends Entity & IAnimatable> extends GeoProjec
                        float red, float green, float blue, float alpha) {
         super.render(model, entity, partialTick, type, poseStack, buffer, consumer, packedLight, packedOverlay, red, green, blue, alpha);
         if (this.drawingGlow) return;
+        float strength = GlowRenderType.strength(entity);
+        if (strength <= 0.0F) return;
         this.drawingGlow = true;
         try {
             RenderType glow = GlowRenderType.glow(GlowRenderType.maskOf(this.getTextureLocation(entity)));
             super.render(model, entity, partialTick, glow, poseStack, buffer, buffer.getBuffer(glow),
-                    LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
+                    LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, strength);
         } finally {
             this.drawingGlow = false;
         }

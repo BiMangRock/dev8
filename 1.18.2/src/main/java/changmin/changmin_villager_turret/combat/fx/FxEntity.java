@@ -10,6 +10,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.network.NetworkHooks;
 
@@ -55,7 +56,6 @@ public class FxEntity extends Entity {
     public FxEntity(EntityType<? extends FxEntity> type, Level level) {
         super(type, level);
         this.noPhysics = true;
-        this.noCulling = true;
     }
 
     /** 한 번 틀고 사라지는 효과 */
@@ -182,6 +182,34 @@ public class FxEntity extends Entity {
             this.action.tick(this, level);
             if (this.endAt() != ENDLESS && this.tickCount >= this.endAt() + this.endTicks) this.discard();
         }
+    }
+
+    /**
+     * 화면에 들어오는지 가릴 때 쓰는 상자. 엔티티는 작아도 모델은 크므로, 움직임까지 다 재어 본 크기에 여유를 두었습니다.
+     * 더 큰 효과를 새로 만들면 여기도 넓혀야 화면 가장자리에서 갑자기 사라지지 않습니다.
+     */
+    @Override
+    public AABB getBoundingBoxForCulling() {
+        String model = this.model();
+        double side = 8.5D, low = 7.5D, high = 10.5D;
+        if (model.startsWith("combo/")) {
+            side = 14.0D;
+            low = 2.5D;
+            high = 11.5D;
+        } else {
+            switch (model) {
+                case "arrow_rain" -> high = 18.0D;
+                case "thunder_strike" -> high = 24.0D;
+                case "arrow_forest" -> {
+                    side = 11.0D;
+                    high = 28.0D;
+                }
+                default -> {}
+            }
+        }
+        float size = this.size();
+        return new AABB(this.getX() - side * size, this.getY() - low * size, this.getZ() - side * size,
+                this.getX() + side * size, this.getY() + high * size, this.getZ() + side * size);
     }
 
     @Override
