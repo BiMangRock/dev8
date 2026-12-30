@@ -209,9 +209,10 @@ public class GuideScreen extends TurretWindow<GuideScreen.Menu> {
         for (int i = 0; i < each && this.page * each + i < lines.size(); i++) text(lines.get(this.page * each + i), 104, 66 + i * 11, CREAM, 0x11302E);
         if (pages > 1) pager(270, 47, pages);
 
-        option("boss", SignsClientConfig.BOSS_BAR, 176);
-        option("hero", SignsClientConfig.HERO_LIST, 190);
-        option("damage", SignsClientConfig.DAMAGE_NUMBERS, 204);
+        option("boss", SignsClientConfig.BOSS_BAR, 101, 190);
+        option("hero", SignsClientConfig.HERO_LIST, 101, 204);
+        option("damage", SignsClientConfig.DAMAGE_NUMBERS, 204, 190);
+        option("foes", SignsClientConfig.FOE_BARS, 204, 204);
     }
 
     private static String help(String topic, String part) {
@@ -219,13 +220,13 @@ public class GuideScreen extends TurretWindow<GuideScreen.Menu> {
     }
 
     /** 표시 하나를 켜고 끄는 줄 */
-    private void option(String id, ForgeConfigSpec.BooleanValue value, int y) {
-        area(101, y - 1, 198, 13, click(() -> {
+    private void option(String id, ForgeConfigSpec.BooleanValue value, int x, int y) {
+        area(x, y - 1, 98, 13, click(() -> {
             value.set(!value.get());
             value.save();
         }));
-        (value.get() ? WindowArt.BOX_ON : WindowArt.BOX).draw(this.pose, 101, y);
-        text(guide("option." + id), 117, y + 2, INK);
+        (value.get() ? WindowArt.BOX_ON : WindowArt.BOX).draw(this.pose, x, y);
+        text(guide("option." + id), x + 16, y + 2, INK);
     }
 
     // ── 글 ──

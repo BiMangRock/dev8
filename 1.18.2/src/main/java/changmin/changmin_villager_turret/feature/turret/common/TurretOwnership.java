@@ -2,6 +2,10 @@ package changmin.changmin_villager_turret.feature.turret.common;
 
 import changmin.changmin_villager_turret.api.ModSounds;
 import changmin.changmin_villager_turret.changmin_villager_turret;
+import changmin.changmin_villager_turret.feature.animation.AnimatedUnit;
+import changmin.changmin_villager_turret.feature.animation.UnitAnimationSet;
+import changmin.changmin_villager_turret.signs.net.PlaceCue;
+import changmin.changmin_villager_turret.signs.net.SignsNetwork;
 import changmin.changmin_villager_turret.guide.TurretAdvancements;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -45,6 +49,9 @@ public final class TurretOwnership {
 
     /** 스폰알 위치와 실제 소환 위치 사이 허용 거리 (블록) */
     private static final double MATCH_RANGE_SQR = 16.0D * 16.0D;
+
+    /** 터렛이 내려앉는 모습을 보여 주는 거리 (블록) */
+    private static final double PLACE_VIEW = 64.0D;
 
     private record Pending(UUID player, String playerName, EntityType<?> type, double x, double y, double z) {}
 
@@ -124,6 +131,8 @@ public final class TurretOwnership {
         setOwner(entity, p.player(), p.playerName());
         entity.playSound(ModSounds.TURRET_COMMON_PLACE.get(), 1.0F, 1.0F);
         pending = null;
+        SignsNetwork.sendNear(entity, PLACE_VIEW, new PlaceCue(entity.getId(), entity instanceof AbstractTurretEntity turret && turret.ultimate() != null));
+        if (entity instanceof AnimatedUnit unit && unit.animationSet().actions().contains(UnitAnimationSet.CHEER)) unit.getAnimator().playIfFree(UnitAnimationSet.CHEER);
 
         // 🏆 실제로 설치됐을 때만 튜토리얼 발전과제 지급
         if (entity.level instanceof ServerLevel serverLevel) {

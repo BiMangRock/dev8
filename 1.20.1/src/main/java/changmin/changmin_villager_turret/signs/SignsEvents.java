@@ -4,16 +4,22 @@ import changmin.changmin_villager_turret.api.Ultimate;
 import changmin.changmin_villager_turret.changmin_villager_turret;
 import changmin.changmin_villager_turret.combat.Foes;
 import changmin.changmin_villager_turret.feature.turret.common.AbstractTurretEntity;
+import changmin.changmin_villager_turret.registry.ModEffects;
 import changmin.changmin_villager_turret.signs.net.DamageCue;
 import changmin.changmin_villager_turret.signs.net.HeroList;
 import changmin.changmin_villager_turret.signs.net.SignsNetwork;
+import changmin.changmin_villager_turret.signs.net.StatusCue;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.alchemy.PotionUtils;
 import net.minecraft.world.level.Level;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
+import net.minecraftforge.event.entity.living.PotionColorCalculationEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -25,7 +31,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** 서버에서 피해와 궁극기를 모아 가까운 플레이어에게 알립니다. */
+/** 서버에서 피해와 궁극기, 기절과 느려짐을 모아 가까운 플레이어에게 알립니다. */
 @Mod.EventBusSubscriber(modid = changmin_villager_turret.MODID)
 public final class SignsEvents {
 
@@ -40,6 +46,8 @@ public final class SignsEvents {
 
     /** 이번 틱에 입은 피해. 한 번에 모아 보냅니다. */
     private static final Map<Level, List<Hit>> HITS = new HashMap<>();
+    private static final int STATUS_TICKS = 5;
+    private static final String MARKED = "changmin_turret_status_marked";
     private static final String LISTED = "changmin_turret_heroes_listed";
 
     private static final class Hit {
@@ -94,11 +102,50 @@ public final class SignsEvents {
         HITS.clear();
     }
 
+    // ── 기절, 느려짐 ──
+
+    private static boolean isMarked(LivingEntity body) {
+        return Foes.isEnemy(body) || body instanceof AbstractTurretEntity;
+    }
+
+    /** 일부러 숨긴 느려짐은 저마다 다른 그림이 있어서 뺍니다. */
+    private static boolean isDrawn(MobEffectInstance effect) {
+        return effect.getEffect() == ModEffects.STUN.get() || effect.getEffect() == MobEffects.MOVEMENT_SLOWDOWN && effect.isVisible();
+    }
+
+    private static int left(LivingEntity body, MobEffect kind) {
+        MobEffectInstance effect = body.getEffect(kind);
+        return effect == null || !isDrawn(effect) ? 0 : effect.getDuration();
+    }
+
+    /** 별과 서리로 보여 주니 효과의 거품은 띄우지 않습니다. */
+    @SubscribeEvent
+    public static void onBubbles(PotionColorCalculationEvent event) {
+        LivingEntity body = event.getEntity();
+        if (!isMarked(body) || event.getEffects().stream().noneMatch(SignsEvents::isDrawn)) return;
+        List<MobEffectInstance> rest = event.getEffects().stream().filter(effect -> !isDrawn(effect) && effect.isVisible()).toList();
+        event.setColor(rest.isEmpty() ? 0 : PotionUtils.getColor(rest));
+    }
+
+    private static void sendStatus(ServerPlayer player) {
+        List<StatusCue.Row> rows = new ArrayList<>();
+        for (LivingEntity body : player.level().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(DAMAGE_VIEW), body -> !body.getActiveEffects().isEmpty() && isMarked(body))) {
+            int stun = left(body, ModEffects.STUN.get()), slow = left(body, MobEffects.MOVEMENT_SLOWDOWN);
+            if (stun > 0 || slow > 0) rows.add(new StatusCue.Row(body.getId(), stun, slow));
+        }
+        boolean marked = player.getPersistentData().getBoolean(MARKED);
+        if (rows.isEmpty() && !marked) return;
+        player.getPersistentData().putBoolean(MARKED, !rows.isEmpty());
+        SignsNetwork.send(player, new StatusCue(rows));
+    }
+
     // ── 영웅 궁극기 ──
 
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player) || player.tickCount % HERO_TICKS != 0) return;
+        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
+        if (player.tickCount % STATUS_TICKS == 0) sendStatus(player);
+        if (player.tickCount % HERO_TICKS != 0) return;
         List<HeroList.Row> rows = new ArrayList<>();
         for (AbstractTurretEntity hero : player.level().getEntitiesOfClass(AbstractTurretEntity.class, player.getBoundingBox().inflate(HERO_VIEW), LivingEntity::isAlive)) {
             Ultimate ultimate = hero.ultimate();

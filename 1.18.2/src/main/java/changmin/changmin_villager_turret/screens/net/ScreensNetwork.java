@@ -12,7 +12,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 /** 화면과 편의 묶음의 통신 */
 public final class ScreensNetwork {
 
-    private static final String VERSION = "3";
+    private static final String VERSION = "4";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(changmin_villager_turret.MODID, "screens"), () -> VERSION, VERSION::equals, VERSION::equals);
 
