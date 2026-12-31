@@ -117,6 +117,7 @@ public class TurretArrow extends Arrow implements GeoEntity {
             return;
         }
         this.burst(result.getEntity());
+        this.openGuard(result.getEntity());
         super.onHitEntity(result);
     }
 
@@ -126,8 +127,13 @@ public class TurretArrow extends Arrow implements GeoEntity {
         super.onHitBlock(result);
     }
 
-    // 넉백(3)·강공격(4) 화살은 맞힌 몹의 무적 시간을 리셋합니다.
-    public boolean resetsInvulnerability() { return this.shotMode == 3 || this.shotMode == 4; }
+    // 점사(2)·넉백(3)·강공격(4) 화살은 맞힌 몹의 무적 시간을 리셋합니다.
+    public boolean resetsInvulnerability() { return this.shotMode >= 2 && this.shotMode <= 4; }
+
+    /** 점사는 다른 공격에 막 맞은 적에게도 모든 발이 들어갑니다. */
+    void openGuard(net.minecraft.world.entity.Entity target) {
+        if (this.shotMode == 2) target.invulnerableTime = 0;
+    }
 
     public int getShotMode() { return shotMode; }
     public void setShotMode(int shotMode) { this.shotMode = shotMode; this.restyle(); }

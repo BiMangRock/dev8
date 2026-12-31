@@ -66,3 +66,9 @@ kill @e[type=!player]
 wait 5
 call changmin.changmin_villager_turret.screens.wave.WaveRulesTest
 wait 900
+kill @e[type=!player]
+wait 5
+gui 1
+call changmin.changmin_villager_turret.screens.wave.SystemRulesTest
+ticks 620
+gui 0

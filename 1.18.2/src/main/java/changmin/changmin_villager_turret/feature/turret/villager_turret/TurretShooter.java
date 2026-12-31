@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.feature.turret.villager_turret;
 
+import changmin.changmin_villager_turret.effect.UndeadPoison;
 import changmin.changmin_villager_turret.api.ModSounds;
 import changmin.changmin_villager_turret.ally.IAlly;
 import changmin.changmin_villager_turret.changmin_villager_turret;
@@ -57,6 +58,9 @@ public class TurretShooter {
         turret.playSound((pattern == 4 ? ModSounds.TURRET_VILLAGER_POWER_SHOT : ModSounds.TURRET_VILLAGER_SHOOT).get(), 1.0F, 0.9F + turret.getRandom().nextFloat() * 0.2F);
     }
 
+    /** 점사 화살 한 발의 피해. 모든 발이 다 맞는 대신 약합니다. */
+    private static final double BURST_DAMAGE = 0.6D;
+
     // 단발 화살 격발 상세 연산
     public static void shootSingleArrow(VillagerTurretEntity turret, LivingEntity target, int mode, float spread) {
         TurretArrow arrow = new TurretArrow(turret.level, turret);
@@ -65,6 +69,8 @@ public class TurretShooter {
         double baseDamage = TurretConfig.arrowDamage() + turret.getDamageLevel() * TurretConfig.arrowDamagePerLevel();
         if (mode == 3) {
             baseDamage = baseDamage * 0.1D;
+        } else if (mode == 2) {
+            baseDamage *= BURST_DAMAGE;
         }
         arrow.setBaseDamage(baseDamage);
 
@@ -115,14 +121,14 @@ public class TurretShooter {
                 int duration = poison * 80;
                 data.putInt(POISON_KEY, poison);
                 data.putLong(POISON_UNTIL_KEY, victim.level.getGameTime() + duration);
-                victim.addEffect(new MobEffectInstance(MobEffects.POISON, duration, 0));
+                UndeadPoison.apply(victim, new MobEffectInstance(MobEffects.POISON, duration, 0), arrow.getOwner());
             }
             int wither = arrow.getWitherLevel();
             if (wither > 0) {
                 int duration = wither * 60;
                 data.putInt(WITHER_KEY, wither);
                 data.putLong(WITHER_UNTIL_KEY, victim.level.getGameTime() + duration);
-                victim.addEffect(new MobEffectInstance(MobEffects.WITHER, duration, 0));
+                UndeadPoison.apply(victim, new MobEffectInstance(MobEffects.WITHER, duration, 0), arrow.getOwner());
             }
             int slowness = arrow.getSlownessLevel();
             if (slowness > 0) {
@@ -213,6 +219,7 @@ public class TurretShooter {
                 }
             }
 
+            arrow.openGuard(hitTarget);
             if (hitTarget.hurt(damageSource, (float) arrow.getBaseDamage())) {
                 arrow.burst(hitTarget);
                 arrow.playSound(ModSounds.PROJECTILE_ARROW_HIT.get(), 1.0F, 1.2F / (level.random.nextFloat() * 0.2F + 0.9F));

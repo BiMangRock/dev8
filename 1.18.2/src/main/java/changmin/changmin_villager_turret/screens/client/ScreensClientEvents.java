@@ -46,6 +46,7 @@ public final class ScreensClientEvents {
     public static void onLogout(ClientPlayerNetworkEvent.LoggedOutEvent event) {
         BattleHud.receive(HudState.NONE);
         BannerHud.clear();
+        NoticeHud.clear();
         RisingGround.clear();
     }
 

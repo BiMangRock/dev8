@@ -54,6 +54,8 @@ public final class ScreensClient {
                     (gui, pose, partialTick, width, height) -> RangeTag.render(pose, width, height));
             OverlayRegistry.registerOverlayAbove(ForgeIngameGui.BOSS_HEALTH_ELEMENT, "Turret Wave Banner",
                     (gui, pose, partialTick, width, height) -> BannerHud.render(pose, width, height));
+            OverlayRegistry.registerOverlayAbove(ForgeIngameGui.BOSS_HEALTH_ELEMENT, "Turret Notice",
+                    (gui, pose, partialTick, width, height) -> NoticeHud.render(pose, width, height));
         });
     }
 }

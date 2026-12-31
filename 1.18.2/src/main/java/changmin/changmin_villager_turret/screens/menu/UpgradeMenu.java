@@ -1,5 +1,8 @@
 package changmin.changmin_villager_turret.screens.menu;
 
+import java.util.UUID;
+import changmin.changmin_villager_turret.screens.net.FriendState;
+import changmin.changmin_villager_turret.feature.turret.common.TurretFriends;
 import changmin.changmin_villager_turret.combat.carry.CarryMode;
 import changmin.changmin_villager_turret.feature.animation.UnitAnimationSet;
 import changmin.changmin_villager_turret.feature.turret.common.AbstractTurretEntity;
@@ -27,11 +30,15 @@ public class UpgradeMenu extends WindowMenu {
 
     private static final double MAX_DISTANCE = 8.0D;
     private static final int STATE_INTERVAL = 20;
+    /** 한 번 눌러 살 수 있는 가장 많은 횟수 */
+    public static final int MAX_TIMES = 64;
 
     @Nullable
     private final AbstractTurretEntity turret;
     @Nullable
     private UpgradeState sent;
+    @Nullable
+    private FriendState sentFriends;
     private int ticks;
 
     public UpgradeMenu(int id, Inventory inventory, @Nullable AbstractTurretEntity turret) {
@@ -63,7 +70,7 @@ public class UpgradeMenu extends WindowMenu {
     }
 
     private boolean canChange() {
-        return this.turret != null && this.stillValid(this.player) && TurretOwnership.canManage(this.player, this.turret);
+        return this.turret != null && this.stillValid(this.player);
     }
 
     /** 고정(false)과 이동(true)을 바꿉니다. */
@@ -73,15 +80,40 @@ public class UpgradeMenu extends WindowMenu {
         this.sendState();
     }
 
-    public void buy(String type, int pay) {
+    /** 재료가 모자라거나 더 올릴 수 없으면 거기서 멈춥니다. 값은 한 번마다 다시 봅니다. */
+    public void buy(String type, int pay, int times) {
         if (!this.canChange()) return;
-        List<MerchantOffer> offers = matching(this.turret.previewOffers(), type);
-        if (pay < 0 || pay >= offers.size()) return;
-        MerchantOffer offer = offers.get(pay);
-        if (!Payment.pay(this.player, Payment.costOf(offer), 1)) return;
-        this.turret.notifyTrade(offer);
+        boolean silent = this.turret.isSilent();
+        int bought = 0;
+        while (bought < Math.min(times, MAX_TIMES) && this.buyOne(type, pay)) {
+            bought++;
+            this.turret.setSilent(true); // 소리는 한 번만
+        }
+        this.turret.setSilent(silent);
+        if (bought == 0) return;
         this.turret.getAnimator().playIfFree(UnitAnimationSet.CHEER);
         this.broadcastChanges();
+    }
+
+    private boolean buyOne(String type, int pay) {
+        List<MerchantOffer> offers = matching(this.turret.previewOffers(), type);
+        if (pay < 0 || pay >= offers.size()) return false;
+        MerchantOffer offer = offers.get(pay);
+        if (!Payment.pay(this.player, Payment.costOf(offer), 1)) return false;
+        this.turret.notifyTrade(offer);
+        return true;
+    }
+
+    /** 친구를 넣거나 뺍니다. 넣을 때는 지금 가까이 있는 사람만 됩니다. */
+    public void changeFriend(UUID friend, boolean add) {
+        if (!this.canChange() || !(this.player instanceof ServerPlayer viewer)) return;
+        UUID owner = TurretOwnership.getOwner(this.turret);
+        FriendState state = FriendState.of(this.containerId, viewer, this.turret);
+        if (owner == null || !state.canEdit()) return;
+        TurretFriends friends = TurretFriends.get(viewer.server);
+        if (add) state.near().stream().filter(person -> person.id().equals(friend)).findFirst().ifPresent(person -> friends.add(owner, person));
+        else friends.remove(owner, friend);
+        this.sendState();
     }
 
     @Override
@@ -92,6 +124,11 @@ public class UpgradeMenu extends WindowMenu {
 
     private void sendState() {
         if (this.turret == null || this.player.level.isClientSide) return;
+        FriendState friends = FriendState.of(this.containerId, (ServerPlayer) this.player, this.turret);
+        if (!friends.equals(this.sentFriends)) {
+            this.sentFriends = friends;
+            ScreensNetwork.send((ServerPlayer) this.player, friends);
+        }
         UpgradeState state = UpgradeState.of(this.containerId, this.turret);
         if (state.equals(this.sent)) return;
         this.sent = state;
@@ -100,7 +137,7 @@ public class UpgradeMenu extends WindowMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return this.turret != null && this.turret.isAlive() && this.turret.getTradingPlayer() == player
+        return this.turret != null && this.turret.isAlive() && this.turret.getTradingPlayer() == player && TurretOwnership.canManage(player, this.turret)
                 && this.turret.distanceToSqr(player) <= MAX_DISTANCE * MAX_DISTANCE;
     }
 

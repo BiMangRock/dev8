@@ -63,5 +63,7 @@ public final class ScreensClient {
                 (screen, gui, partialTick, width, height) -> RangeTag.render(gui, width, height));
         event.registerAbove(VanillaGuiOverlay.BOSS_EVENT_PROGRESS.id(), "turret_wave_banner",
                 (screen, gui, partialTick, width, height) -> BannerHud.render(gui, width, height));
+        event.registerAbove(VanillaGuiOverlay.BOSS_EVENT_PROGRESS.id(), "turret_notice",
+                (screen, gui, partialTick, width, height) -> NoticeHud.render(gui, width, height));
     }
 }

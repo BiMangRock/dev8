@@ -250,7 +250,7 @@ public abstract class Trap extends Entity {
             player.displayClientMessage(TurretTradeUtil.tr("changmin_villager_turret.trap.thrown").withStyle(ChatFormatting.YELLOW), true);
             return false;
         }
-        if (TurretOwnership.canManage(player, trap)) return true;
+        if (TurretOwnership.isOwner(player, trap)) return true;
         player.displayClientMessage(TurretTradeUtil.tr("changmin_villager_turret.owner.not_owner", TurretOwnership.getOwnerName(trap)).withStyle(ChatFormatting.RED), true);
         return false;
     }

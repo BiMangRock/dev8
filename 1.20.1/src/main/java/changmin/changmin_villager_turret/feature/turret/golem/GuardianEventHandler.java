@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.feature.turret.golem;
 
+import javax.annotation.Nullable;
 import changmin.changmin_villager_turret.zombieTribe.IZombieTribe;
 import changmin.changmin_villager_turret.effect.UndeadPoison;
 import net.minecraft.core.particles.ParticleTypes;
@@ -66,14 +67,14 @@ public final class GuardianEventHandler {
 
     // ───────────────────── 물약 루트 Ⅴ 잔류 구름 ─────────────────────
 
-    private record Cloud(ServerLevel level, Vec3 pos, MobEffectInstance effect, long until) {}
+    private record Cloud(ServerLevel level, Vec3 pos, MobEffectInstance effect, @Nullable Entity owner, long until) {}
 
     private static final int MAX_CLOUDS = 64;
     private static final List<Cloud> CLOUDS = new ArrayList<>();
 
     /** 적에게만 효과를 주는 잔류 구름 */
-    static void addCloud(ServerLevel level, Vec3 pos, MobEffectInstance effect, int ticks) {
-        if (CLOUDS.size() < MAX_CLOUDS) CLOUDS.add(new Cloud(level, pos, effect, level.getGameTime() + ticks));
+    static void addCloud(ServerLevel level, Vec3 pos, MobEffectInstance effect, @Nullable Entity owner, int ticks) {
+        if (CLOUDS.size() < MAX_CLOUDS) CLOUDS.add(new Cloud(level, pos, effect, owner, level.getGameTime() + ticks));
     }
 
     @SubscribeEvent
@@ -86,7 +87,7 @@ public final class GuardianEventHandler {
             if (c.level() != sl) continue;
             sl.sendParticles(ParticleTypes.EFFECT, c.pos().x, c.pos().y + 0.3D, c.pos().z, 12, 1.5D, 0.2D, 1.5D, 0.0D);
             for (LivingEntity e : GolemCombat.enemiesNear(sl, c.pos(), 3.0D)) {
-                UndeadPoison.apply(e, new MobEffectInstance(c.effect()), null);
+                UndeadPoison.apply(e, new MobEffectInstance(c.effect()), c.owner());
             }
         }
     }

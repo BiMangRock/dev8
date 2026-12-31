@@ -117,7 +117,7 @@ public class BannerEntity extends ClipEntity {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (this.level.isClientSide || this.isRemoved() || !(source.getDirectEntity() instanceof Player player)) return false;
-        if (!player.isShiftKeyDown() || !TurretOwnership.canManage(player, this)) {
+        if (!player.isShiftKeyDown() || !TurretOwnership.isOwner(player, this)) {
             String key = player.isShiftKeyDown() ? "not_owner" : "pull_hint";
             player.displayClientMessage(TurretTradeUtil.tr("changmin_villager_turret.banner." + key).withStyle(ChatFormatting.YELLOW), true);
             return false;

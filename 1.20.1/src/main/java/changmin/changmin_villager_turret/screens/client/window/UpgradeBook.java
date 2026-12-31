@@ -234,7 +234,7 @@ final class UpgradeBook {
                         levels("reduction", 12, TankerTurretEntity::getReductionLevel, unit("less_damage", 10, 5))),
                 List.of(
                         tankerHealth("hp1", "health", "hp_1", 4),
-                        tankerHealth("hp64", "golden_heart", "hp_64", 150))));
+                        tankerHealth("hp64", "golden_heart", "hp_64", TankerTurretEntity.HEART_PACK))));
     }
 
     private static Page healer() {

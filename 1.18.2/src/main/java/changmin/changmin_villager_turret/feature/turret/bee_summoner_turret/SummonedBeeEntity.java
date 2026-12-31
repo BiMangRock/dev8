@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.feature.turret.bee_summoner_turret;
 
+import changmin.changmin_villager_turret.effect.UndeadPoison;
 import changmin.changmin_villager_turret.api.ModSounds;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -209,12 +210,12 @@ public class SummonedBeeEntity extends PathfinderMob implements IAlly, AnimatedU
 
                 if (this.poisonLevel > 0) {
                     int duration = 40 + this.poisonLevel * 20;
-                    livingTarget.addEffect(new MobEffectInstance(MobEffects.POISON, duration, this.poisonLevel - 1));
+                    UndeadPoison.apply(livingTarget, new MobEffectInstance(MobEffects.POISON, duration, this.poisonLevel - 1), this);
                 }
 
                 if (this.witherLevel > 0) {
                     int duration = 40 + this.witherLevel * 20;
-                    livingTarget.addEffect(new MobEffectInstance(MobEffects.WITHER, duration, this.witherLevel - 1));
+                    UndeadPoison.apply(livingTarget, new MobEffectInstance(MobEffects.WITHER, duration, this.witherLevel - 1), this);
                 }
 
                 if (this.slownessLevel > 0) {

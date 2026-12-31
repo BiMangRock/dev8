@@ -29,7 +29,7 @@ import java.util.UUID;
  * 👤 터렛 소유자
  *
  * 스폰알로 터렛을 설치한 플레이어가 소유자가 됩니다.
- * 소유자(또는 OP)만 터렛을 회수하거나 업그레이드 화면을 열 수 있습니다.
+ * 소유자(또는 OP)만 터렛을 회수할 수 있고, 업그레이드 화면은 소유자의 친구({@link TurretFriends})도 열 수 있습니다.
  *
  * 소유자 정보는 엔티티의 Forge 영구 데이터(ForgeData)에 저장되므로
  * 회수한 스폰알 안에도 함께 들어가고, 다시 설치하면 설치한 사람이 새 소유자가 됩니다.
@@ -78,8 +78,13 @@ public final class TurretOwnership {
         data.putString(OWNER_NAME_KEY, ownerName);
     }
 
-    /** 이 플레이어가 터렛을 회수·업그레이드할 수 있는지 (소유자 없음 / 본인 / OP) */
+    /** 이 플레이어가 터렛을 업그레이드하고 고칠 수 있는지 (주인으로 치는 사람과 주인의 친구) */
     public static boolean canManage(Player player, Entity entity) {
+        return isOwner(player, entity) || player instanceof ServerPlayer friend && TurretFriends.get(friend.server).has(getOwner(entity), player.getUUID());
+    }
+
+    /** 이 플레이어를 주인으로 치는지. 거두기와 친구 고르기는 주인만 합니다. (소유자 없음 / 본인 / OP) */
+    public static boolean isOwner(Player player, Entity entity) {
         UUID owner = getOwner(entity);
         return owner == null || owner.equals(player.getUUID()) || player.hasPermissions(2);
     }

@@ -360,6 +360,11 @@ public class VillagerTurretEntity extends AbstractTurretEntity implements Ranged
     }
 
     @Override
+    public List<ItemStack> costLater(String type, List<ItemStack> now, int ahead) {
+        return TurretTradeManager.costLater(this, type, now, ahead);
+    }
+
+    @Override
     protected void onTradeCompleted(MerchantOffer offer) {
         offer.increaseUses();
         if (!this.level().isClientSide) {

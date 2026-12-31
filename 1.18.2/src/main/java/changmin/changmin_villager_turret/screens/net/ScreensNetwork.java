@@ -12,7 +12,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 /** 화면과 편의 묶음의 통신 */
 public final class ScreensNetwork {
 
-    private static final String VERSION = "4";
+    private static final String VERSION = "5";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(changmin_villager_turret.MODID, "screens"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -36,6 +36,12 @@ public final class ScreensNetwork {
                 .encoder(WaveBanner::write).decoder(WaveBanner::read).consumer(WaveBanner::handle).add();
         CHANNEL.messageBuilder(FoeRising.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(FoeRising::write).decoder(FoeRising::read).consumer(FoeRising::handle).add();
+        CHANNEL.messageBuilder(Notice.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(Notice::write).decoder(Notice::read).consumer(Notice::handle).add();
+        CHANNEL.messageBuilder(FriendState.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(FriendState::write).decoder(FriendState::read).consumer(FriendState::handle).add();
+        CHANNEL.messageBuilder(ChangeFriend.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(ChangeFriend::write).decoder(ChangeFriend::read).consumer(ChangeFriend::handle).add();
     }
 
     public static void sendToServer(Object message) {

@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.feature.turret.trident_turret;
 
+import java.util.List;
 import changmin.changmin_villager_turret.api.ModSounds;
 import changmin.changmin_villager_turret.feature.turret.common.TurretTradeUtil;
 
@@ -45,10 +46,8 @@ public class TridentTurretTradeManager {
                 TurretTradeUtil.tr("changmin_villager_turret.text.trident.8"),
                 TurretTradeUtil.tr("changmin_villager_turret.text.trident.9", currentCount, (currentCount + 1)));
 
-        int emeraldCost = Math.min(64, 16 + currentCount * 4);
-        int tokenCost = Math.min(10, 1 + currentCount / 2);
-        emeraldOffers.add(new MerchantOffer(new ItemStack(Items.EMERALD, emeraldCost), receipt, 10, 2, 0.05F));
-        tokenOffers.add(new MerchantOffer(new ItemStack(ModItems.TRIDENT_POINT_TOKEN_MID.get(), tokenCost), receipt, 10, 2, 0.05F));
+        emeraldOffers.add(new MerchantOffer(emeraldsForCount(currentCount), receipt, 10, 2, 0.05F));
+        tokenOffers.add(new MerchantOffer(tokensForCount(currentCount), receipt, 10, 2, 0.05F));
 
         // 🔱 2. 공격력 강화 (날카로움)
         int dmgLvl = turret.getDamageLevel();
@@ -98,6 +97,21 @@ public class TridentTurretTradeManager {
 
         offers.addAll(tokenOffers);
         offers.addAll(emeraldOffers);
+    }
+
+    private static ItemStack emeraldsForCount(int count) {
+        return new ItemStack(Items.EMERALD, Math.min(64, 16 + count * 4));
+    }
+
+    private static ItemStack tokensForCount(int count) {
+        return new ItemStack(ModItems.TRIDENT_POINT_TOKEN_MID.get(), Math.min(10, 1 + count / 2));
+    }
+
+    /** 발사 수를 ahead번 더 산 다음의 값. 나머지는 늘 같습니다. */
+    static List<ItemStack> costLater(TridentTurretEntity turret, String type, List<ItemStack> now, int ahead) {
+        if (!type.equals("count")) return now;
+        int count = turret.getTridentCount() + ahead;
+        return List.of(now.get(0).is(Items.EMERALD) ? emeraldsForCount(count) : tokensForCount(count));
     }
 
     public static ItemStack getBoundToken(TridentTurretEntity turret, int count) {

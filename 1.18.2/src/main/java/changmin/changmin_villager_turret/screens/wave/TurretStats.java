@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.screens.wave;
 
+import changmin.changmin_villager_turret.effect.ToxinCredit;
 import changmin.changmin_villager_turret.feature.turret.bee_summoner_turret.SummonedBeeEntity;
 import changmin.changmin_villager_turret.feature.turret.common.AbstractTurretEntity;
 import changmin.changmin_villager_turret.feature.turret.golem.GolemTurretEntity;
@@ -86,6 +87,7 @@ public final class TurretStats {
     public static void onDeath(LivingDeathEvent event) {
         if (event.isCanceled() || event.getEntityLiving().level.isClientSide) return;
         AbstractTurretEntity killer = resolve(event.getSource().getEntity());
+        if (killer == null) killer = ToxinCredit.find(event.getEntityLiving(), event.getSource());
         if (killer != null) add(killer, KILLS, 1.0F);
     }
 

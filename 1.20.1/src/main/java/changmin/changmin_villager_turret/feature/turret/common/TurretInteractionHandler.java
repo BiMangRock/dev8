@@ -1,5 +1,9 @@
 package changmin.changmin_villager_turret.feature.turret.common;
 
+import net.minecraft.server.level.ServerPlayer;
+import changmin.changmin_villager_turret.screens.net.Notice;
+import changmin.changmin_villager_turret.screens.net.ScreensNetwork;
+import changmin.changmin_villager_turret.screens.wave.WaveDirector;
 import net.minecraftforge.registries.ForgeRegistries;
 import changmin.changmin_villager_turret.effects.ModParticles;
 import changmin.changmin_villager_turret.api.ModSounds;
@@ -42,7 +46,7 @@ import java.util.List;
  *
  * 1-2. 🔧 터렛 수리: 웅크린 채 철괴로 우클릭하면 최대 체력의 25%(config) 회복, 철괴 1개 소모. (소유자·OP만)
  *
- * 1-1. 👤 소유자 확인: 설치한 플레이어(또는 OP)만 회수·업그레이드할 수 있습니다. ({@link TurretOwnership})
+ * 1-1. 👤 소유자 확인: 설치한 플레이어(또는 OP)만 회수할 수 있고, 업그레이드는 친구도 할 수 있습니다. ({@link TurretOwnership}, {@link TurretFriends})
  *
  * 2. 🚫 업그레이드 인증서 재사용 차단:
  *    업그레이드를 사면 효과는 즉시 적용되고, 거래 결과물로 인증서 아이템이 손에 남습니다.
@@ -110,6 +114,19 @@ public final class TurretInteractionHandler {
         if (player.level().isClientSide) return;
 
         LivingEntity turret = (LivingEntity) target;
+
+        // 👤 친구는 업그레이드만 할 수 있고, 거두기는 주인만
+        if (!TurretOwnership.isOwner(player, turret)) {
+            player.displayClientMessage(TurretTradeUtil.tr("changmin_villager_turret.owner.only_owner",
+                    TurretOwnership.getOwnerName(turret)).withStyle(ChatFormatting.RED), true);
+            return;
+        }
+
+        // 🔒 전투 중에 자원 주민을 거두면 웨이브가 멈춰 버리므로, 끝난 다음에만 거둘 수 있습니다
+        if (turret instanceof AbstractResourceVillagerEntity && WaveDirector.isActive(turret)) {
+            if (player instanceof ServerPlayer serverPlayer) ScreensNetwork.send(serverPlayer, new Notice("pack_after_battle"));
+            return;
+        }
 
         // 다른 플레이어가 거래(업그레이드) 화면을 열고 있으면 회수 불가
         if (turret instanceof AbstractTurretEntity t && t.getTradingPlayer() != null && t.getTradingPlayer() != player) {

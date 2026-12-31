@@ -43,6 +43,9 @@ import javax.annotation.Nullable;
 
 public class TankerTurretEntity extends AbstractTurretEntity {
 
+    /** 에메랄드 64개를 한꺼번에 내면 늘어나는 최대 체력. 1개씩 64번(256)보다 조금 이득입니다. */
+    public static final int HEART_PACK = 280;
+
     private static final UnitAction TAUNT = new UnitAction("taunt", 4D);
     private static final UnitAction BLOCK = new UnitAction("block", 1.4D);
     private static final UnitAnimationSet ANIMATIONS = UnitAnimationSet.turret(List.of(new UnitAction("look", 6D), new UnitAction("tend", 6D)), TAUNT, BLOCK);
@@ -277,7 +280,7 @@ public class TankerTurretEntity extends AbstractTurretEntity {
         if (heldItem.is(Items.EMERALD)) {
             if (!this.level().isClientSide) {
                 if (heldItem.getCount() >= 64) {
-                    this.setExtraMaxHealth(this.getExtraMaxHealth() + 150.0D); // 64개 소모 ➔ 체력 +150 (하트 75개 보너스)
+                    this.setExtraMaxHealth(this.getExtraMaxHealth() + HEART_PACK);
                     if (!player.getAbilities().instabuild) heldItem.shrink(64);
                     player.displayClientMessage(TurretTradeUtil.tr("changmin_villager_turret.text.misc.5"), true);
                 } else {

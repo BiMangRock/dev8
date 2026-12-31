@@ -122,7 +122,7 @@ public class GuardianSnowball extends Snowball implements GeoEntity {
             GolemCombat.splashFx(target, effect);
             target.playSound(ModSounds.ENTITY_SNOW_GOLEM_POTION.get(), 0.8F, 1.0F);
             if (p >= 5 && this.level() instanceof ServerLevel sl) {
-                GuardianEventHandler.addCloud(sl, target.position(), new MobEffectInstance(effect), 80);
+                GuardianEventHandler.addCloud(sl, target.position(), new MobEffectInstance(effect), owner, 80);
             }
         }
 

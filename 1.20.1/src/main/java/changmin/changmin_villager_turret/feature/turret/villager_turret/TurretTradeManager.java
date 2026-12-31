@@ -1,5 +1,7 @@
 package changmin.changmin_villager_turret.feature.turret.villager_turret;
 
+import java.util.List;
+import java.util.ArrayList;
 import changmin.changmin_villager_turret.api.ModSounds;
 import changmin.changmin_villager_turret.config.TurretConfig;
 import changmin.changmin_villager_turret.feature.turret.common.TurretTradeUtil;
@@ -183,7 +185,8 @@ public class TurretTradeManager {
                     TurretTradeUtil.tr("changmin_villager_turret.text.villager.53"),
                     TurretTradeUtil.tr("changmin_villager_turret.text.villager.54", currentArrowCount, (currentArrowCount + 1)));
 
-            arrowCountEmeraldOffer = new MerchantOffer(new ItemStack(Items.GOLD_INGOT, 1), arrowCountReceipt, 15, 2, 0.05F);
+            // 살 때마다 금이 1개씩 더 듭니다
+            arrowCountEmeraldOffer = new MerchantOffer(new ItemStack(Items.GOLD_INGOT, currentArrowCount), arrowCountReceipt, 15, 2, 0.05F);
             arrowCountTokenOffer = new MerchantOffer(new ItemStack(ModItems.TURRET_POINT_TOKEN_MID.get(), 2), arrowCountReceipt, 15, 2, 0.05F);
         } else {
             arrowCountReceipt = createUpgradeReceipt(turret, "arrow_count", TurretTradeUtil.tr("changmin_villager_turret.text.villager.55"),
@@ -315,43 +318,41 @@ public class TurretTradeManager {
                 TurretTradeUtil.tr("changmin_villager_turret.text.villager.92", descEffect),
                 TurretTradeUtil.tr("changmin_villager_turret.text.villager.93", currentLevel, (currentLevel + 1)));
 
-        if (totalLow < 27) {
-            int midNeeded = totalLow / 9;
-            int lowNeeded = totalLow % 9;
+        List<ItemStack> cost = tokenCost(totalLow);
+        offers.add(cost.size() > 1 ? new MerchantOffer(cost.get(0), cost.get(1), receipt, 15, 2, 0.05F) : new MerchantOffer(cost.get(0), receipt, 15, 2, 0.05F));
+    }
 
-            if (midNeeded > 0 && lowNeeded > 0) {
-                // 중급 토큰 + 하급 토큰 2슬롯 혼합 요구
-                offers.add(new MerchantOffer(
-                        new ItemStack(ModItems.TURRET_POINT_TOKEN_MID.get(), midNeeded),
-                        new ItemStack(ModItems.TURRET_POINT_TOKEN_LOW.get(), lowNeeded),
-                        receipt, 15, 2, 0.05F));
-            } else if (midNeeded > 0) {
-                // 중급 단독 요구 (9 배수 도달 시)
-                offers.add(new MerchantOffer(
-                        new ItemStack(ModItems.TURRET_POINT_TOKEN_MID.get(), midNeeded),
-                        receipt, 15, 2, 0.05F));
-            } else {
-                // 하급 단독 요구 (초기 구간)
-                offers.add(new MerchantOffer(
-                        new ItemStack(ModItems.TURRET_POINT_TOKEN_LOW.get(), lowNeeded),
-                        receipt, 15, 2, 0.05F));
-            }
-        } else {
-            // 자릿수 올림 시프트 작동 (상급 + 중급 요구)
-            int highNeeded = totalLow / 27;
-            int midNeeded = (totalLow % 27) / 9;
+    /** 하급 토큰으로 셈한 값을 큰 토큰부터 바꿔 적습니다. 27을 넘으면 하급 토큰 몫은 받지 않습니다. */
+    private static List<ItemStack> tokenCost(int totalLow) {
+        int high = totalLow / 27;
+        int mid = totalLow % 27 / 9;
+        int low = high > 0 ? 0 : totalLow % 9;
+        List<ItemStack> cost = new ArrayList<>();
+        if (high > 0) cost.add(new ItemStack(ModItems.TURRET_POINT_TOKEN_HIGH.get(), high));
+        if (mid > 0) cost.add(new ItemStack(ModItems.TURRET_POINT_TOKEN_MID.get(), mid));
+        if (low > 0) cost.add(new ItemStack(ModItems.TURRET_POINT_TOKEN_LOW.get(), low));
+        return cost;
+    }
 
-            if (highNeeded > 0 && midNeeded > 0) {
-                offers.add(new MerchantOffer(
-                        new ItemStack(ModItems.TURRET_POINT_TOKEN_HIGH.get(), highNeeded),
-                        new ItemStack(ModItems.TURRET_POINT_TOKEN_MID.get(), midNeeded),
-                        receipt, 15, 2, 0.05F));
-            } else {
-                offers.add(new MerchantOffer(
-                        new ItemStack(ModItems.TURRET_POINT_TOKEN_HIGH.get(), highNeeded),
-                        receipt, 15, 2, 0.05F));
-            }
-        }
+    /** 이 업그레이드를 ahead번 더 산 다음의 값. {@link #populateOffers}와 같은 식입니다. */
+    static List<ItemStack> costLater(VillagerTurretEntity turret, String type, List<ItemStack> now, int ahead) {
+        int level = switch (type) {
+            case "recharge" -> turret.getRechargeLevel();
+            case "speed" -> turret.getSpeedLevel();
+            case "invuln" -> turret.getInvulnerabilityLevel();
+            case "heal" -> turret.getHealLevel();
+            case "damage" -> turret.getDamageLevel();
+            case "health" -> turret.getMaxHealthBonus() / 5;
+            case "automation" -> turret.getAutomationLevel();
+            case "poison" -> turret.getPoisonLevel();
+            case "wither" -> turret.getWitherLevel();
+            case "slowness" -> turret.getSlownessLevel();
+            case "weakness" -> turret.getWeaknessLevel();
+            default -> -1;
+        };
+        if (level >= 0) return tokenCost(1 + level + ahead);
+        if (type.equals("arrow_count") && now.get(0).is(Items.GOLD_INGOT)) return List.of(new ItemStack(Items.GOLD_INGOT, turret.getTurretArrowCount() + ahead));
+        return now;
     }
 
     public static ItemStack getBoundToken(VillagerTurretEntity turret, int count) {

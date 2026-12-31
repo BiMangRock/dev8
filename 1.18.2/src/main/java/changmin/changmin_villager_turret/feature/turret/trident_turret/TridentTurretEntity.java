@@ -213,6 +213,11 @@ public class TridentTurretEntity extends AbstractTurretEntity implements RangedA
     }
 
     @Override
+    public List<ItemStack> costLater(String type, List<ItemStack> now, int ahead) {
+        return TridentTurretTradeManager.costLater(this, type, now, ahead);
+    }
+
+    @Override
     protected void onTradeCompleted(MerchantOffer offer) {
         offer.increaseUses();
         if (!this.level.isClientSide && offer.getResult().hasTag()) {

@@ -1,5 +1,14 @@
 package changmin.changmin_villager_turret.screens.client.window;
 
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.resources.DefaultPlayerSkin;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import java.util.function.IntFunction;
+import java.util.UUID;
+import changmin.changmin_villager_turret.screens.net.FriendState;
+import changmin.changmin_villager_turret.screens.net.ChangeFriend;
+import changmin.changmin_villager_turret.feature.turret.common.TurretFriends.Person;
+import changmin.changmin_villager_turret.feature.turret.common.TurretFriends;
 import net.minecraftforge.registries.ForgeRegistries;
 import changmin.changmin_villager_turret.combat.carry.HeroPost;
 import changmin.changmin_villager_turret.feature.turret.common.AbstractTurretEntity;
@@ -37,13 +46,32 @@ import java.util.Map;
  */
 public class UpgradeScreen extends TurretWindow<UpgradeMenu> {
 
-    private enum Tab { MAIN, COMMON, RECORD }
+    private enum Tab { MAIN, COMMON, RECORD, FRIENDS }
+
+    /** 한 번 눌러 몇 번을 살지 */
+    private enum Bundle {
+        ONE(1, 13), TEN(10, 17), ALL(UpgradeMenu.MAX_TIMES, 25);
+
+        private final int times;
+        private final int width;
+
+        Bundle(int times, int width) {
+            this.times = times;
+            this.width = width;
+        }
+    }
 
     private static final String[] ROMAN = {"I", "II", "III", "IV", "V"};
 
     private static final int DETAIL_X = 101;
     private static final int DETAIL_WIDTH = 198;
     private static final int DETAIL_BUTTON_Y = 201;
+
+    // 친구
+    private static final int FRIENDS_TOP = 48;
+    private static final int FRIENDS_BOTTOM = 167;
+    private static final int PERSON_HEIGHT = 22;
+    private static final int HEAD_HEIGHT = 13;
 
     // 테크트리: 다섯 단계가 가로로 놓이고, 두 루트는 소환 II와 III 사이에서 갈라집니다.
     private static final int TREE_X = 101;
@@ -63,9 +91,24 @@ public class UpgradeScreen extends TurretWindow<UpgradeMenu> {
             Map.entry("speed", same("move_speed")), Map.entry("firerate", same("throw_speed")),
             Map.entry("knockback", same("knockback")), Map.entry("health", same("health")));
 
-    /** 아래 설명 칸에 보일 내용 */
+    /**
+     * 아래 설명 칸에 보일 내용
+     *
+     * @param room  앞으로 더 살 수 있는 횟수. 한꺼번에 살 수 없는 것이면 0
+     * @param later 몇 번을 산 다음의 값
+     */
     private record Detail(String title, String text, @Nullable String now, @Nullable String next, @Nullable String done, @Nullable String locked,
-                          String offer, boolean warnRoute) {}
+                          String offer, boolean warnRoute, int room, @Nullable IntFunction<String> later) {}
+
+    /** 한 가지 방법으로 낼 때 살 횟수와 그 값의 합 */
+    private record Quote(int times, List<ItemStack> cost, boolean enough) {}
+
+    /** 친구 쪽의 한 줄. person이 없으면 제목이나 안내 */
+    private record FriendRow(@Nullable Person person, String text, boolean friend) {
+        private int height() {
+            return this.person == null ? HEAD_HEIGHT : PERSON_HEIGHT + 1;
+        }
+    }
 
     private record Link(WindowArt art, int x, int y, int width, int height) {}
 
@@ -79,6 +122,10 @@ public class UpgradeScreen extends TurretWindow<UpgradeMenu> {
     @Nullable
     private UpgradeState state;
     private List<MerchantOffer> offers = List.of();
+    private Bundle bundle = Bundle.ONE;
+    @Nullable
+    private FriendState friends;
+    private int friendScroll;
 
     public UpgradeScreen(UpgradeMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -93,6 +140,12 @@ public class UpgradeScreen extends TurretWindow<UpgradeMenu> {
     public static void receive(UpgradeState message) {
         if (Minecraft.getInstance().screen instanceof UpgradeScreen screen && screen.menu.containerId == message.containerId()) {
             screen.state = message;
+        }
+    }
+
+    public static void receive(FriendState message) {
+        if (Minecraft.getInstance().screen instanceof UpgradeScreen screen && screen.menu.containerId == message.containerId()) {
+            screen.friends = message;
         }
     }
 
@@ -114,6 +167,10 @@ public class UpgradeScreen extends TurretWindow<UpgradeMenu> {
         drawTabs(turret);
         if (this.tab == Tab.RECORD) {
             drawRecord(turret);
+            return;
+        }
+        if (this.tab == Tab.FRIENDS) {
+            drawFriends();
             return;
         }
         if (!(turret instanceof GolemTurretEntity golem)) drawGroups(turret);
@@ -172,17 +229,26 @@ public class UpgradeScreen extends TurretWindow<UpgradeMenu> {
     }
 
     private void drawTabs(AbstractTurretEntity turret) {
+        List<Tab> tabs = new ArrayList<>(List.of(Tab.MAIN));
+        if (turret instanceof GolemTurretEntity g && g.upgrades().stream().anyMatch(u -> u.kind() == Kind.COMMON)) tabs.add(Tab.COMMON);
+        tabs.add(Tab.RECORD);
+        if (this.friends != null && !this.friends.owner().isEmpty()) tabs.add(Tab.FRIENDS);
+        int width = tabs.size() > 3 ? 51 : 68;
         int x = 95;
-        boolean golem = turret instanceof GolemTurretEntity;
-        x = tab(x, 28, 68, tr(golem ? "tab.tree" : "tab.upgrades"), this.tab == Tab.MAIN, () -> show(Tab.MAIN));
-        if (turret instanceof GolemTurretEntity g && g.upgrades().stream().anyMatch(u -> u.kind() == Kind.COMMON)) {
-            x = tab(x, 28, 68, tr("tab.common"), this.tab == Tab.COMMON, () -> show(Tab.COMMON));
+        for (Tab each : tabs) {
+            String label = tr(switch (each) {
+                case MAIN -> turret instanceof GolemTurretEntity ? "tab.tree" : "tab.upgrades";
+                case COMMON -> "tab.common";
+                case RECORD -> "tab.record";
+                case FRIENDS -> "tab.friends";
+            });
+            x = tab(x, 28, width, fit(label, width - 4), this.tab == each, () -> show(each));
         }
-        tab(x, 28, 68, tr("tab.record"), this.tab == Tab.RECORD, () -> show(Tab.RECORD));
     }
 
     private void show(Tab next) {
         this.tab = next;
+        this.friendScroll = 0;
         select(null);
     }
 
@@ -193,7 +259,7 @@ public class UpgradeScreen extends TurretWindow<UpgradeMenu> {
 
     /** 처음에는 지금 살 수 있는 칸을 골라 둡니다. */
     private void selectFirst(AbstractTurretEntity turret) {
-        if (this.tab == Tab.RECORD) return;
+        if (this.tab == Tab.RECORD || this.tab == Tab.FRIENDS) return;
         if (!(turret instanceof GolemTurretEntity golem)) {
             List<List<Entry>> groups = UpgradeBook.of(turret).groups();
             if (!groups.isEmpty()) select(groups.get(0).get(0).id());
@@ -282,7 +348,14 @@ public class UpgradeScreen extends TurretWindow<UpgradeMenu> {
         String next = full ? null : entry.value().apply(turret).apply(entry.style() == Style.TOGGLE && level > 0 ? 0 : level + 1);
         String done = !full ? null : tr(entry.style() == Style.RADIO ? "in_use" : entry.max() == 1 ? "learned" : "max");
         String locked = level == 0 && entry.needLevel() > turret.getTurretLevel() ? tr("need_level", entry.needLevel()) : null;
-        return new Detail(name(turret, entry.id()), plain(nameKey(turret, entry.id()) + ".desc"), now, next, done, locked, entry.offer().apply(turret), false);
+        return new Detail(name(turret, entry.id()), plain(nameKey(turret, entry.id()) + ".desc"), now, next, done, locked, entry.offer().apply(turret), false,
+                room(entry, level), times -> entry.value().apply(turret).apply(level + times));
+    }
+
+    /** 앞으로 몇 번을 더 살 수 있는지. 켜고 끄는 것과 한 번 배우면 끝나는 것은 한꺼번에 사지 않습니다. */
+    private static int room(Entry entry, int level) {
+        boolean many = entry.style() == Style.LEVELS && entry.max() != 1 || entry.style() == Style.REPEAT && !entry.id().equals("xp_discount");
+        return !many ? 0 : entry.max() == 0 ? UpgradeMenu.MAX_TIMES : Math.min(UpgradeMenu.MAX_TIMES, entry.max() - level);
     }
 
     // ── 골렘 터렛 ──
@@ -396,14 +469,18 @@ public class UpgradeScreen extends TurretWindow<UpgradeMenu> {
             locked = reason != null ? reason.getString() : tr("first", title + " " + ROMAN[index - 1]);
         }
         return new Detail(title + " " + ROMAN[index], plain(nameKey(golem, upgrade.id()) + "." + (index + 1)), null, null, done, locked,
-                upgrade.id(), upgrade.kind() == Kind.ROUTE && golem.route().isEmpty());
+                upgrade.id(), upgrade.kind() == Kind.ROUTE && golem.route().isEmpty(), 0, null);
     }
 
     // ── 설명과 사기 ──
 
     private void drawDetail(Detail detail) {
         text(detail.title, DETAIL_X, 174, INK);
-        drawChange(detail);
+        if (detail.room > 0 && detail.locked == null) {
+            drawBundled(detail);
+            return;
+        }
+        drawChange(detail.now, detail.next);
         paragraph(detail.text, DETAIL_X, 185, DETAIL_WIDTH, SOFT, 2);
         int y = DETAIL_BUTTON_Y;
         if (detail.done != null) {
@@ -424,15 +501,15 @@ public class UpgradeScreen extends TurretWindow<UpgradeMenu> {
     }
 
     /** 지금 값과 올린 뒤의 값 */
-    private void drawChange(Detail detail) {
-        if (detail.now == null) return;
-        int width = width(detail.now) + (detail.next == null ? 0 : width(detail.next) + 17);
+    private void drawChange(@Nullable String now, @Nullable String next) {
+        if (now == null) return;
+        int width = width(now) + (next == null ? 0 : width(next) + 17);
         int x = DETAIL_X + DETAIL_WIDTH - width;
-        text(detail.now, x, 174, SOFT);
-        if (detail.next == null) return;
-        x += width(detail.now) + 4;
+        text(now, x, 174, SOFT);
+        if (next == null) return;
+        x += width(now) + 4;
         arrow(x, 174, SOFT);
-        text(detail.next, x + 13, 174, GREEN);
+        text(next, x + 13, 174, GREEN);
     }
 
     private void payButton(Detail detail, List<ItemStack> cost, int index, int x, int y) {
@@ -441,7 +518,7 @@ public class UpgradeScreen extends TurretWindow<UpgradeMenu> {
         boolean asking = key.equals(this.sure);
         Runnable buy = () -> {
             if (detail.warnRoute && !asking) this.sure = key;
-            else buy(detail.offer, index);
+            else buy(detail.offer, index, 1);
         };
         if (asking) {
             center(tr("sure"), x, 62, y + 4, warnButton(x, y - 1, 62, 18, buy), 0x4A1512);
@@ -460,14 +537,164 @@ public class UpgradeScreen extends TurretWindow<UpgradeMenu> {
         area(x, y - 1, 62, 18, enough ? buy : null, String.join(", ", tips));
     }
 
-    private void buy(String offer, int pay) {
-        ScreensNetwork.sendToServer(new BuyUpgrade(this.menu.containerId, offer, pay));
+    private void buy(String offer, int pay, int times) {
+        ScreensNetwork.sendToServer(new BuyUpgrade(this.menu.containerId, offer, pay, times));
         flash(this.selected);
         this.sure = null;
         String[] parts = this.selected.split(":");
         if (parts.length == 2 && Integer.parseInt(parts[1]) < GolemTurretEntity.MAX_LEVEL - 1) {
             this.selected = parts[0] + ":" + (Integer.parseInt(parts[1]) + 1);
         }
+    }
+
+    // ── 한꺼번에 사기 ──
+
+    /** 상점처럼 1, 10, 모두 단추가 있고, 값은 살 만큼 다 더해서 보입니다. */
+    private void drawBundled(Detail detail) {
+        List<Quote> quotes = new ArrayList<>();
+        for (List<ItemStack> cost : costs(detail.offer)) quotes.add(quote(detail, cost));
+        int[] widths = quotes.stream().mapToInt(quote -> Math.max(62, contents(quote.cost) + 8)).toArray();
+        int right = 301;
+        int times = quotes.stream().filter(Quote::enough).mapToInt(Quote::times).max().orElse(1);
+        for (int i = quotes.size() - 1; i >= 0; i--) {
+            int x = right - widths[i];
+            if (over(x, DETAIL_BUTTON_Y - 1, widths[i], 18)) times = quotes.get(i).times;
+            quoteButton(detail, quotes.get(i), i, x, widths[i]);
+            right = x - 2;
+        }
+        drawChange(detail.now, detail.later.apply(times));
+        if (flashing(this.selected)) text(tr("upgraded"), DETAIL_X, 185, GREEN);
+        else if (times > 1) text(tr("bundle.times", times), DETAIL_X, 185, SOFT);
+        else paragraph(detail.text, DETAIL_X, 185, DETAIL_WIDTH, SOFT, 1);
+        drawBundles();
+    }
+
+    private Quote quote(Detail detail, List<ItemStack> now) {
+        List<ItemStack> total = now;
+        if (!enough(now, 1)) return new Quote(1, now, false);
+        int times = 1;
+        while (times < Math.min(this.bundle.times, detail.room)) {
+            List<ItemStack> next = sum(total, this.menu.turret().costLater(detail.offer, now, times));
+            if (!enough(next, 1)) break;
+            total = next;
+            times++;
+        }
+        return new Quote(times, total, true);
+    }
+
+    private static List<ItemStack> sum(List<ItemStack> total, List<ItemStack> more) {
+        List<ItemStack> sum = new ArrayList<>();
+        for (ItemStack stack : total) sum.add(stack.copy());
+        for (ItemStack stack : more) {
+            sum.stream().filter(have -> have.is(stack.getItem())).findFirst().ifPresentOrElse(have -> have.grow(stack.getCount()), () -> sum.add(stack.copy()));
+        }
+        return sum;
+    }
+
+    private int contents(List<ItemStack> cost) {
+        return cost.stream().mapToInt(stack -> 21 + width(String.valueOf(stack.getCount()))).sum() - 3;
+    }
+
+    private void quoteButton(Detail detail, Quote quote, int index, int x, int width) {
+        Runnable buy = quote.enough ? () -> buy(detail.offer, index, quote.times) : null;
+        buyButton(x, DETAIL_BUTTON_Y - 1, width, 18, buy);
+        int at = x + (width - contents(quote.cost)) / 2;
+        List<String> tips = new ArrayList<>();
+        for (ItemStack stack : quote.cost) {
+            String count = String.valueOf(stack.getCount());
+            item(stack, at, DETAIL_BUTTON_Y);
+            text(count, at + 18, DETAIL_BUTTON_Y + 4, quote.enough ? WHITE : 0xFFD0C4, BUY_SHADOW);
+            at += 21 + width(count);
+            tips.add(tr("item_count", name(stack), stack.getCount()));
+        }
+        if (quote.enough) area(x, DETAIL_BUTTON_Y - 1, width, 18, buy, String.join(", ", tips));
+        else area(x, DETAIL_BUTTON_Y - 1, width, 18, this::refuse, String.join(", ", tips));
+    }
+
+    private void drawBundles() {
+        int x = DETAIL_X;
+        for (Bundle each : Bundle.values()) {
+            boolean on = each == this.bundle;
+            boolean all = each == Bundle.ALL;
+            boolean over = area(x, DETAIL_BUTTON_Y + 1, each.width, 15, on ? null : click(() -> this.bundle = each),
+                    all ? new String[] {tr("shop.bundle.all"), tr("shop.bundle.limit", each.times)} : new String[] {tr("shop.bundle", each.times)});
+            (on ? WindowArt.TAB_ON : over ? WindowArt.TAB_HOVER : WindowArt.TAB).stretch(this.gui, x, DETAIL_BUTTON_Y + 1, each.width, 15, 3);
+            center(all ? tr("shop.all") : String.valueOf(each.times), x, each.width, DETAIL_BUTTON_Y + 5, on ? INK : CREAM, on ? NONE : PLAIN_SHADOW);
+            x += each.width + 1;
+        }
+    }
+
+    // ── 친구 ──
+
+    private List<FriendRow> friendRows() {
+        List<FriendRow> rows = new ArrayList<>();
+        rows.add(new FriendRow(null, tr("friends.mine", this.friends.friends().size(), TurretFriends.MAX), false));
+        if (this.friends.friends().isEmpty()) rows.add(new FriendRow(null, tr("friends.none"), true));
+        for (Person person : this.friends.friends()) rows.add(new FriendRow(person, tr("friends.can"), true));
+        if (!this.friends.canEdit()) return rows;
+        rows.add(new FriendRow(null, tr("friends.near"), false));
+        if (this.friends.near().isEmpty()) rows.add(new FriendRow(null, tr("friends.near.none"), true));
+        for (Person person : this.friends.near()) rows.add(new FriendRow(person, tr("friends.not_yet"), false));
+        return rows;
+    }
+
+    private void drawFriends() {
+        if (this.friends == null) return;
+        List<FriendRow> rows = friendRows();
+        // 끝까지 내렸을 때 맨 위에 올 줄
+        int last = rows.size();
+        for (int left = FRIENDS_BOTTOM - FRIENDS_TOP; last > 0 && left >= rows.get(last - 1).height(); last--) left -= rows.get(last - 1).height();
+        this.friendScroll = Mth.clamp(this.friendScroll, 0, last);
+        int width = last > 0 ? DETAIL_WIDTH - 5 : DETAIL_WIDTH;
+        int y = FRIENDS_TOP;
+        for (int i = this.friendScroll; i < rows.size() && y + rows.get(i).height() <= FRIENDS_BOTTOM; i++) {
+            FriendRow row = rows.get(i);
+            if (row.person == null) text(row.text, DETAIL_X, y + 3, row.friend ? CREAM : DIM);
+            else drawPerson(row, DETAIL_X, y, width);
+            y += row.height();
+        }
+        if (last > 0) {
+            int track = FRIENDS_BOTTOM - FRIENDS_TOP;
+            int thumb = Math.max(12, track * (rows.size() - last) / rows.size());
+            rect(DETAIL_X + DETAIL_WIDTH - 3, FRIENDS_TOP, 3, track, 0x1A4541);
+            rect(DETAIL_X + DETAIL_WIDTH - 3, FRIENDS_TOP + (track - thumb) * this.friendScroll / last, 3, thumb, 0xA9762A);
+        }
+        text(this.friends.canEdit() ? tr("friends.about") : tr("friends.owner", this.friends.owner()), DETAIL_X, 175, INK);
+        WindowArt.CHECK.draw(this.gui, DETAIL_X, 190);
+        text(tr("friends.yes"), DETAIL_X + 13, 190, SOFT);
+        WindowArt.CROSS.draw(this.gui, DETAIL_X + 1, 204);
+        text(tr("friends.no"), DETAIL_X + 13, 203, SOFT);
+    }
+
+    private void drawPerson(FriendRow row, int x, int y, int width) {
+        Person person = row.person;
+        rect(x, y, width, PERSON_HEIGHT, 0x1A4541);
+        rect(x + 1, y + 1, width - 2, PERSON_HEIGHT - 2, 0x2A6A60);
+        face(person.id(), x + 3, y + 3);
+        text(fit(person.name(), width - 74), x + 23, y + 3, WHITE, 0x11302E);
+        text(fit(row.text, width - 74), x + 23, y + 12, DIM);
+        if (!this.friends.canEdit()) return;
+        boolean full = !row.friend && this.friends.friends().size() >= TurretFriends.MAX;
+        Runnable change = full ? null : click(() -> ScreensNetwork.sendToServer(new ChangeFriend(this.menu.containerId, person.id(), !row.friend)));
+        int at = x + width - 47;
+        int color = row.friend ? warnButton(at, y + 3, 44, 16, change) : button(WindowArt.BUY, WindowArt.BUY_HOVER, at, y + 3, 44, 16, change);
+        center(tr(row.friend ? "friends.remove" : "friends.add"), at, 44, y + 7, color, row.friend ? 0x4A1512 : BUY_SHADOW);
+        if (full) area(at, y + 3, 44, 16, null, tr("friends.full", TurretFriends.MAX));
+    }
+
+    /** 플레이어 스킨의 얼굴 */
+    private void face(UUID id, int x, int y) {
+        PlayerInfo info = this.minecraft.getConnection() == null ? null : this.minecraft.getConnection().getPlayerInfo(id);
+        ResourceLocation skin = info == null ? DefaultPlayerSkin.getDefaultSkin(id) : info.getSkinLocation();
+        this.gui.blit(skin, x, y, 16, 16, 8.0F, 8.0F, 8, 8, 64, 64);
+        this.gui.blit(skin, x, y, 16, 16, 40.0F, 8.0F, 8, 8, 64, 64);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+        if (this.tab != Tab.FRIENDS) return super.mouseScrolled(mouseX, mouseY, delta);
+        this.friendScroll -= (int) Math.signum(delta);
+        return true;
     }
 
     // ── 전투 기록 ──

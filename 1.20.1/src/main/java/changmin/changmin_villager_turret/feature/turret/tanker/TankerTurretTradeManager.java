@@ -114,7 +114,7 @@ public class TankerTurretTradeManager {
             turret.setExtraMaxHealth(turret.getExtraMaxHealth() + 4.0D); // 4 HP = 2 Hearts
             if (player != null) player.displayClientMessage(TurretTradeUtil.tr("changmin_villager_turret.text.tanker.24"), true);
         } else if (type.equals("hp_64")) {
-            turret.setExtraMaxHealth(turret.getExtraMaxHealth() + 150.0D); // 150 HP = 75 Hearts (보너스 적용)
+            turret.setExtraMaxHealth(turret.getExtraMaxHealth() + TankerTurretEntity.HEART_PACK);
             if (player != null) player.displayClientMessage(TurretTradeUtil.tr("changmin_villager_turret.text.tanker.25"), true);
         }
 

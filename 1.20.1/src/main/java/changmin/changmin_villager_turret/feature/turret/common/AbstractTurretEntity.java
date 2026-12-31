@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.feature.turret.common;
 
+import java.util.List;
 import changmin.changmin_villager_turret.effects.ModParticles;
 import changmin.changmin_villager_turret.api.Shouter;
 import changmin.changmin_villager_turret.api.TurretLook;
@@ -153,6 +154,15 @@ public abstract class AbstractTurretEntity extends PathfinderMob implements IAll
 
     /** 업그레이드 구매 시 각 터렛이 처리할 내용 (예전 notifyTrade 본문) */
     protected abstract void onTradeCompleted(MerchantOffer offer);
+
+    /**
+     * 같은 업그레이드를 ahead번 더 산 다음의 값. 업그레이드 창이 여러 번 살 값을 미리 더할 때 씁니다.
+     *
+     * @param now 지금 값
+     */
+    public List<ItemStack> costLater(String type, List<ItemStack> now, int ahead) {
+        return now;
+    }
 
     /** 업그레이드 적용 후 거래 목록을 다시 만들고, 열려 있는 거래 화면을 새로고침합니다. */
     public void refreshTradeScreen() {

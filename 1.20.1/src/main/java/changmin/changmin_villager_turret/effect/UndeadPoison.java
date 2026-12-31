@@ -26,11 +26,15 @@ public final class UndeadPoison {
     /** apply() 실행 중인지 (서버 스레드에서만 사용) */
     private static boolean applying = false;
 
-    /** 효과를 겁니다. 독이면 언데드 면역을 무시하고, 다른 효과는 평소와 같습니다. */
+    /** 효과를 겁니다. 독이면 언데드 면역을 무시하고, 독과 위더는 누가 걸었는지 적어 둡니다. */
     public static boolean apply(LivingEntity target, MobEffectInstance effect, @Nullable Entity source) {
-        if (target.level().isClientSide || effect.getEffect() != MobEffects.POISON) {
-            return target.addEffect(effect, source);
-        }
+        if (target.level().isClientSide) return target.addEffect(effect, source);
+        boolean added = effect.getEffect() == MobEffects.POISON ? addPoison(target, effect, source) : target.addEffect(effect, source);
+        ToxinCredit.mark(target, effect.getEffect(), source);
+        return added;
+    }
+
+    private static boolean addPoison(LivingEntity target, MobEffectInstance effect, @Nullable Entity source) {
         boolean prev = applying;
         applying = true;
         try {
