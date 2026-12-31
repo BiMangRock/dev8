@@ -6,12 +6,12 @@
 
 | 마인크래프트 | Forge | GeckoLib | 모드 파일 | 코드 |
 |---|---|---|---|---|
-| **1.20.1** | 47.4.10 | 4.8.6 | [v10 jar](https://github.com/BiMangRock/dev8/raw/main/download/changmin_villager_turret-1.20.1-v10.jar) | [`1.20.1`](1.20.1) |
-| **1.18.2** | 40.3.12 | 3.0.57 | [v10 jar](https://github.com/BiMangRock/dev8/raw/main/download/changmin_villager_turret-1.18.2-v10.jar) | [`1.18.2`](1.18.2) |
+| **1.20.1** | 47.4.10 | 4.8.6 | [v11 jar](https://github.com/BiMangRock/dev8/raw/main/download/changmin_villager_turret-1.20.1-v11.jar) | [`1.20.1`](1.20.1) |
+| **1.18.2** | 40.3.12 | 3.0.57 | [v11 jar](https://github.com/BiMangRock/dev8/raw/main/download/changmin_villager_turret-1.18.2-v11.jar) | [`1.18.2`](1.18.2) |
 
 ![터렛 11종](docs/images/v3/turrets.png)
 
-## 다음 버전에서 바뀌는 것
+## v11에서 바뀐 것
 
 - 자원 수확 주민이 여럿이면 현황판에 주민마다 한 줄씩 나옵니다. 노란 테두리가 가장 가까운 주민입니다
 - 뇌우, 눈보라, 핏빛 달은 그 변이를 쓰는 마지막 웨이브가 끝나야 걷힙니다
@@ -31,6 +31,18 @@
 - 삼지창은 파도를 타고 날아가 맞은 적 밑에서 물기둥을 올리고, 눈덩이는 눈가루를 날리며 터지고, 벌에 쏘인 적에게는 꿀이 묻습니다
 - 철골렘이 땅을 내리치면 바닥이 운석이 떨어진 것처럼 파이고 흙덩이가 튑니다. 진짜 블록은 바뀌지 않습니다
 - 터렛 머리 위에는 얇은 체력 막대만 보이고, 쳐다보면 이름과 레벨이 적힌 나무 명패가 걸립니다
+- 터렛을 놓으면 하늘에서 내려앉고, 영웅은 자기 색 빛기둥과 함께 내려옵니다
+- 웨이브를 막으면 성공 배너와 꽃가루가, 못 막으면 붉은 나무 배너가 나옵니다
+- 맞은 적의 머리 위에 작은 체력 막대가 뜨고, 기절하거나 느려진 적은 별과 서리로 알아볼 수 있습니다
+- 영웅은 놓기만 하면 자유롭게 돌아다니고, 경비 임명장으로 자리를 정하면 그 둘레만 지킵니다
+- 터렛 친구: 업그레이드 창에서 친구를 추가하면 친구도 내 터렛을 업그레이드하고, 수리하고, 물약을 먹일 수 있습니다
+- 업그레이드 묶음 구매: 업그레이드 창에도 1, 10, 모두 단추가 생겼습니다. 골렘 터렛에는 없습니다
+- 독이 바닐라 좀비에게도 통하고, 독이나 위더로 쓰러진 적의 경험치는 마지막으로 건 터렛이 받습니다
+- 점사는 모든 발이 맞습니다. 한 발의 피해는 60%입니다
+- 탱커 터렛의 에메랄드 64개 묶음은 체력을 280 늘리고, 화살 개수의 금 값은 1개부터 살 때마다 1개씩 오릅니다
+- 자원 수확 주민은 전투가 끝난 다음에만 거둘 수 있습니다
+- 렉을 줄였습니다. 멀리 있는 빛과 화면 밖의 전투 효과를 그리지 않습니다
+- 서버에서 쓰면 서버와 플레이어가 모두 v11로 바꿔야 접속됩니다
 
 ## v10에서 바뀐 것
 
@@ -71,8 +83,6 @@
 - 악마의 룰렛: 웨이브가 시작될 때 악마와 이지나 하드 도장을 찍고, 룰렛에서 나온 나쁜 것과 좋은 것을 걸고 싸웁니다. 하드 도장을 끝까지 깨면 악마와 대등한 자의 증표를 받습니다
 - 나방 마녀 영웅: 빛나방, 달빛 등불, 잠가루, 고치 보호막을 쓰고 5레벨에 궁극기 보름달을 배웁니다
 - 상점 묶음 구매: 터렛, 특가, 토큰, 물물교환을 1번, 10번, 살 수 있는 만큼 한꺼번에 삽니다
-- 업그레이드 묶음 구매: 업그레이드 창에도 1, 10, 모두 단추가 있습니다
-- 터렛 친구: 업그레이드 창에서 친구를 추가하면 내 터렛을 같이 업그레이드합니다
 
 ## v4에서 새로 들어간 것
 
@@ -91,7 +101,7 @@
 |---|---|---|
 | Forge 설치 파일 | [47.4.10](https://maven.minecraftforge.net/net/minecraftforge/forge/1.20.1-47.4.10/forge-1.20.1-47.4.10-installer.jar) | [40.3.12](https://maven.minecraftforge.net/net/minecraftforge/forge/1.18.2-40.3.12/forge-1.18.2-40.3.12-installer.jar) |
 | GeckoLib (꼭 필요) | [4.8.6](https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/software/bernie/geckolib/geckolib-forge-1.20.1/4.8.6/geckolib-forge-1.20.1-4.8.6.jar) | [3.0.57](https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/software/bernie/geckolib/geckolib-forge-1.18/3.0.57/geckolib-forge-1.18-3.0.57.jar) |
-| 모드 | [v10](https://github.com/BiMangRock/dev8/raw/main/download/changmin_villager_turret-1.20.1-v10.jar) | [v10](https://github.com/BiMangRock/dev8/raw/main/download/changmin_villager_turret-1.18.2-v10.jar) |
+| 모드 | [v11](https://github.com/BiMangRock/dev8/raw/main/download/changmin_villager_turret-1.20.1-v11.jar) | [v11](https://github.com/BiMangRock/dev8/raw/main/download/changmin_villager_turret-1.18.2-v11.jar) |
 
 1. Forge를 설치합니다.
 2. GeckoLib과 모드 jar 두 개를 `.minecraft/mods` 폴더에 넣고 Forge로 게임을 켭니다. 서버라면 서버의 `mods` 폴더에도 똑같이 넣습니다.
