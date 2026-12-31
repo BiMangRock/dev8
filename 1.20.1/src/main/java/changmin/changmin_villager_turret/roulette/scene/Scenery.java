@@ -97,4 +97,44 @@ public final class Scenery extends Stage {
     public void puff(Vec3 at, double size) {
         this.poof(at, size);
     }
+
+    // ── 악마 본체의 결투 ──
+
+    /** 때리거나 누를 수 있는 큰 물건 */
+    public RouletteProp target(String model, Vec3 at, float yaw, double size, Consumer<ServerPlayer> touch) {
+        RouletteProp prop = this.stand(Role.TARGET, model, "idle", null, at, yaw, size);
+        this.touched.put(prop, touch);
+        return prop;
+    }
+
+    /** 보기만 하는 물건. 다른 묶음의 모델도 됩니다. */
+    public RouletteProp decor(String model, String clip, Vec3 at, float yaw, double size, int ticks) {
+        RouletteProp prop = this.putAny(Role.DECOR, model, clip, null, at, yaw - this.yaw, size).life(ticks);
+        prop.join();
+        return prop;
+    }
+
+    /** 칸마다 그림이 있는 바퀴 */
+    public RouletteProp wheel(Vec3 at, float yaw, double size, int[] cells) {
+        RouletteProp wheel = this.stand(Role.WHEEL, "roulette_hard", "rise", "idle", at, yaw, size);
+        CompoundTag extra = new CompoundTag();
+        extra.putIntArray("Bad", cells);
+        extra.putIntArray("Good", cells);
+        extra.putBoolean("Duel", true);
+        return wheel.extra(extra);
+    }
+
+    /** 바퀴를 돌려 이 칸에서 멈춥니다. seconds가 0보다 작으면 쉬지 않고 돕니다. */
+    public void spin(RouletteProp wheel, int cell, double seconds) {
+        CompoundTag extra = wheel.extra().copy();
+        double from = extra.getDouble("To") % 360.0D;
+        extra.putDouble("From", from);
+        extra.putDouble("To", -30.0D * cell - 720.0D - (from < 0.0D ? 0.0D : 360.0D));
+        extra.putDouble("Seconds", seconds);
+        wheel.extra(extra);
+    }
+
+    public void size(RouletteProp prop, Vec3 to, double size, double seconds) {
+        prop.glide(to, (float) size, seconds, 0.0D);
+    }
 }

@@ -1,5 +1,8 @@
 package changmin.changmin_villager_turret.screens.client;
 
+import changmin.changmin_villager_turret.dare.abyss.client.AbyssView;
+import changmin.changmin_villager_turret.dare.client.Pen;
+import changmin.changmin_villager_turret.dare.devil.client.DuelHud;
 import changmin.changmin_villager_turret.feature.zombie.RetiredMobs;
 import changmin.changmin_villager_turret.api.WaveMutation;
 import changmin.changmin_villager_turret.roulette.Fx;
@@ -128,7 +131,7 @@ public final class BattleHud {
 
     /** 가려진 현황판이 걸리면 남은 시간과 좀비 수를 알 수 없습니다. */
     private static boolean isBoardHidden() {
-        return state.combat() && Live.has(Minecraft.getInstance().player, Fx.HIDDEN_BOARD);
+        return state.combat() && (Live.has(Minecraft.getInstance().player, Fx.HIDDEN_BOARD) || Live.has(Minecraft.getInstance().player, Fx.ALL_A_DREAM));
     }
 
     static void countBossBar() {
@@ -151,6 +154,14 @@ public final class BattleHud {
         bossBars = 0;
         int top = TOP + BOSS_BAR_STEP * bars;
         drawnBottom = top;
+        if (DuelHud.isOn()) {
+            drawnBottom = DuelHud.BOTTOM;
+            return;
+        }
+        if (AbyssView.covers()) {
+            drawnBottom = AbyssView.render(new Pen(pose), width, top);
+            return;
+        }
         if (!state.present()) return;
         BattleHud hud = new BattleHud(pose, center(width), top);
         Mode mode = fit(ScreensClientConfig.HUD_MODE.get(), top);

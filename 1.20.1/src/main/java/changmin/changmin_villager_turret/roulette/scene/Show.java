@@ -1,6 +1,7 @@
 package changmin.changmin_villager_turret.roulette.scene;
 
 import net.minecraft.util.RandomSource;
+import changmin.changmin_villager_turret.dare.devil.TrueDevilEntity;
 import changmin.changmin_villager_turret.roulette.Deal;
 import changmin.changmin_villager_turret.roulette.Deal.Pick;
 import changmin.changmin_villager_turret.roulette.Fx;
@@ -50,7 +51,7 @@ public final class Show extends Stage {
     private final RandomSource random;
 
     /** @param deal 아무것도 걸리지 않았으면 null */
-    public record Result(@Nullable ServerPlayer signer, @Nullable Deal deal) {}
+    public record Result(@Nullable ServerPlayer signer, @Nullable Deal deal, boolean duel) {}
 
     private final RouletteProp devil;
     private RouletteProp paper;
@@ -122,6 +123,10 @@ public final class Show extends Stage {
         }
         if (!this.inviting || player.isSpectator()) return;
         if (prop == this.devil) {
+            if (TrueDevilEntity.canCall(player)) {
+                this.duel(player);
+                return;
+            }
             if (!this.choosing || player == this.signer) this.refuse(tr("no"));
             return;
         }
@@ -180,8 +185,30 @@ public final class Show extends Stage {
         this.paper.play("close", null);
         this.devil.play("shrug", null);
         this.at(0.7D, this.paper::discard);
-        this.done.accept(new Result(null, null));
+        this.done.accept(new Result(null, null, false));
         this.leave(1.6D);
+    }
+
+    /** 증표를 든 사람이 악마를 눌렀습니다. 악마가 모자를 벗고 본모습으로 싸웁니다. */
+    private void duel(ServerPlayer player) {
+        this.inviting = false;
+        this.clearCues();
+        for (RouletteProp stamp : List.of(this.easy, this.hard)) {
+            this.poof(stamp.position().add(0.0D, 0.4D, 0.0D), 0.6D);
+            stamp.discard();
+        }
+        this.devil.label(Component.empty());
+        this.paper.play("close", null);
+        this.at(0.7D, this.paper::discard);
+        this.say(Component.translatable("changmin_villager_turret.dare.duel.say.accept").withStyle(ChatFormatting.RED));
+        this.devil.play("laugh", "idle");
+        this.sound(SoundPick.LAUGH, this.devil.position());
+        this.at(2.0D, () -> this.smoke(this.devil.position().add(0.0D, 0.7D, 0.0D), 1.6D));
+        this.at(2.4D, () -> {
+            this.devil.discard();
+            this.done.accept(new Result(player, null, true));
+        });
+        this.at(3.4D, this::end);
     }
 
     private void leave(double after) {
@@ -587,7 +614,7 @@ public final class Show extends Stage {
             this.tellAll();
             Deal result = this.deal;
             this.deal = null;
-            this.done.accept(new Result(this.signer, result.special() == Fx.BLANK ? null : result));
+            this.done.accept(new Result(this.signer, result.special() == Fx.BLANK ? null : result, false));
             for (RouletteProp card : this.badCards) this.vanish(card);
             for (RouletteProp card : this.goodCards) this.vanish(card);
             if (this.specialCard != null) this.vanish(this.specialCard);

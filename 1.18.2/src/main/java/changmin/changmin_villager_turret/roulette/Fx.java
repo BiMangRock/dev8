@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * 룰렛에 나오는 것 201가지. 내용과 숫자는 src/main/parts/roulette/정한값.md에 있습니다.
+ * 룰렛에 나오는 것 201가지와 심연에서만 나오는 저주 19가지. 내용과 숫자는 src/main/parts/roulette/정한값.md에 있습니다.
  * 순서가 그림 번호이자 저장 번호라서, 새것은 맨 뒤에 더해야 합니다.
  */
 public enum Fx {
@@ -259,11 +259,32 @@ public enum Fx {
     UPSIDE_DOWN(Section.S7, 0, 2, null),
     ANGEL_MEDDLES(Section.S7, 0, 2, null),
     HELL_GATE(Section.S7, 0, 1, null),
-    JACKPOT(Section.S7, 0, 1, null);
+    JACKPOT(Section.S7, 0, 1, null),
 
-    /** 아이디어 글의 묶음. S4는 나쁜 것, S5와 S6은 좋은 것, S7은 특별 칸 */
+    // 심연에서만 나오는 저주
+    SKY_DROP(Section.S8, 3, 0, null),
+    DEATH_SENTENCE(Section.S8, 3, 0, null),
+    CHICKEN_JOCKEY(Section.S8, 1, 0, null),
+    YAREU(Section.S8, 1, 0, null),
+    BIG_HEADS(Section.S8, 1, 0, null),
+    MY_FACE(Section.S8, 1, 0, null),
+    WORKOUT(Section.S8, 2, 0, null),
+    RETURNED_BOSS(Section.S8, 2, 0, null),
+    TAKE_THE_L(Section.S8, 2, 0, null),
+    ESCAPED_WOLF(Section.S8, 2, 0, null),
+    ONE_TARGET(Section.S8, 3, 0, null),
+    REFLECT(Section.S8, 3, 0, null),
+    REAL_LIFE(Section.S8, 3, 0, null),
+    DOUBLE_DOWN(Section.S8, 3, 0, null),
+    RED_LIGHT(Section.S8, 3, 0, null),
+    DEVIL_PICKS(Section.S8, 3, 0, null),
+    NOT_ME(Section.S8, 3, 0, null),
+    COIN_FLIP(Section.S8, 3, 0, null),
+    ALL_A_DREAM(Section.S8, 3, 0, null);
+
+    /** 아이디어 글의 묶음. S4는 나쁜 것, S5와 S6은 좋은 것, S7은 특별 칸, S8은 심연의 저주(룰렛에는 나오지 않음) */
     public enum Section {
-        S4_1, S4_2, S4_3, S4_4, S4_5, S4_6, S4_7, S4_8, S5_1, S5_2, S5_3, S5_4, S5_5, S5_6, S5_7, S5_8, S5_9, S6_1, S6_2, S6_3, S6_4, S6_5, S7
+        S4_1, S4_2, S4_3, S4_4, S4_5, S4_6, S4_7, S4_8, S5_1, S5_2, S5_3, S5_4, S5_5, S5_6, S5_7, S5_8, S5_9, S6_1, S6_2, S6_3, S6_4, S6_5, S7, S8
     }
 
     /** 이 터렛이 있어야 나오는 것 */
@@ -305,7 +326,7 @@ public enum Fx {
     }
 
     public boolean isBad() {
-        return this.section.compareTo(Section.S4_8) <= 0;
+        return this.section.compareTo(Section.S4_8) <= 0 || this.section == Section.S8;
     }
 
     public boolean isSpecial() {

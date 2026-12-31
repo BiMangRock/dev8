@@ -65,7 +65,7 @@ public final class BossBar {
         if (mc.player.tickCount % 5 != 0 && (boss == null || boss.isAlive())) return;
         List<LivingEntity> bosses = new ArrayList<>();
         for (Entity entity : mc.level.entitiesForRendering()) {
-            if (Foes.isBoss(entity) && entity.isAlive() && entity.distanceToSqr(mc.player) < SEE * SEE) bosses.add((LivingEntity) entity);
+            if (Foes.isBoss(entity) && !(entity instanceof changmin.changmin_villager_turret.dare.devil.TrueDevilEntity) && entity.isAlive() && entity.distanceToSqr(mc.player) < SEE * SEE) bosses.add((LivingEntity) entity);
         }
         others = Math.max(0, bosses.size() - 1);
         if (boss != null && bosses.contains(boss)) return;
@@ -81,7 +81,7 @@ public final class BossBar {
     static void render(PoseStack pose, int width) {
         Minecraft mc = Minecraft.getInstance();
         LivingEntity one = boss;
-        if (one == null || !one.isAlive() || !SignsClientConfig.BOSS_BAR.get() || mc.options.renderDebug || PropRenderer.isSceneSeen() || BannerHud.isShown()) return;
+        if (one == null || !one.isAlive() || !SignsClientConfig.BOSS_BAR.get() || mc.options.renderDebug || PropRenderer.isSceneSeen() || BannerHud.isShown() || changmin.changmin_villager_turret.roulette.Live.has(net.minecraft.client.Minecraft.getInstance().player, changmin.changmin_villager_turret.roulette.Fx.ALL_A_DREAM)) return;
         long now = Util.getMillis();
         float max = Math.max(1.0F, one.getMaxHealth());
         float share = Mth.clamp(one.getHealth() / max, 0.0F, 1.0F);

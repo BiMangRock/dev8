@@ -122,7 +122,7 @@ public final class TurretInteractionHandler {
         }
 
         // 🔒 전투 중에 자원 주민을 거두면 웨이브가 멈춰 버리므로, 끝난 다음에만 거둘 수 있습니다
-        if (turret instanceof AbstractResourceVillagerEntity && WaveDirector.isActive(turret)) {
+        if (turret instanceof AbstractResourceVillagerEntity && (WaveDirector.isActive(turret) || changmin.changmin_villager_turret.dare.abyss.AbyssRun.isOn(turret))) {
             if (player instanceof ServerPlayer serverPlayer) ScreensNetwork.send(serverPlayer, new Notice("pack_after_battle"));
             return;
         }

@@ -163,6 +163,9 @@ public final class FoePower {
             scale = Math.max(2.0D, scale);
         }
         if (battle.has(Fx.STARVING_PACK)) speed *= 1.0D + MEAL_STEP * 0.5D * battle.live.count("Meals");
+        if (Curses.isHyped(battle, tag)) speed *= 2.0D;
+        int pumped = Curses.workout(battle, tag);
+        if (pumped > 0) scale *= 1.0D + 0.02D * pumped;
         if (battle.has(Fx.RAGE_END) && foe.getHealth() < foe.getMaxHealth() * 0.5F) speed *= 2.0D;
         if (Guests.isRallied(battle)) speed *= 1.2D;
         if (tag.getBoolean("Tiny") && battle.has(Fx.TINY_SQUAD)) {
@@ -193,6 +196,7 @@ public final class FoePower {
         if (battle.has(Fx.GIANT_MARCH)) power *= 2.0D;
         if (battle.has(Fx.STARVING_PACK)) power *= 1.0D + MEAL_STEP * battle.live.count("Meals");
         if (battle.has(Fx.BEANSPROUT)) power *= 1.0D + 0.03D * Math.min(20, tag.getInt("Fed"));
+        power *= 1.0D + 0.04D * Curses.workout(battle, tag);
         if (Guests.isRallied(battle)) power *= 1.25D;
         if (tag.getBoolean("Angry")) power *= 1.5D;
         if (tag.getBoolean("Plague")) power *= 1.3D;

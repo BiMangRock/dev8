@@ -1,15 +1,23 @@
 # 주민 터렛 모드 (Villager Turret)
 
-터렛을 세워 좀비 무리를 막는 마인크래프트 디펜스 모드입니다. 터렛 12종, 함정, 투사체 강화, 조합 공격, 웨이브 보상, 영웅과 황금 여왕, 나방 마녀, 밤제비, 구름학, 여명, 바우, 너울, 적월, 프리즘 마법사, 설야, 황금 박쥐, 지니 램프, 악마의 룰렛이 들어 있습니다.
+터렛을 세워 좀비 무리를 막는 마인크래프트 디펜스 모드입니다. 터렛 12종, 함정, 투사체 강화, 조합 공격, 웨이브 보상, 영웅과 황금 여왕, 나방 마녀, 밤제비, 구름학, 여명, 바우, 너울, 적월, 프리즘 마법사, 설야, 황금 박쥐, 지니 램프, 악마의 룰렛, 심연이 들어 있습니다.
 
 두 가지 마인크래프트 버전으로 만듭니다. 내용은 같습니다.
 
 | 마인크래프트 | Forge | GeckoLib | 모드 파일 | 코드 |
 |---|---|---|---|---|
-| **1.20.1** | 47.4.10 | 4.8.6 | [v11 jar](https://github.com/BiMangRock/dev8/raw/main/download/changmin_villager_turret-1.20.1-v11.jar) | [`1.20.1`](1.20.1) |
-| **1.18.2** | 40.3.12 | 3.0.57 | [v11 jar](https://github.com/BiMangRock/dev8/raw/main/download/changmin_villager_turret-1.18.2-v11.jar) | [`1.18.2`](1.18.2) |
+| **1.20.1** | 47.4.10 | 4.8.6 | [v12 jar](https://github.com/BiMangRock/dev8/raw/main/download/changmin_villager_turret-1.20.1-v12.jar) | [`1.20.1`](1.20.1) |
+| **1.18.2** | 40.3.12 | 3.0.57 | [v12 jar](https://github.com/BiMangRock/dev8/raw/main/download/changmin_villager_turret-1.18.2-v12.jar) | [`1.18.2`](1.18.2) |
 
 ![터렛 11종](docs/images/v3/turrets.png)
+
+## v12에서 새로 들어간 것
+
+- 심연: 5단계를 깨면 자원 주민 뒤에 문이 열립니다. 층마다 저주를 하나씩 골라 쌓으며 끝없이 내려가고, 5층마다 받고 나갈지 더 걸지 고릅니다. 저주는 55개입니다
+- 서약: 웨이브 전에 "터렛 5기만", "회복 없이" 같은 제한을 스스로 걸면 보상이 최대 3배가 됩니다. 계약서 왼쪽의 서약 갈피에 있습니다
+- 악마의 뒷방: 상점 창 왼쪽의 문으로 들어갑니다. 웨이브 내기, 토큰 슬롯, 영웅 뽑기가 있습니다. 확률이 모두 적혀 있고, 뽑기는 50번 안에 영웅 알이 꼭 나옵니다
+- 악마 본체: 하드 82번을 깨고 받은 증표를 들고 악마를 누르면 결투가 시작됩니다. 3단계로 싸우고 공격은 12가지입니다. 이기면 빛나는 증표와 꼬마 악마의 방울을 받습니다
+- 서버에서 쓰면 서버와 플레이어가 모두 v12로 바꿔야 접속됩니다
 
 ## v11에서 바뀐 것
 
@@ -101,7 +109,7 @@
 |---|---|---|
 | Forge 설치 파일 | [47.4.10](https://maven.minecraftforge.net/net/minecraftforge/forge/1.20.1-47.4.10/forge-1.20.1-47.4.10-installer.jar) | [40.3.12](https://maven.minecraftforge.net/net/minecraftforge/forge/1.18.2-40.3.12/forge-1.18.2-40.3.12-installer.jar) |
 | GeckoLib (꼭 필요) | [4.8.6](https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/software/bernie/geckolib/geckolib-forge-1.20.1/4.8.6/geckolib-forge-1.20.1-4.8.6.jar) | [3.0.57](https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/software/bernie/geckolib/geckolib-forge-1.18/3.0.57/geckolib-forge-1.18-3.0.57.jar) |
-| 모드 | [v11](https://github.com/BiMangRock/dev8/raw/main/download/changmin_villager_turret-1.20.1-v11.jar) | [v11](https://github.com/BiMangRock/dev8/raw/main/download/changmin_villager_turret-1.18.2-v11.jar) |
+| 모드 | [v12](https://github.com/BiMangRock/dev8/raw/main/download/changmin_villager_turret-1.20.1-v12.jar) | [v12](https://github.com/BiMangRock/dev8/raw/main/download/changmin_villager_turret-1.18.2-v12.jar) |
 
 1. Forge를 설치합니다.
 2. GeckoLib과 모드 jar 두 개를 `.minecraft/mods` 폴더에 넣고 Forge로 게임을 켭니다. 서버라면 서버의 `mods` 폴더에도 똑같이 넣습니다.

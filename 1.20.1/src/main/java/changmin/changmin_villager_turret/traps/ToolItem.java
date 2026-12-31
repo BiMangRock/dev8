@@ -23,7 +23,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.Comparator;
 
 /** 한 번 쓰고 없어지는 도구: 신호탄, 수리 키트, 수수께끼 알 */
-abstract class ToolItem extends Item {
+public abstract class ToolItem extends Item {
 
     ToolItem(Properties properties) {
         super(properties);
@@ -31,6 +31,11 @@ abstract class ToolItem extends Item {
 
     /** @return 썼으면 true. 못 썼으면 까닭을 알리고 false */
     abstract boolean use(ServerLevel level, ServerPlayer player, Vec3 ground);
+
+    /** 터렛을 고치는 도구인지 */
+    public boolean repairs() {
+        return this instanceof RepairKit;
+    }
 
     /** 쓸 땅. 못 쓰는 곳이면 null */
     Vec3 spot(ServerPlayer player, BlockPos clicked, UseOnContext context) {

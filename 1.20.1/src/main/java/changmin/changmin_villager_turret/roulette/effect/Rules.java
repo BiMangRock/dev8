@@ -39,6 +39,7 @@ public final class Rules {
         if (live == null) return 1.0D;
         double more = 1.0D + live.deal().sum(Fx.MORE_FOES, 0.2D, 0.5D, 1.0D);
         if (live.has(Fx.ONRUSH)) more *= 2.0D;
+        if (live.has(Fx.COIN_FLIP)) more *= live.count("Coin") == 1 ? 0.5D : live.count("Coin") == 2 ? 2.0D : 1.0D;
         return more / (1.0D + live.deal().reversed(Fx.MORE_FOES, 0.2D, 0.5D, 1.0D));
     }
 

@@ -99,7 +99,7 @@ public final class TurretPlate {
     /** shielded면 도발하는 동안의 금빛 체력 */
     public static void draw(AbstractTurretEntity turret, float height, EntityRenderDispatcher dispatcher, Font font, PoseStack pose, MultiBufferSource buffers,
                             @Nullable Skill skill, boolean shielded) {
-        if (dispatcher.distanceToSqr(turret) > SHOWN * SHOWN) return;
+        if (dispatcher.distanceToSqr(turret) > SHOWN * SHOWN || changmin.changmin_villager_turret.roulette.Live.has(net.minecraft.client.Minecraft.getInstance().player, changmin.changmin_villager_turret.roulette.Fx.ALL_A_DREAM)) return;
         float health = Mth.clamp(turret.getHealth() / turret.getMaxHealth(), 0.0F, 1.0F);
         int color = shielded ? 0xFFBB00 : healthColor(health);
         pose.pushPose();

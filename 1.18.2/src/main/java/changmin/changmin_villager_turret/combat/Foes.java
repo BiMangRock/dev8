@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.combat;
 
+import changmin.changmin_villager_turret.dare.devil.TrueDevilEntity;
 import changmin.changmin_villager_turret.ally.IAlly;
 import changmin.changmin_villager_turret.feature.zombie.Apostle_of_the_End.ApostleOfTheEndEntity;
 import changmin.changmin_villager_turret.feature.zombie.zombie1.ZombieBossEntity;
@@ -38,7 +39,7 @@ public final class Foes {
     }
 
     public static boolean isBoss(Entity entity) {
-        return entity instanceof ZombieBossEntity || entity instanceof ApostleOfTheEndEntity;
+        return entity instanceof ZombieBossEntity || entity instanceof ApostleOfTheEndEntity || entity instanceof TrueDevilEntity;
     }
 
     /** 바닥이 center인 원기둥 안의 생물 */

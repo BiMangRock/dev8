@@ -88,7 +88,7 @@ public class PropRenderer extends FlyingGeoRenderer<RouletteProp> {
             }
         }
         pose.popPose();
-        if (role == Role.COFFER || role == Role.WHEEL) sceneSeen = Util.getMillis();
+        if (role == Role.COFFER || role == Role.WHEEL && !prop.extra().getBoolean("Duel")) sceneSeen = Util.getMillis();
         if (role == Role.WHEEL) this.pour(prop, partialTick, pose, buffers);
         if (!prop.label().getString().isEmpty() && prop.size(partialTick) > 0.5F) this.label(prop, partialTick, pose, buffers);
     }

@@ -22,6 +22,8 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.entity.player.AttackEntityEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
@@ -58,7 +60,7 @@ public final class TurretTroubles {
                 && (look.has(Look.Badge.NAP) || look.has(Look.Badge.STRIKE) || look.has(Look.Badge.CAGE) || look.has(Look.Badge.SILENCE) || look.has(Look.Badge.SCARED));
     }
 
-    private static void rest(AbstractTurretEntity turret, Look.Badge why, int ticks) {
+    static void rest(AbstractTurretEntity turret, Look.Badge why, int ticks) {
         CompoundTag data = turret.getPersistentData();
         CompoundTag rest = data.getCompound(REST);
         rest.putLong(why.name(), turret.level().getGameTime() + ticks);
@@ -104,9 +106,13 @@ public final class TurretTroubles {
     static void tick(Battle battle) {
         List<AbstractTurretEntity> turrets = battle.turrets();
         if (battle.has(Fx.TURRET_NAP) && battle.every(Fx.TURRET_NAP, 12.0D)) {
-            AbstractTurretEntity turret = battle.any(turrets.stream().filter(other -> !isResting(other)).toList());
-            if (turret != null) {
+            // 쉬었음 터렛까지 걸려 있으면 둘이 함께 이불을 덮고 좁니다
+            boolean together = battle.has(Fx.STRIKE);
+            for (int i = 0; i < (together ? 2 : 1); i++) {
+                AbstractTurretEntity turret = battle.any(turrets.stream().filter(other -> !isResting(other)).toList());
+                if (turret == null) break;
                 rest(turret, Look.Badge.NAP, REST_TICKS.get(Look.Badge.NAP));
+                if (together) blanket(battle, turret);
                 battle.sound(SoundEvents.FOX_SLEEP, turret.position(), 1.0F, 1.0F);
                 battle.say("nap", ChatFormatting.YELLOW, turret.getType().getDescription());
             }
@@ -129,6 +135,11 @@ public final class TurretTroubles {
         }
         if (battle.has(Fx.TANGLED_FATE) && battle.age() % 10 == 0) chain(battle);
         for (AbstractTurretEntity turret : turrets) tickRest(battle, turret);
+    }
+
+    private static void blanket(Battle battle, AbstractTurretEntity turret) {
+        Vec3 top = turret.position().add(0.0D, turret.getBbHeight() * 0.55D, 0.0D);
+        battle.scenery.fly(new ItemStack(Items.RED_CARPET), top, top, 2.4D, REST_TICKS.get(Look.Badge.NAP) / 20.0D, 0.0D);
     }
 
     static void stop(Battle battle) {

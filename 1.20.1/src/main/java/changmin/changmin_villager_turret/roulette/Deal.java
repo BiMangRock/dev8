@@ -46,7 +46,7 @@ public record Deal(boolean hard, int stamps, @Nullable Fx special, List<Pick> ba
     }
 
     private int power() {
-        return this.special == Fx.DOUBLE_UP ? 2 : 1;
+        return this.special == Fx.DOUBLE_UP || this.bad.stream().anyMatch(pick -> pick.fx == Fx.DOUBLE_DOWN) ? 2 : 1;
     }
 
     /** 거꾸로 도장이면 나쁜 것이 우리 편에게 걸립니다. */
