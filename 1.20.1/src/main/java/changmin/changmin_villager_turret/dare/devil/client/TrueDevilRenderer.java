@@ -17,7 +17,7 @@ import net.minecraft.util.Mth;
 public class TrueDevilRenderer extends EntityRenderer<TrueDevilEntity> {
 
     private static final ResourceLocation TEXTURE = new ResourceLocation(changmin_villager_turret.MODID, "textures/entity/roulette/true_devil.png");
-    private static final float SCALE = 2.6F * PropModel.BLOCK;
+    private static final float SCALE = 2.6F;
     private static final int MIN_LIGHT = 10;
 
     public TrueDevilRenderer(EntityRendererProvider.Context context) {

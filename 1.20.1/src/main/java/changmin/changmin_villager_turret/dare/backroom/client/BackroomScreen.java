@@ -182,7 +182,7 @@ public class BackroomScreen extends DareWindow {
         }
         pen.nine(0, 170, 24, 24, 198, 48, 101, 72, 3);
         Pen.clip(this.left + 200, this.top + 50, 97, 68);
-        pen.model("roulette/devil", "idle", seconds(), true, 226, 128, 24.0F, 20.0F);
+        pen.model("roulette/devil", "idle", seconds(), true, 224, 136, 88.0F, 20.0F);
         Pen.unclip();
         List<String> line = pen.wrap(tr(placed ? "room.watching" : "room.dare"), 48);
         for (int i = 0; i < Math.min(4, line.size()); i++) pen.text(line.get(i), 251, 60 + i * 11, CREAM, 0);

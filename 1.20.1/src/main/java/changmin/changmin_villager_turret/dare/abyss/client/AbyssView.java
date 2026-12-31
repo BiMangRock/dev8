@@ -24,7 +24,10 @@ public final class AbyssView {
     private static final int CREAM = 0xFDF3D4;
     private static final int DARK = 0x140A1E;
     private static final int WIDE = 150;
-    private static final int ICONS = 10;
+    private static final int ICONS = 4;
+    private static final int MOST_ICONS = 16;
+    /** 보스 체력 막대가 끝나는 높이. 넓은 판은 그 아래에 둡니다. */
+    private static final int BELOW_BOSS = 80;
 
     private static CompoundTag data = new CompoundTag();
     private static long receivedAt;
@@ -141,13 +144,16 @@ public final class AbyssView {
         int y = 6;
         if (!curses.isEmpty()) {
             int columns = Math.min(ICONS, curses.size());
-            int rows = (curses.size() + ICONS - 1) / ICONS;
+            int shown = Math.min(MOST_ICONS, curses.size());
+            int rows = (shown + ICONS - 1) / ICONS;
             int w = Math.max(pen.width(tr("hud_curses")) + 10, columns * 17 + 7);
             pen.frame(4, y, w, 15 + rows * 17, 0xFF8A4FD0, 0xD81A0F28);
             pen.text(tr("hud_curses"), 9, y + 4, 0xB69CCB, 0);
-            for (int i = 0; i < curses.size(); i++) pen.icon(curses.get(i).fx, 8 + i % ICONS * 17, y + 14 + i / ICONS * 17, 16);
+            if (curses.size() > shown) pen.right("+" + (curses.size() - shown), 4 + w - 5, y + 4, 0xFFE08A, 0);
+            for (int i = 0; i < shown; i++) pen.icon(curses.get(i).fx, 8 + i % ICONS * 17, y + 14 + i / ICONS * 17, 16);
             y += 18 + rows * 17;
         }
+        y = Math.max(y, BELOW_BOSS);
         List<ItemStack> prizes = prizes();
         pen.frame(4, y, 118, 34, 0xFF8A4FD0, 0xD81A0F28);
         pen.text(tr("hud_prizes"), 9, y + 4, 0xB69CCB, 0);

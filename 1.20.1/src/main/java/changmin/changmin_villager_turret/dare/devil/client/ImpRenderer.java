@@ -16,7 +16,7 @@ import net.minecraft.util.Mth;
 public class ImpRenderer extends EntityRenderer<ImpEntity> {
 
     private static final ResourceLocation TEXTURE = new ResourceLocation(changmin_villager_turret.MODID, "textures/entity/roulette/devil.png");
-    private static final float SCALE = 0.5F * PropModel.BLOCK;
+    private static final float SCALE = 0.5F;
 
     public ImpRenderer(EntityRendererProvider.Context context) {
         super(context);

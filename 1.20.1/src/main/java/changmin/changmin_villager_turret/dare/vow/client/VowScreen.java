@@ -44,11 +44,11 @@ public class VowScreen extends DareWindow {
         pen.rect(18, 43, 212, 122, 0xFFEFE2CC);
         Vow[] vows = Vow.values();
         for (int i = 0; i < vows.length; i++) this.cell(pen, vows[i], 21 + i % 2 * 104, 45 + i / 2 * 29);
-        pen.text(tr("vow.reward"), 28, 181, INK, 0);
-        pen.text(tr("vow.times", Vow.times(this.mask)), 28, 193, RED, 0);
+        pen.center(tr("vow.reward"), 52, 180, 0xFFF3D4, 0);
+        pen.big(tr("vow.times", Vow.times(this.mask)), 52, 190, 1.0F, 0xFFDC62, 0);
         int count = Vow.count(this.mask);
-        pen.text(count == 0 ? tr("vow.none") : tr("vow.count", count), 80, 181, INK, 0);
-        pen.text(tr("vow.all", Vow.times((1 << vows.length) - 1)), 80, 193, SOFT, 0);
+        pen.fit(count == 0 ? tr("vow.none") : tr("vow.count", count), 118, 181, 62, INK, 0);
+        pen.fit(tr("vow.all", Vow.times((1 << vows.length) - 1)), 118, 193, 62, SOFT, 0);
         boolean over = this.area(152, 178, 74, 22, () -> {
             sound(SoundEvents.UI_BUTTON_CLICK.value(), 0.8F);
             DareNetwork.ask(DareAsk.Kind.VOWS, this.villager, this.mask);

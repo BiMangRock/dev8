@@ -1,0 +1,4 @@
+{
+ "parent": "item/generated",
+ "textures": {"layer0": "changmin_villager_turret:item/little_devil_bell"}
+}

@@ -50,7 +50,7 @@ final class DevilAttacks {
     private static final int FIRST_TICKS = 100;
     private static final int[] PAUSE = {0, 320, 280, 200};
     private static final ParticleOptions RED = new DustParticleOptions(new Vector3f(0.95F, 0.12F, 0.14F), 1.6F);
-    private static final double WHEEL_SIZE = 1.35D;
+    private static final double WHEEL_SIZE = 1.9D;
     private static final int NAP_TICKS = 160;
     private static final int STOP_TICKS = 100;
     private static final int CLONE_TICKS = 260;
@@ -92,7 +92,7 @@ final class DevilAttacks {
 
     /** 바퀴는 언제나 악마의 등 뒤에 있습니다. */
     private Vec3 wheelAt() {
-        return this.devil.position().add(Vec3.directionFromRotation(0.0F, this.devil.yBodyRot).scale(-1.9D)).add(0.0D, 0.3D, 0.0D);
+        return this.devil.position().add(Vec3.directionFromRotation(0.0F, this.devil.yBodyRot).scale(-2.4D)).add(0.0D, 0.2D, 0.0D);
     }
 
     void write(CompoundTag news) {

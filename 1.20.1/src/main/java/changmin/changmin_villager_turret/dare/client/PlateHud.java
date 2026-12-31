@@ -23,6 +23,9 @@ public final class PlateHud {
     private static final int GOLD = 0xFFE08A;
     private static final int DARK = 0x140A1E;
     private static final int X = 6;
+    private static final int COLUMNS = 4;
+    /** 보스 체력 막대가 끝나는 높이. 넓은 판은 그 아래에 둡니다. */
+    private static final int BELOW_BOSS = 80;
 
     private static CompoundTag vows = new CompoundTag();
     private static long vowsAt;
@@ -50,18 +53,19 @@ public final class PlateHud {
         if (mask != 0 && now - vowsAt < STALE_MS) y = drawVows(pen, mask, y);
         if (!bet.contains("Stake")) return;
         long since = now - betAt;
-        if (since < (bet.getInt("Result") == 0 ? STALE_MS : RESULT_MS)) drawBet(pen, y);
+        if (since < (bet.getInt("Result") == 0 ? STALE_MS : RESULT_MS)) drawBet(pen, Math.max(y, BELOW_BOSS));
     }
 
     private static int drawVows(Pen pen, int mask, int y) {
         List<Vow> kept = new ArrayList<>();
         for (Vow vow : Vow.values()) if (vow.in(mask)) kept.add(vow);
         String times = I18n.get("changmin_villager_turret.dare.vow.hud", Vow.times(mask));
-        int width = Math.max(kept.size() * 18 + 10, pen.width(times) + 12);
-        pen.frame(X, y, width, 37, 0xFFA98BD6, 0xD822142E);
-        for (int i = 0; i < kept.size(); i++) pen.icon(kept.get(i).icon, X + 5 + i * 18, y + 5, 16);
-        pen.text(times, X + 6, y + 25, GOLD, DARK);
-        y += 40;
+        int width = Math.max(Math.min(COLUMNS, kept.size()) * 18 + 8, pen.width(times) + 12);
+        int rows = (kept.size() + COLUMNS - 1) / COLUMNS * 18;
+        pen.frame(X, y, width, 19 + rows, 0xFFA98BD6, 0xD822142E);
+        for (int i = 0; i < kept.size(); i++) pen.icon(kept.get(i).icon, X + 5 + i % COLUMNS * 18, y + 5 + i / COLUMNS * 18, 16);
+        pen.text(times, X + 6, y + 7 + rows, GOLD, DARK);
+        y += 22 + rows;
         if (Vow.FIVE_TURRETS.in(mask)) {
             int turrets = vows.getInt("Turrets");
             boolean full = turrets >= Vow.MOST_TURRETS;
