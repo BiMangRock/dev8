@@ -328,12 +328,14 @@ public final class AbyssRun {
         DareRecords.get((ServerLevel) villager.level).give(run.getUUID(RUNNER), gifts);
         tell(villager, text("left", run.getInt(FLOOR) - 1).withStyle(ChatFormatting.GOLD));
         play(villager, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE);
+        WaveDirector.setCleared(villager, true);
         finish(villager);
     }
 
     private static void lose(AbstractResourceVillagerEntity villager, CompoundTag run) {
         tell(villager, text("lost", run.getInt(FLOOR)).withStyle(ChatFormatting.RED));
         play(villager, ModSounds.WAVE_FAIL.get());
+        WaveDirector.setCleared(villager, false);
         finish(villager);
     }
 

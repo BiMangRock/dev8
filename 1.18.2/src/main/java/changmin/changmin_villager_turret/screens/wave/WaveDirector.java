@@ -128,6 +128,11 @@ public final class WaveDirector {
         return villager.getPersistentData().getInt(STREAK);
     }
 
+    /** 심연에서 나올 때, 안내판에 막았다고 나올지 */
+    public static void setCleared(Entity villager, boolean cleared) {
+        villager.getPersistentData().putBoolean(RESULT, cleared);
+    }
+
     /** 방금 끝난 웨이브를 깼는지 */
     public static boolean lastCleared(Entity villager) {
         return villager.getPersistentData().getBoolean(RESULT);
