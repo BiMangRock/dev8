@@ -43,7 +43,7 @@ final class FoeBars {
     }
 
     static void draw(WorldPaint paint, ClientLevel level, float partialTick) {
-        if (!SignsClientConfig.FOE_BARS.get()) return;
+        if (!SignsClientConfig.FOE_BARS.get() || changmin.changmin_villager_turret.roulette.Live.has(net.minecraft.client.Minecraft.getInstance().player, changmin.changmin_villager_turret.roulette.Fx.ALL_A_DREAM)) return;
         long now = Util.getMillis();
         float step = Math.min(200L, now - drawnAt) / 1000.0F * TRAIL_SPEED;
         drawnAt = now;

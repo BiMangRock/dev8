@@ -175,7 +175,7 @@ public final class FightEvents {
             foe.heal(amount);
             battle.level.sendParticles(ParticleTypes.DAMAGE_INDICATOR, foe.getX(), foe.getY() + foe.getBbHeight() + 0.2D, foe.getZ(), 2, 0.2D, 0.1D, 0.2D, 0.0D);
         }
-        double quick = battle.sum(Fx.QUICK_FOES, 0.15D, 0.3D, 0.6D);
+        double quick = battle.sum(Fx.QUICK_FOES, 0.15D, 0.3D, 0.6D) + 0.15D * battle.times(Fx.YAREU);
         if (extraHit || source.getDirectEntity() != foe || !battle.chance(quick)) return;
         battle.scenery.later(0.55D, () -> {
             if (!foe.isAlive() || !unit.isAlive() || foe.distanceToSqr(unit) > 16.0D || Foes.isHeld(foe)) return;

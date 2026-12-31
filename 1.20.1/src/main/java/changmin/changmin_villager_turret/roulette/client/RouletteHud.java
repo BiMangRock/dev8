@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.roulette.client;
 
+import changmin.changmin_villager_turret.dare.abyss.client.AbyssView;
 import changmin.changmin_villager_turret.changmin_villager_turret;
 import changmin.changmin_villager_turret.roulette.Deal;
 import changmin.changmin_villager_turret.roulette.Deal.Pick;
@@ -43,13 +44,13 @@ public final class RouletteHud {
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END || Minecraft.getInstance().player == null) return;
-        while (RouletteClient.DEAL_KEY.consumeClick()) DealScreen.open();
+        while (RouletteClient.DEAL_KEY.consumeClick()) if (!AbyssView.openByKey()) DealScreen.open();
     }
 
     static void render(GuiGraphics gui, int width, int height) {
         Minecraft mc = Minecraft.getInstance();
         drawnBottom = 0;
-        if (mc.player == null || mc.options.renderDebug) return;
+        if (mc.player == null || mc.options.renderDebug || AbyssView.covers()) return;
         Live live = Live.near(mc.player);
         if (live == null || mc.screen instanceof DealScreen) return;
         Deal deal = live.deal();

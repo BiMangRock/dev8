@@ -1,5 +1,9 @@
 package changmin.changmin_villager_turret.screens.client.window;
 
+import changmin.changmin_villager_turret.dare.client.Pen;
+import changmin.changmin_villager_turret.dare.net.DareAsk;
+import changmin.changmin_villager_turret.dare.net.DareNetwork;
+import changmin.changmin_villager_turret.roulette.Fx;
 import changmin.changmin_villager_turret.api.ShotUpgrades;
 import changmin.changmin_villager_turret.registry.ModItems;
 import changmin.changmin_villager_turret.screens.menu.Payment;
@@ -200,6 +204,7 @@ public class ShopScreen extends TurretWindow<ShopMenu> {
         int x = 8;
         for (Tab each : Tab.values()) if (each != Tab.LOYAL) x = tab(x, 28, each.width, tr("shop.tab." + each.key()), each == this.tab, () -> show(each));
         drawPurse();
+        drawBackroom();
         if (this.tab != Tab.SHOTS && this.tab != Tab.RARE && this.tab != Tab.LOYAL) drawBundles();
         if (this.state == null) return;
         this.loyal.drawChip(this.tab == Tab.LOYAL, () -> show(this.tab == Tab.LOYAL ? Tab.TURRETS : Tab.LOYAL));
@@ -223,6 +228,15 @@ public class ShopScreen extends TurretWindow<ShopMenu> {
         this.tab = next;
         this.sure = false;
         this.shownAt = seconds();
+    }
+
+    /** 창 왼쪽에 붙은 뒷방 문. 내기와 슬롯과 뽑기가 있습니다. */
+    private void drawBackroom() {
+        boolean over = area(-30, 46, 32, 40, click(() -> DareNetwork.ask(DareAsk.Kind.BACKROOM, 0, 0)), plain("changmin_villager_turret.dare.room.title"), plain("changmin_villager_turret.dare.room.about"));
+        (over ? WindowArt.TAB_HOVER : WindowArt.TAB).stretch(this.gui, -30, 46, 32, 40, 3);
+        Pen pen = new Pen(this.gui);
+        pen.icon(Fx.DEVIL_PICKS, -24, 50, 20);
+        center(plain("changmin_villager_turret.dare.room.short"), -30, 32, 74, CREAM, PLAIN_SHADOW);
     }
 
     private void drawPurse() {

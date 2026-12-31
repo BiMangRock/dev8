@@ -50,6 +50,8 @@ public final class PropModel {
 
     /** 도안 32칸 = 1블록 */
     static final float SCALE = 0.5F;
+    /** 다른 묶음에서 32칸 도안을 그릴 때 */
+    public static final float BLOCK = SCALE;
     /** 조각상, 미니 동상, 왕좌처럼 두 배 더 촘촘하게 그린 도안 (64칸 = 1블록) */
     static final float FINE_SCALE = 0.25F;
 

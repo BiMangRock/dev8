@@ -34,7 +34,9 @@ public class RouletteProp extends ClipEntity {
     public enum Role {
         DECOR(0.5F, 0.5F), DEVIL(1.0F, 2.0F), PAPER(1.6F, 1.9F), STAMP(0.7F, 1.0F), WHEEL(2.4F, 4.3F), CARD(0.9F, 1.2F), COFFER(1.5F, 1.3F), GIFT(0.9F, 0.9F),
         /** 효과 그림 하나 */
-        ICON(0.5F, 0.5F);
+        ICON(0.5F, 0.5F),
+        /** 때리거나 눌러야 하는 큰 물건 (악마 본체의 주사위, 카드, 계약서) */
+        TARGET(1.7F, 1.9F);
 
         private final float width;
         private final float height;
@@ -225,7 +227,7 @@ public class RouletteProp extends ClipEntity {
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (source.getEntity() instanceof ServerPlayer player && source.getDirectEntity() == player && this.stage != null) this.stage.use(this, player, true);
+        if (source.getEntity() instanceof ServerPlayer player && (source.getDirectEntity() == player || this.role() == Role.TARGET) && this.stage != null) this.stage.use(this, player, true);
         return false;
     }
 

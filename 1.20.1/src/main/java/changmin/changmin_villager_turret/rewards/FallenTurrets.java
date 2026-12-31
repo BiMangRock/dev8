@@ -5,6 +5,8 @@ import changmin.changmin_villager_turret.feature.turret.common.TurretInteraction
 import changmin.changmin_villager_turret.feature.turret.common.AbstractResourceVillagerEntity;
 import changmin.changmin_villager_turret.feature.turret.common.TurretOwnership;
 import changmin.changmin_villager_turret.screens.wave.WaveDirector;
+import changmin.changmin_villager_turret.dare.abyss.AbyssRun;
+import changmin.changmin_villager_turret.roulette.Fx;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -36,6 +38,7 @@ public final class FallenTurrets extends SavedData {
     private static final String POS = "Pos";
     private static final String TURRET = "Turret";
     private static final String OWNER = "Owner";
+    private static final String LOCKED = "Locked";
 
     /** 마지막에 쓰러진 것이 맨 앞 */
     private final Deque<CompoundTag> fallen = new ArrayDeque<>();
@@ -58,6 +61,9 @@ public final class FallenTurrets extends SavedData {
         CompoundTag entry = new CompoundTag();
         entry.put(TURRET, data);
         entry.put(POS, NbtUtils.writeBlockPos(turret.blockPosition()));
+        // 인생은 실전이야: 이 심연이 끝날 때까지 종이 듣지 않습니다
+        level.getEntitiesOfClass(AbstractResourceVillagerEntity.class, turret.getBoundingBox().inflate(WaveDirector.RANGE), one -> AbyssRun.has(one, Fx.REAL_LIFE))
+                .stream().findFirst().ifPresent(one -> entry.putUUID(LOCKED, one.getUUID()));
         UUID owner = TurretOwnership.getOwner(turret);
         if (owner != null) entry.putUUID(OWNER, owner);
         get(level).push(entry);
@@ -76,6 +82,7 @@ public final class FallenTurrets extends SavedData {
         for (Iterator<CompoundTag> it = data.fallen.iterator(); it.hasNext(); ) {
             CompoundTag entry = it.next();
             if (entry.hasUUID(OWNER) && !entry.getUUID(OWNER).equals(player)) continue;
+            if (entry.hasUUID(LOCKED) && AbyssRun.isLocked(level, entry.getUUID(LOCKED))) continue;
             it.remove();
             data.setDirty();
             return entry;

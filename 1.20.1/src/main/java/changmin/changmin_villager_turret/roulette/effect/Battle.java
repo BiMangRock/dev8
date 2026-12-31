@@ -67,6 +67,7 @@ public final class Battle {
         this.refresh();
         Timeline.start(this);
         TurretTroubles.start(this);
+        Curses.start(this);
         TurretPower.start(this);
         Helpers.start(this);
         PlayerEffects.start(this);
@@ -81,6 +82,7 @@ public final class Battle {
         FoePower.tick(this);
         FoeTricks.tick(this);
         FoeWeakness.tick(this);
+        Curses.tick(this);
         Guests.tick(this);
         Field.tick(this);
         Timeline.tick(this);
@@ -95,6 +97,7 @@ public final class Battle {
 
     /** 걸린 것을 모두 거둡니다. 주민이 멀어져 잠깐 사라질 때도 부르고, 다시 불러오면 이어집니다. */
     public void stop() {
+        Curses.stop(this);
         this.scenery.end();
         this.scenery = this.newScenery();
         Guests.forget(this);

@@ -1,5 +1,9 @@
 package changmin.changmin_villager_turret.roulette.client;
 
+import changmin.changmin_villager_turret.dare.client.Pen;
+import changmin.changmin_villager_turret.dare.net.DareAsk;
+import changmin.changmin_villager_turret.dare.net.DareNetwork;
+import changmin.changmin_villager_turret.roulette.Fx;
 import changmin.changmin_villager_turret.roulette.Roller;
 import changmin.changmin_villager_turret.roulette.net.OpenContract;
 import changmin.changmin_villager_turret.roulette.net.RouletteNetwork;
@@ -25,6 +29,7 @@ public class ContractScreen extends ContractWindow {
     private static final int GO_X = 156;
     private static final int GO_Y = 178;
     private static final int[] TAB_Y = {30, 70};
+    private static final int VOW_Y = 110;
     private static final int HOLD_TICKS = 8;
 
     private final int devilId;
@@ -89,6 +94,11 @@ public class ContractScreen extends ContractWindow {
         return -1;
     }
 
+    /** 서약 쪽으로 가는 갈피 */
+    private boolean onVow(double mouseX, double mouseY) {
+        return inside(mouseX, mouseY, this.left - 28, this.top + VOW_Y, 30, 36);
+    }
+
     private int stepAt(double mouseX, double mouseY) {
         if (inside(mouseX, mouseY, this.left + MINUS_X, this.top + STEP_Y, 14, 14)) return -1;
         return inside(mouseX, mouseY, this.left + PLUS_X, this.top + STEP_Y, 14, 14) ? 1 : 0;
@@ -103,7 +113,10 @@ public class ContractScreen extends ContractWindow {
         int tab = this.tabAt(mouseX, mouseY);
         int cell = this.cellAt(mouseX, mouseY);
         int step = this.stepAt(mouseX, mouseY);
-        if (tab >= 0) {
+        if (this.onVow(mouseX, mouseY)) {
+            this.click(1.0F);
+            DareNetwork.ask(DareAsk.Kind.VOW_PAGE, 0, 0);
+        } else if (tab >= 0) {
             if (this.hard != (tab == 1)) {
                 this.setMode(tab == 1);
                 this.click(1.0F);
@@ -168,6 +181,13 @@ public class ContractScreen extends ContractWindow {
     public void render(GuiGraphics gui, int mouseX, int mouseY, float partialTick) {
         float since = (Util.getMillis() - this.shownAt) / 1000.0F;
         for (int i = 0; i < 2; i++) if (this.hard != (i == 1)) part(gui, i == 0 ? Part.TAB_EASY : Part.TAB_HARD, this.left - 28, this.top + TAB_Y[i]);
+        Pen pen = new Pen(gui);
+        int vow = this.top + VOW_Y;
+        pen.rect(this.left - 27, vow, 29, 36, 0xFF3A1A12);
+        pen.rect(this.left - 28, vow + 1, 29, 34, 0xFF3A1A12);
+        pen.rect(this.left - 27, vow + 1, 28, 34, this.onVow(mouseX, mouseY) ? 0xFFE9D9FF : 0xFFC9B3E6);
+        pen.icon(Fx.ENDURE_STAMP, this.left - 21, vow + 5, 16);
+        pen.center(tr("vow"), this.left - 13, vow + 23, 0x3A1A5A, 0);
         this.background(gui);
         part(gui, this.hard ? Part.TAB_HARD_ON : Part.TAB_EASY_ON, this.left - 24, this.top + TAB_Y[this.hard ? 1 : 0]);
 
@@ -240,6 +260,9 @@ public class ContractScreen extends ContractWindow {
         if (tab >= 0) {
             lines.add(line(tab == 0 ? "easy" : "hard").withStyle(tab == 0 ? ChatFormatting.RED : ChatFormatting.LIGHT_PURPLE));
             lines.add(line(tab == 0 ? "easy_desc" : "hard_desc").withStyle(ChatFormatting.GRAY));
+        } else if (this.onVow(mouseX, mouseY)) {
+            lines.add(line("vow").withStyle(ChatFormatting.LIGHT_PURPLE));
+            lines.add(line("vow_desc").withStyle(ChatFormatting.GRAY));
         } else if (n >= 1 && n <= this.most()) {
             lines.add(line("count", n).withStyle(ChatFormatting.GOLD));
             lines.add(n == this.most() ? line("count_all", n) : line("count_desc", n));

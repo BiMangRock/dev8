@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.roulette;
 
+import changmin.changmin_villager_turret.dare.devil.TrueDevilEntity;
 import changmin.changmin_villager_turret.api.WaveEvent;
 import changmin.changmin_villager_turret.changmin_villager_turret;
 import changmin.changmin_villager_turret.feature.turret.common.AbstractResourceVillagerEntity;
@@ -58,7 +59,7 @@ public final class Roulette {
 
     /** 악마의 장면이 끝날 때까지 이 주민의 웨이브는 흐르지 않습니다. */
     public static boolean isHeld(Entity villager) {
-        return !HELD.isEmpty() && HELD.contains(villager.getUUID());
+        return !HELD.isEmpty() && HELD.contains(villager.getUUID()) || TrueDevilEntity.isDueling(villager);
     }
 
     @Nullable
@@ -104,6 +105,7 @@ public final class Roulette {
 
     private static void begin(AbstractResourceVillagerEntity villager, Show.Result result) {
         HELD.remove(villager.getUUID());
+        if (result.duel() && villager.isAlive()) TrueDevilEntity.start(villager, result.signer());
         if (result.deal() == null || result.signer() == null || !villager.isAlive()) return;
         start(villager, result.deal(), result.signer());
     }
@@ -117,6 +119,23 @@ public final class Roulette {
         Battle battle = new Battle(live);
         BATTLES.put(live, battle);
         battle.start();
+        sync((ServerLevel) villager.level());
+    }
+
+    /** 심연의 한 층에 저주를 겁니다. 도장 기록과 보상은 건드리지 않습니다. */
+    public static void startFloor(AbstractResourceVillagerEntity villager, Deal deal, UUID runner) {
+        stopFloor(villager);
+        Live live = Live.start(villager, deal, runner);
+        Battle battle = new Battle(live);
+        BATTLES.put(live, battle);
+        battle.start();
+        sync((ServerLevel) villager.level());
+    }
+
+    public static void stopFloor(AbstractResourceVillagerEntity villager) {
+        Live live = Live.of(villager);
+        if (live == null) return;
+        stop(live);
         sync((ServerLevel) villager.level());
     }
 
