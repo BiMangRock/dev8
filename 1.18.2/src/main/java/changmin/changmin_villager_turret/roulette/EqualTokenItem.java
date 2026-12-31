@@ -1,5 +1,6 @@
 package changmin.changmin_villager_turret.roulette;
 
+import changmin.changmin_villager_turret.dare.DareModule;
 import changmin.changmin_villager_turret.changmin_villager_turret;
 import changmin.changmin_villager_turret.rewards.PropItem;
 import changmin.changmin_villager_turret.roulette.effect.Looks;
@@ -10,7 +11,10 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -57,9 +61,20 @@ public class EqualTokenItem extends PropItem {
 
         @SubscribeEvent
         public static void onTick(TickEvent.PlayerTickEvent event) {
-            if (event.phase != TickEvent.Phase.END || event.side != LogicalSide.SERVER || event.player.tickCount % 20 != 0) return;
-            boolean shown = wants(event.player) && event.player.getInventory().contains(new ItemStack(RouletteModule.EQUAL_TOKEN.get()));
+            if (event.phase != TickEvent.Phase.END || event.side != LogicalSide.SERVER) return;
+            // 빛나는 증표를 지니면 뿔에 불이 붙습니다
+            if (event.player.tickCount % 6 == 0 && Looks.of(event.player).isProud() && event.player.getInventory().contains(new ItemStack(DareModule.SHINING_TOKEN.get()))) flames(event.player);
+            if (event.player.tickCount % 20 != 0) return;
+            boolean shown = wants(event.player) && (event.player.getInventory().contains(new ItemStack(RouletteModule.EQUAL_TOKEN.get()))
+                    || event.player.getInventory().contains(new ItemStack(DareModule.SHINING_TOKEN.get())));
             if (Looks.of(event.player).isProud() != shown) Looks.proud(event.player, shown);
+        }
+
+        private static void flames(Player player) {
+            Vec3 side = Vec3.directionFromRotation(0.0F, player.yHeadRot + 90.0F).scale(0.24D);
+            for (int way = -1; way <= 1; way += 2) {
+                ((ServerLevel) player.level).sendParticles(ParticleTypes.SMALL_FLAME, player.getX() + side.x * way, player.getY() + player.getBbHeight() + 0.42D, player.getZ() + side.z * way, 1, 0.02D, 0.03D, 0.02D, 0.002D);
+            }
         }
 
         @SubscribeEvent

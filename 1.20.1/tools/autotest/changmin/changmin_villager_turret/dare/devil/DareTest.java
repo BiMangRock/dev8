@@ -75,4 +75,35 @@ public final class DareTest {
             System.out.println("SHOT bag " + player(server).getInventory().items.stream().filter(stack -> !stack.isEmpty()).toList());
         }
     }
+
+    /** 심연의 저주를 여러 개 걸고 층의 남은 시간을 줄입니다. 부를 때마다 다음 묶음 */
+    public static final class Curses {
+        private static int set;
+        private static final changmin.changmin_villager_turret.dare.abyss.Curse[] ALL = changmin.changmin_villager_turret.dare.abyss.Curse.values();
+
+        public static void run(MinecraftServer server) {
+            int from = set++ * 14;
+            int[] curses = java.util.stream.IntStream.range(from, Math.min(ALL.length, from + 14)).toArray();
+            all(server, AbstractResourceVillagerEntity.class).forEach(one -> {
+                net.minecraft.nbt.CompoundTag run = one.getPersistentData().getCompound("cvt_abyss");
+                run.putIntArray("Curses", curses);
+                run.remove("Offer");
+                run.putInt("Floor", 11);
+                run.putInt("Left", 1);
+            });
+            System.out.println("SHOT curses " + java.util.Arrays.stream(curses).mapToObj(i -> ALL[i].name()).toList());
+        }
+    }
+
+    /** 남은 좀비를 없애고 층을 끝냅니다. */
+    public static final class EndFloor {
+        public static void run(MinecraftServer server) {
+            all(server, AbstractResourceVillagerEntity.class).forEach(one -> {
+                one.allFoes().forEach(Entity::discard);
+                one.getPersistentData().getCompound("cvt_abyss").putInt("Left", 1);
+            });
+        }
+    }
+
+    public static final class Fork5 { public static void run(MinecraftServer server) { all(server, AbstractResourceVillagerEntity.class).forEach(one -> one.getPersistentData().getCompound("cvt_abyss").putInt("Floor", 15)); } }
 }

@@ -3,6 +3,8 @@ package changmin.changmin_villager_turret.screens.wave;
 import changmin.changmin_villager_turret.api.ModSounds;
 import changmin.changmin_villager_turret.changmin_villager_turret;
 import changmin.changmin_villager_turret.api.WaveEvent;
+import changmin.changmin_villager_turret.dare.abyss.AbyssGateEntity;
+import changmin.changmin_villager_turret.dare.abyss.AbyssRun;
 import changmin.changmin_villager_turret.api.WaveMutation;
 import changmin.changmin_villager_turret.feature.animation.AnimatedUnit;
 import changmin.changmin_villager_turret.feature.animation.UnitAnimationSet;
@@ -170,11 +172,13 @@ public final class WaveDirector {
 
     /** 반복으로 늘어난 좀비 체력의 비율 */
     public static double extraHealth(AbstractResourceVillagerEntity villager) {
+        if (AbyssRun.isOn(villager)) return AbyssRun.extraHealth(villager);
         return Math.min(ScreensConfig.REPEAT_HEALTH_MAX.get(), ScreensConfig.REPEAT_HEALTH.get() * Math.max(0, repeat(villager) - 1));
     }
 
     /** 반복으로 늘어난, 한꺼번에 있을 수 있는 좀비 수 */
     public static int extraFoes(AbstractResourceVillagerEntity villager) {
+        if (AbyssRun.isOn(villager)) return AbyssRun.extraFoes(villager);
         return Math.min(ScreensConfig.REPEAT_COUNT_MAX.get(), ScreensConfig.REPEAT_COUNT.get() * Math.max(0, repeat(villager) - 1));
     }
 
@@ -213,7 +217,7 @@ public final class WaveDirector {
 
     /** 쉬는 시간을 끝내고 다음 웨이브(못 막았으면 같은 웨이브)를 바로 시작합니다. (시작 발판) */
     public static boolean startEarly(AbstractResourceVillagerEntity villager) {
-        if (villager.isCombatPhase() || isActive(villager)) return false;
+        if (villager.isCombatPhase() || isActive(villager) || AbyssRun.isOn(villager)) return false;
         villager.getPersistentData().putBoolean(EARLY, true);
         villager.skipPhase();
         return true;
@@ -263,6 +267,32 @@ public final class WaveDirector {
         playToAll(villager, ModSounds.WAVE_START);
         if (!mutations(villager).isEmpty()) playToAll(villager, ModSounds.WAVE_MUTATION);
         MinecraftForge.EVENT_BUS.post(new WaveEvent.Started(villager, number, villager.getTurretLevel(), data.getBoolean(EARLY)));
+    }
+
+    // ── 심연의 한 층 ──
+
+    /** 웨이브 번호와 기록은 그대로 두고, 싸우는 데 필요한 것만 켭니다. */
+    public static void beginFloor(AbstractResourceVillagerEntity villager, boolean boss) {
+        CompoundTag data = villager.getPersistentData();
+        data.putInt(STARTS, data.getInt(STARTS) + 1);
+        data.putBoolean(ACTIVE, true);
+        data.put(MUTATIONS, new ListTag());
+        data.putBoolean(WEATHER, false);
+        data.remove(DAY_TIME);
+        data.putBoolean(BOSS, boss);
+        for (AbstractTurretEntity turret : villager.level.getEntitiesOfClass(AbstractTurretEntity.class, villager.getBoundingBox().inflate(RANGE))) TurretStats.resetWave(turret);
+    }
+
+    public static void tickFloor(AbstractResourceVillagerEntity villager) {
+        tickEffects((ServerLevel) villager.level, villager);
+    }
+
+    public static void endFloor(AbstractResourceVillagerEntity villager) {
+        CompoundTag data = villager.getPersistentData();
+        if (!data.getBoolean(ACTIVE)) return;
+        data.putBoolean(ACTIVE, false);
+        data.remove(BOSS);
+        restoreSky((ServerLevel) villager.level, villager);
     }
 
     private static void announce(Entity villager, WaveMutation mutation) {
@@ -326,12 +356,13 @@ public final class WaveDirector {
             WaveBanner banner = new WaveBanner(WaveBanner.Kind.RETRY, villager.getTurretLevel(), 0, List.of());
             for (ServerPlayer player : playersNear(villager)) ScreensNetwork.send(player, banner);
         }
+        if (cleared && villager.getTurretLevel() >= LAST_STAGE) AbyssGateEntity.open(villager);
         MinecraftForge.EVENT_BUS.post(new WaveEvent.Ended(villager, data.getInt(NUMBER), villager.getTurretLevel(), early,
                 cleared, !data.getBoolean(LOST), streak, golden));
     }
 
     /** 웨이브를 막아 낸 자원 주민과 가까운 터렛들이 만세를 합니다. */
-    private static void cheer(AbstractResourceVillagerEntity villager) {
+    public static void cheer(AbstractResourceVillagerEntity villager) {
         for (LivingEntity one : villager.level.getEntitiesOfClass(LivingEntity.class, villager.getBoundingBox().inflate(CHEER_RANGE), LivingEntity::isAlive)) {
             if (!(one instanceof AbstractTurretEntity || one instanceof AbstractResourceVillagerEntity) || !(one instanceof AnimatedUnit unit)) continue;
             if (unit.animationSet().actions().contains(UnitAnimationSet.CHEER)) unit.getAnimator().playIfFree(UnitAnimationSet.CHEER);
@@ -340,7 +371,12 @@ public final class WaveDirector {
 
     /** 자원 주민이 싸우다 쓰러졌습니다. 웨이브를 실패로 끝냅니다. 이미 끝났으면 아무 일도 없습니다. */
     public static void fail(AbstractResourceVillagerEntity villager) {
-        if (!(villager.level instanceof ServerLevel level) || !isActive(villager)) return;
+        if (!(villager.level instanceof ServerLevel level) || !isActive(villager) && !AbyssRun.isOn(villager)) return;
+        if (AbyssRun.isOn(villager)) {
+            AbyssRun.fallen(villager);
+            FALLEN.add(villager.getUUID());
+            return;
+        }
         CompoundTag data = villager.getPersistentData();
         boolean golden = mutations(villager).contains(WaveMutation.GOLDEN);
         boolean early = data.getBoolean(EARLY);

@@ -12,11 +12,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /** 효과 그림. 바퀴와 카드에서는 아이템처럼 두께 있는 조각으로, 창에서는 한 장으로 모은 그림에서 잘라 씁니다. */
-final class FxModels {
+public final class FxModels {
 
-    static final ResourceLocation SHEET = new ResourceLocation(changmin_villager_turret.MODID, "textures/gui/roulette_icons.png");
-    static final int SHEET_SIZE = 256;
-    static final int ICON = 16;
+    public static final ResourceLocation SHEET = new ResourceLocation(changmin_villager_turret.MODID, "textures/gui/roulette_icons.png");
+    public static final int SHEET_SIZE = 256;
+    public static final int ICON = 16;
     /** 모델을 그릴 때 광택 같은 아이템의 성질이 붙지 않게 하는 빈 종이 */
     private static final ItemStack BLANK = new ItemStack(Items.PAPER);
 
@@ -26,11 +26,11 @@ final class FxModels {
         return new ResourceLocation(changmin_villager_turret.MODID, "item/roulette/" + fx.id());
     }
 
-    static int u(Fx fx) {
+    public static int u(Fx fx) {
         return fx.ordinal() % (SHEET_SIZE / ICON) * ICON;
     }
 
-    static int v(Fx fx) {
+    public static int v(Fx fx) {
         return fx.ordinal() / (SHEET_SIZE / ICON) * ICON;
     }
 

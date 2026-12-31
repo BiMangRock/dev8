@@ -2,6 +2,9 @@ package changmin.changmin_villager_turret.feature.turret.common;
 
 import changmin.changmin_villager_turret.roulette.Roulette;
 import changmin.changmin_villager_turret.roulette.effect.Rules;
+import changmin.changmin_villager_turret.roulette.effect.Curses;
+import changmin.changmin_villager_turret.dare.abyss.AbyssGateEntity;
+import changmin.changmin_villager_turret.dare.abyss.AbyssRun;
 import net.minecraft.sounds.SoundEvent;
 import changmin.changmin_villager_turret.api.ModSounds;
 import changmin.changmin_villager_turret.api.UnitVoice;
@@ -191,12 +194,18 @@ public abstract class AbstractResourceVillagerEntity extends PathfinderMob imple
             this.animator.tickServer();
             // 악마가 와 있는 동안에는 웨이브의 시간이 멈춥니다
             if (Roulette.isHeld(this)) return;
-            if (this.extraCombatTicks > 0 && this.isCombatPhase()) this.extraCombatTicks--;
-            else this.totalTicksAlive++;
+            AbyssGateEntity.keep(this);
+            if (AbyssRun.isOn(this)) {
+                // 심연에 내려가 있는 동안에는 보통 웨이브의 시간이 흐르지 않습니다
+                AbyssRun.tick(this);
+            } else {
+                if (this.extraCombatTicks > 0 && this.isCombatPhase()) this.extraCombatTicks--;
+                else this.totalTicksAlive++;
 
-            // 시간 경과에 따른 전투/정비 페이즈 정보 실시간 갱신 및 동기화
-            updatePhaseInfo();
-            WaveDirector.tick(this);
+                // 시간 경과에 따른 전투/정비 페이즈 정보 실시간 갱신 및 동기화
+                updatePhaseInfo();
+                WaveDirector.tick(this);
+            }
 
             // 전투 기간에만 15초 타이머가 흘러가며 자원과 좀비를 동시 스폰시킵니다.
             if (this.isCombatPhase()) {
@@ -223,6 +232,7 @@ public abstract class AbstractResourceVillagerEntity extends PathfinderMob imple
 
     /** 지금 단계를 끝내고 바로 다음 단계로 넘어갑니다. */
     public void skipPhase() {
+        if (AbyssRun.isOn(this)) return;
         this.totalTicksAlive += this.getPhaseTimer() - this.extraCombatTicks;
         this.extraCombatTicks = 0;
         updatePhaseInfo();
@@ -231,6 +241,10 @@ public abstract class AbstractResourceVillagerEntity extends PathfinderMob imple
     /** 이번 전투를 이만큼 더 이어 갑니다. */
     public void addCombatTime(int ticks) {
         if (!this.isCombatPhase()) return;
+        if (AbyssRun.isOn(this)) {
+            AbyssRun.addTime(this, ticks);
+            return;
+        }
         this.extraCombatTicks += ticks;
         updatePhaseInfo();
     }
@@ -238,6 +252,10 @@ public abstract class AbstractResourceVillagerEntity extends PathfinderMob imple
     /** 이번 전투에서 남은 시간을 절반으로 줄입니다. */
     public void halveCombatTime() {
         if (!this.isCombatPhase()) return;
+        if (AbyssRun.isOn(this)) {
+            AbyssRun.addTime(this, -this.getPhaseTimer() / 2);
+            return;
+        }
         this.totalTicksAlive += (this.getPhaseTimer() - this.extraCombatTicks) / 2;
         this.extraCombatTicks /= 2;
         updatePhaseInfo();
@@ -413,14 +431,14 @@ public abstract class AbstractResourceVillagerEntity extends PathfinderMob imple
         double z = this.getZ() + Math.sin(angle) * radius;
         double y = this.level.getHeight(Heightmap.Types.WORLD_SURFACE, Mth.floor(x), Mth.floor(z));
         mob.moveTo(x, y, z, this.random.nextFloat() * 360F, 0.0F);
-        if (enlist(mob)) RisingFoes.start(mob);
+        if (enlist(mob) && !Curses.dropFromSky(mob)) RisingFoes.start(mob);
     }
 
     /** 보스 웨이브의 보스. 반복한 횟수가 보스 레벨이 됩니다. */
     private void spawnBoss() {
         ZombieBossEntity boss = ModEntityTypes.ZOMBIE_BOSS.get().create(this.level);
         if (boss == null) return;
-        boss.startAtLevel(Math.min(MAX_BOSS_LEVEL, WaveDirector.repeat(this)));
+        boss.startAtLevel(Math.min(MAX_BOSS_LEVEL, AbyssRun.isOn(this) ? AbyssRun.bossLevel(this) : WaveDirector.repeat(this)));
         sendIn(boss);
     }
 

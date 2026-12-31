@@ -64,6 +64,7 @@ public final class WaveRewards {
 
         BlockPos base = villager.blockPosition();
         multiplier *= 1.0D + BannerPower.rewardBonus(level, base);
+        multiplier *= changmin.changmin_villager_turret.dare.vow.Vows.multiplier(villager);
 
         RewardChestEntity chest = RewardChestEntity.create(level, ChestTier.forStage(event.stage()), owner, multiplier, BannerPower.luck(level, base));
         Payday.bless(villager, chest);
